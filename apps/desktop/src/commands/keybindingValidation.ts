@@ -30,7 +30,7 @@ export function editorKeymap(bindings: readonly KeyboardBinding[]): EditorShortc
   for (const binding of bindings) {
     const command = getKeybindingCommand(binding.command)
     if (command?.target !== 'editor' || !command.configurable || !command.editor) continue
-    const keys = (shortcuts[command.editor.rme] ??= [])
+    const keys = (shortcuts[command.editor.rme ?? command.id] ??= [])
     const shortcut = validateKeyMap(binding.keys, binding.command)
       ? ''
       : shortcutString(binding.keys)

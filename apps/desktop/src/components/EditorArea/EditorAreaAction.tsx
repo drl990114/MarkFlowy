@@ -1,6 +1,11 @@
 import type { ButtonProps } from '@/components/ui/button'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  type TooltipContentProps,
+} from '@/components/ui/tooltip'
 import type { LucideIcon } from 'lucide-react'
 
 export type EditorAreaActionButtonProps = Omit<
@@ -9,12 +14,14 @@ export type EditorAreaActionButtonProps = Omit<
 > & {
   icon: LucideIcon
   label: string
+  tooltipSide?: TooltipContentProps['side']
 }
 
 export function EditorAreaActionButton({
   className,
   icon,
   label,
+  tooltipSide,
   ...props
 }: EditorAreaActionButtonProps) {
   const Icon = icon
@@ -33,7 +40,13 @@ export function EditorAreaActionButton({
           <Icon aria-hidden='true' size={14} strokeWidth={1.75} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent
+        side={tooltipSide}
+        // Keep the tab row clear if Radix flips a toolbar hint in a short pane.
+        className={tooltipSide === 'bottom' ? 'data-[side=top]:invisible' : undefined}
+      >
+        {label}
+      </TooltipContent>
     </Tooltip>
   )
 }

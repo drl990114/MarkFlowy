@@ -470,6 +470,8 @@
       "editor_redo": "Повтор",
       "editor_undo": "Отмена",
       "editor_paste": "Вставить текст из буфера обмена",
+      "editor_insertTableRowAbove": "Вставить строку таблицы выше",
+      "editor_insertTableRowBelow": "Вставить строку таблицы ниже",
       "editor_toggleStrong": "Включить или отключить полужирное начертание",
       "editor_toggleEmphasis": "Включить или отключить курсив",
       "editor_toggleCodeText": "Включить или отключить код в строке",

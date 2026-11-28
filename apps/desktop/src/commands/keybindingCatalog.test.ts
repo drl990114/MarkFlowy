@@ -37,8 +37,29 @@ describe('command and binding contracts', () => {
     for (const rule of defaultKeybindingRules)
       expect(getKeybindingCommand(rule.command)).toBeDefined()
     for (const command of keybindingCommands) {
-      if (command.target === 'editor') expect(command.editor?.rme).toBeTruthy()
+      if (command.target === 'editor')
+        expect(command.editor?.rme ?? command.editor?.capricornCommand).toBeTruthy()
     }
+  })
+
+  it('exposes both table row shortcuts as configurable editor commands without presets', () => {
+    const rules = getDefaultKeybindings('linux')
+    const rowBindings = ['editor_insertTableRowAbove', 'editor_insertTableRowBelow'].map((command) =>
+      rules.find((rule) => rule.command === command)!,
+    )
+    for (const binding of rowBindings) {
+      expect(binding).toMatchObject({
+        configurable: true,
+        target: 'editor',
+        keys: [],
+        when: 'editor_focus',
+      })
+      expect(keybindingProblem(rules, binding.id, ['Alt', '[KeyJ]'])).toBeUndefined()
+    }
+    expect(editorKeymap([{ ...rowBindings[0], keys: ['Alt', '[KeyJ]'] }, rowBindings[1]])).toEqual({
+      editor_insertTableRowAbove: ['Alt-[KeyJ]'],
+      editor_insertTableRowBelow: [],
+    })
   })
 
   it.each(['mac', 'windows', 'linux'] as const)('keeps copy native-only on %s', (platform) => {

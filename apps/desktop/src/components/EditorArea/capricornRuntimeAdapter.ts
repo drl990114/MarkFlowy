@@ -8,6 +8,7 @@ export type {
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
 import { createCapricornResumeApi } from './capricornResume'
 import { canInsertCapricornBlock, createCapricornBlockInsertApi } from './capricornBlockInsert'
+import { createCapricornTableRowCommands } from './capricornKeybindings'
 import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
 import {
   getCapricornActiveHeadingId,
@@ -138,11 +139,13 @@ export interface CapricornHeadingsApi {
   subscribe: (listener: (headings: CapricornHeading[]) => void) => () => void
 }
 
+type CapricornShortcutCondition = { context: string; op: 'truthy' | 'falsy' }
+
 export interface CapricornKeybindingRule {
   id: string
   command: string
   keys: string | readonly string[]
-  when?: { context: string; op: 'truthy' | 'falsy' }
+  when?: CapricornShortcutCondition
 }
 
 export interface CapricornKeybindingConfiguration {
@@ -221,7 +224,10 @@ export interface CapricornRuntimeOptions extends CapricornEditorSettings {
   commands?: readonly {
     id: `host.${string}`
     label: string
-    precondition?: { context: string; op: 'truthy' | 'falsy' }
+    precondition?: CapricornShortcutCondition | {
+      op: 'all'
+      conditions: readonly CapricornShortcutCondition[]
+    }
     execute: (context: { event?: KeyboardEvent }) => boolean
   }[]
   clipboard?: { writeText: (text: string) => void | Promise<void> }
@@ -458,8 +464,9 @@ export function createCapricornRuntimeAdapter({
     inlineEditListeners.forEach((listener) => listener({ kind, bookmark, focus }))
     return true
   }
-  const session = createRuntime(container, {
+  const session: CapricornRuntimeSession = createRuntime(container, {
     ...options,
+    commands: [...(options.commands ?? []), ...createCapricornTableRowCommands(() => session)],
     // Validate user settings before applying them to the mounted document.
     keybindingConfiguration: undefined,
     linkOpenMode: options.linkOpenMode ?? 'modifier',
@@ -664,8 +671,9 @@ export async function createCapricornRuntimeAdapterAsync({
 }): Promise<CapricornRuntimeAdapter> {
   options.signal?.throwIfAborted()
   const inlineEditBridge: { current?: CapricornRuntimeAdapter } = {}
-  const session = await createRuntime(container, {
+  const session: CapricornRuntimeSession = await createRuntime(container, {
     ...options,
+    commands: [...(options.commands ?? []), ...createCapricornTableRowCommands(() => session)],
     keybindingConfiguration: undefined,
     linkOpenMode: options.linkOpenMode ?? 'modifier',
     onEditInline: ({ kind, key, focus }) =>

@@ -528,6 +528,7 @@ export const MenuList = memo((props: MenuListProps) => {
         label={t('action.more')}
         onClick={handleMenuClick}
         ref={ref}
+        tooltipSide='bottom'
       />
       {encodingFileId ? (
         <TextEncodingDialog

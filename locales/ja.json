@@ -1175,6 +1175,8 @@
       "editor_redo": "やり直す",
       "editor_undo": "元に戻す",
       "editor_paste": "選択したテキストをエディタに貼り付ける",
+      "editor_insertTableRowAbove": "表の行を上に挿入",
+      "editor_insertTableRowBelow": "表の行を下に挿入",
       "editor_toggleStrong": "太字マークに切り替える",
       "editor_toggleEmphasis": "斜体マークに切り替える",
       "editor_toggleCodeText": "コードマークに切り替える",

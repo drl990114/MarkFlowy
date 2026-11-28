@@ -137,6 +137,18 @@
       "target": "native"
     },
     {
+      "id": "editor_insertTableRowAbove",
+      "configurable": true,
+      "target": "editor",
+      "editor": { "capricornCommand": "host.table.insertRowAbove" }
+    },
+    {
+      "id": "editor_insertTableRowBelow",
+      "configurable": true,
+      "target": "editor",
+      "editor": { "capricornCommand": "host.table.insertRowBelow" }
+    },
+    {
       "id": "editor_toggleStrong",
       "configurable": true,
       "target": "editor",
@@ -395,6 +407,18 @@
       "id": "editor_paste.default",
       "command": "editor_paste",
       "keys": ["CommandOrCtrl", "v"],
+      "when": "editor_focus"
+    },
+    {
+      "id": "editor_insertTableRowAbove.default",
+      "command": "editor_insertTableRowAbove",
+      "keys": [],
+      "when": "editor_focus"
+    },
+    {
+      "id": "editor_insertTableRowBelow.default",
+      "command": "editor_insertTableRowBelow",
+      "keys": [],
       "when": "editor_focus"
     },
     {

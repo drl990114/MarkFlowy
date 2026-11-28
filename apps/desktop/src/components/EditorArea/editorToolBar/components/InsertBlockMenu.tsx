@@ -47,7 +47,12 @@ export function InsertBlockMenu({ editorId, groupId }: { editorId?: string; grou
       }}
     >
       <DropdownMenuTrigger asChild>
-        <EditorAreaActionButton icon={PlusIcon} label={t('toolbar.insert')} disabled={!editorId} />
+        <EditorAreaActionButton
+          disabled={!editorId}
+          icon={PlusIcon}
+          label={t('toolbar.insert')}
+          tooltipSide='bottom'
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'

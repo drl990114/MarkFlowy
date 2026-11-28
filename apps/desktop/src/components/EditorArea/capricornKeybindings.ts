@@ -7,6 +7,7 @@ import { canonicalKeyMap, keybindingPlatform, normalizeKeyMap } from '@/commands
 import type {
   CapricornKeybindingConfiguration,
   CapricornRuntimeOptions,
+  CapricornRuntimeSession,
 } from './capricornRuntimeAdapter'
 
 export function toCapricornShortcut(shortcut: string): string {
@@ -35,19 +36,33 @@ export function createCapricornKeybindingConfiguration(
     customizations: [{ type: 'disable', targetRuleId: 'editor.find.open.default' }],
   }
   if (!loaded) return configuration
-  const customizations: CapricornKeybindingConfiguration['customizations'][number][] =
-    keybindingCommands.flatMap((command) => {
-      const targetRuleId = command.editor?.capricornRule
-      if (!targetRuleId || !command.editor) return []
-      const keys = shortcutAlternatives(keymap[command.editor.rme] ?? [])
-        .map(toCapricornShortcut)
-        .filter(Boolean)
-      return [
-        keys.length
-          ? { type: 'replace' as const, targetRuleId, keys }
-          : { type: 'disable' as const, targetRuleId },
-      ]
-    })
+  const customizations = keybindingCommands.flatMap<
+    CapricornKeybindingConfiguration['customizations'][number]
+  >((command) => {
+    const editor = command.editor
+    if (!editor) return []
+    const keys = shortcutAlternatives(keymap[editor.rme ?? command.id] ?? [])
+      .map(toCapricornShortcut)
+      .filter(Boolean)
+    if (editor.capricornCommand && keys.length) {
+      return [{
+        type: 'add',
+        rule: {
+          id: `${command.id}.custom`,
+          command: editor.capricornCommand,
+          keys,
+          when: { context: 'editor.focused', op: 'truthy' },
+        },
+      }]
+    }
+    const targetRuleId = editor.capricornRule
+    if (!targetRuleId) return []
+    return [
+      keys.length
+        ? { type: 'replace', targetRuleId, keys }
+        : { type: 'disable', targetRuleId },
+    ]
+  })
 
   customizations.push(...configuration.customizations)
 
@@ -69,6 +84,31 @@ export function createCapricornKeybindingConfiguration(
       },
     })
   return { ...configuration, customizations }
+}
+
+export function createCapricornTableRowCommands(
+  getSession: () => CapricornRuntimeSession | undefined,
+): NonNullable<CapricornRuntimeOptions['commands']> {
+  return ([
+    ['host.table.insertRowAbove', 'Insert row above', 'before'],
+    ['host.table.insertRowBelow', 'Insert row below', 'after'],
+  ] as const).map(([id, label, position]) => ({
+    id,
+    label,
+    precondition: {
+      op: 'all',
+      conditions: [
+        { context: 'editor.editable', op: 'truthy' },
+        { context: 'editor.inTable', op: 'truthy' },
+      ],
+    },
+    execute: () => {
+      const session = getSession()
+      if (!session?.execute) return false
+      session.execute('insertMarkdownTableRow', position)
+      return true
+    },
+  }))
 }
 
 export const capricornClipboardCommands: CapricornRuntimeOptions['commands'] = [

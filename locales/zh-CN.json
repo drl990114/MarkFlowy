@@ -1208,6 +1208,8 @@
       "editor_redo": "重做",
       "editor_undo": "撤销",
       "editor_paste": "在编辑器中粘贴所选文本",
+      "editor_insertTableRowAbove": "在上方插入表格行",
+      "editor_insertTableRowBelow": "在下方插入表格行",
       "editor_toggleStrong": "切换到粗体标记",
       "editor_toggleEmphasis": "切换到斜体标记",
       "editor_toggleCodeText": "切换到代码标记",

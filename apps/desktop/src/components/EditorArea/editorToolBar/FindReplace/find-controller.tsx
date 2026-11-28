@@ -24,17 +24,20 @@ export const FindController: FC<{
         icon={ChevronLeftIcon}
         label={t('find_replace.previous_match')}
         onClick={findPrev}
+        tooltipSide='bottom'
       />
       <EditorAreaActionButton
         icon={ChevronRightIcon}
         label={t('find_replace.next_match')}
         onClick={findNext}
+        tooltipSide='bottom'
       />
       <EditorAreaActionButton
         aria-pressed={caseSensitive}
         icon={CaseSensitiveIcon}
         label={t('find_replace.match_case')}
         onClick={toggleCaseSensitive}
+        tooltipSide='bottom'
       />
       <EditorAreaActionButton
         icon={XIcon}
@@ -43,6 +46,7 @@ export const FindController: FC<{
           stopFind()
           onDismiss?.()
         }}
+        tooltipSide='bottom'
       />
     </div>
   )

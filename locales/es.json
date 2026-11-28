@@ -1175,6 +1175,8 @@
       "editor_redo": "Rehacer",
       "editor_undo": "Deshacer",
       "editor_paste": "Pegar texto seleccionado en el editor",
+      "editor_insertTableRowAbove": "Insertar fila de tabla arriba",
+      "editor_insertTableRowBelow": "Insertar fila de tabla abajo",
       "editor_toggleStrong": "Alternar a marca en negrita",
       "editor_toggleEmphasis": "Alternar a la marca cursiva",
       "editor_toggleCodeText": "Alternar a la marca de código",

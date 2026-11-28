@@ -217,6 +217,67 @@ describe.skipIf(!isCapricornRuntimeAvailable)('published runtime host compatibil
     await act(async () => adapter!.commands.setBlockType('heading-2'))
     expect(adapter!.getMarkdown()).toBe('## Still editable')
   })
+
+  it('inserts rows above and below the active cell only in an editable table', async () => {
+    const source = container()
+    const markdown = 'Intro\n\n| A | B |\n| --- | --- |\n| one | two |'
+    const onError = vi.fn()
+    const keybindingConfiguration = createCapricornKeybindingConfiguration({
+      editor_insertTableRowAbove: ['Alt-[KeyJ]'],
+      editor_insertTableRowBelow: ['Alt-[KeyK]'],
+    }, true)
+    await act(async () => {
+      adapter = createCapricornRuntimeAdapter({
+        container: source,
+        createRuntime,
+        onChange: vi.fn(),
+        options: { markdown, keybindingConfiguration, onError },
+      })
+      adapter.focus()
+      await frame()
+    })
+    const editor = adapter!
+    const press = async (key: 'j' | 'k') => {
+      const event = createKeyboardEvent('keydown', {
+        key,
+        code: key === 'j' ? 'KeyJ' : 'KeyK',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      await act(async () => {
+        getCapricornRuntimeInput(source)!.dispatchEvent(event)
+        await frame()
+      })
+      return event.defaultPrevented
+    }
+    expect(await press('j')).toBe(false)
+    expect(editor.getMarkdown()).toBe(markdown)
+
+    const cell = { path: [2, 0, 0], offset: 0 }
+    await act(async () => {
+      expect(editor.resume?.restore({ kind: 'capricorn', anchor: cell, focus: cell })).toBe(true)
+      await frame()
+    })
+    expect(await press('j')).toBe(true)
+    expect(editor.getMarkdown()).toContain('|  |  |\n| one | two |')
+    await act(async () => {
+      editor.commands.undo()
+      editor.resume?.restore({ kind: 'capricorn', anchor: cell, focus: cell })
+    })
+    expect(await press('k')).toBe(true)
+    expect(editor.getMarkdown()).toContain('| one | two |\n|  |  |')
+    await act(async () => editor.commands.undo())
+    expect(editor.getMarkdown()).toBe(markdown)
+
+    await act(async () => {
+      editor.updateSettings({ readOnly: true })
+      await frame()
+    })
+    expect(await press('k')).toBe(false)
+    expect(editor.getMarkdown()).toBe(markdown)
+    expect(onError).not.toHaveBeenCalled()
+  })
   it.each([
     ['windows', 'Win32', 'Windows NT 10.0', 'win32'],
     ['linux', 'Linux x86_64', 'X11; Linux x86_64', 'linux'],

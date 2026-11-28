@@ -470,6 +470,8 @@
       "editor_redo": "Redo",
       "editor_undo": "Undo",
       "editor_paste": "Paste selected text in editor",
+      "editor_insertTableRowAbove": "Insert table row above",
+      "editor_insertTableRowBelow": "Insert table row below",
       "editor_toggleStrong": "toggle to bold mark",
       "editor_toggleEmphasis": "toggle to italic mark",
       "editor_toggleCodeText": "toggle to code mark",

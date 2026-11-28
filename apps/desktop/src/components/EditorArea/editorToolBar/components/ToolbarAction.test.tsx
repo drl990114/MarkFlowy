@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { desktopDarkTheme } from '@markflowy/theme'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BoldIcon, XIcon } from 'lucide-react'
 import { ThemeProvider } from 'styled-components'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -102,6 +102,38 @@ describe('toolbar overflow actions', () => {
 
     fireEvent.click(button)
     expect(run).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { top: 55, side: 'bottom' },
+    { top: 270, side: 'top' },
+  ])('prefers a lower tooltip and hides an upper collision fallback at $top', async ({ top, side }) => {
+    const mockWidth = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(600)
+    const mockHeight = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(300)
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(120, top, 22, 22))
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30)
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(96)
+    try {
+      render(
+        <TooltipProvider>
+          <ToolbarActionButton action={createAction()} />
+        </TooltipProvider>,
+      )
+      const button = screen.getByRole('button', { name: 'Bold' })
+      fireEvent.focus(button)
+      const content = document.querySelector('[data-slot="tooltip-content"]')
+      expect(content?.className).toContain('data-[side=top]:invisible')
+      await waitFor(() => expect(content?.getAttribute('data-side')).toBe(side))
+      fireEvent.keyDown(button, { key: 'Escape' })
+      expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull()
+    } finally {
+      width.mockRestore()
+      height.mockRestore()
+      rect.mockRestore()
+      mockHeight.mockRestore()
+      mockWidth.mockRestore()
+    }
   })
 
   it('exposes toggle state and preserves native disabled semantics', () => {

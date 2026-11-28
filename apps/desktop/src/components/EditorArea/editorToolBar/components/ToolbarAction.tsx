@@ -1,7 +1,6 @@
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { LucideIcon } from 'lucide-react'
 import type { DesktopMenuItemData } from '@/stores/useContextMenuStore'
+import { EditorAreaActionButton } from '../../EditorAreaAction'
 
 export type ToolbarAction = {
   id: string
@@ -19,25 +18,16 @@ type ToolbarActionButtonProps = {
 }
 
 export function ToolbarActionButton({ action }: ToolbarActionButtonProps) {
-  const Icon = action.icon
-
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          aria-label={action.label}
-          aria-pressed={action.pressed}
-          data-toolbar-action={action.id}
-          disabled={action.disabled}
-          onClick={action.run}
-          size='icon-chrome'
-          variant='chrome'
-        >
-          <Icon aria-hidden='true' size={14} strokeWidth={1.75} />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{action.label}</TooltipContent>
-    </Tooltip>
+    <EditorAreaActionButton
+      aria-pressed={action.pressed}
+      data-toolbar-action={action.id}
+      disabled={action.disabled}
+      icon={action.icon}
+      label={action.label}
+      onClick={action.run}
+      tooltipSide='bottom'
+    />
   )
 }
 

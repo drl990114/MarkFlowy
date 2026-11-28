@@ -89,6 +89,7 @@ export const ViewSwitcher = (props: ViewSwitcherProps) => {
       label={`${t('view.label')}: ${label}`}
       onClick={handleViewClick}
       ref={ref}
+      tooltipSide='bottom'
     />
   )
 }

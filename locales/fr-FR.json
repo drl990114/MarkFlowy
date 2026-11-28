@@ -1175,6 +1175,8 @@
       "editor_redo": "Refaire",
       "editor_undo": "Annuler",
       "editor_paste": "Coller le texte sélectionné dans l'éditeur",
+      "editor_insertTableRowAbove": "Insérer une ligne de tableau au-dessus",
+      "editor_insertTableRowBelow": "Insérer une ligne de tableau en dessous",
       "editor_toggleStrong": "Basculer vers la marque audacieuse",
       "editor_toggleEmphasis": "Basculer vers la marque italique",
       "editor_toggleCodeText": "Basculer vers la marque de code",

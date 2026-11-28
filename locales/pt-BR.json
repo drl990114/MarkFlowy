@@ -470,6 +470,8 @@
       "editor_redo": "Refazer",
       "editor_undo": "Desfazer",
       "editor_paste": "Colar texto selecionado no editor",
+      "editor_insertTableRowAbove": "Inserir linha da tabela acima",
+      "editor_insertTableRowBelow": "Inserir linha da tabela abaixo",
       "editor_toggleStrong": "Alternar para negrito",
       "editor_toggleEmphasis": "Alternar para itálico",
       "editor_toggleCodeText": "Alternar para código",

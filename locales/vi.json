@@ -470,6 +470,8 @@
       "editor_redo": "Làm lại",
       "editor_undo": "Hoàn tác",
       "editor_paste": "Dán văn bản trong trình soạn thảo",
+      "editor_insertTableRowAbove": "Chèn hàng bảng phía trên",
+      "editor_insertTableRowBelow": "Chèn hàng bảng phía dưới",
       "editor_toggleStrong": "Bật/tắt in đậm",
       "editor_toggleEmphasis": "Bật/tắt in nghiêng",
       "editor_toggleCodeText": "Bật/tắt định dạng mã",
