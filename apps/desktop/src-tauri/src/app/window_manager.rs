@@ -129,7 +129,7 @@ pub(crate) fn build_main_window(
         .background_color(background_color)
         .disable_drag_drop_handler()
         .inner_size(1200.0, 800.0)
-        .min_inner_size(400.0, 400.0);
+        .min_inner_size(400.0, 320.0);
 
     #[cfg(feature = "e2e")]
     {

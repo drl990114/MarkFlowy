@@ -383,6 +383,122 @@ describe('Root dock resizing', () => {
     expect(panel('right').offsetWidth).toBeGreaterThan(0)
   })
 
+  it('shrinks and hides docks as needed, then restores their preferred widths and content', async () => {
+    await renderLayout()
+    const editor = document.getElementById('root-center')!
+    const rightPanelInput = screen.getByLabelText('TOC state') as HTMLInputElement
+    fireEvent.change(rightPanelInput, { target: { value: 'keep this filter' } })
+    const saved = localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)
+
+    windowWidth = 760
+    notifyResize()
+    expect(editor.offsetWidth).toBeCloseTo(320, 0)
+    expect(panel('left').offsetWidth).toBeCloseTo(218, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(220, 0)
+
+    windowWidth = 640
+    notifyResize()
+    expect(editor.offsetWidth).toBeGreaterThanOrEqual(320)
+    expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
+    expect(panel('right').offsetWidth).toBe(0)
+    expect(panel('right').hasAttribute('inert')).toBe(true)
+
+    windowWidth = 400
+    notifyResize()
+    expect(editor.offsetWidth).toBe(400)
+    expect(panel('left').offsetWidth).toBe(0)
+    expect(panel('right').offsetWidth).toBe(0)
+
+    windowWidth = 1200
+    notifyResize()
+    expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(280, 0)
+    expect(screen.getByLabelText('TOC state')).toBe(rightPanelInput)
+    expect(rightPanelInput.value).toBe('keep this filter')
+    expect(useLayoutStore.getState().leftBar).toMatchObject({ size: 240, visible: true })
+    expect(useLayoutStore.getState().rightBar).toMatchObject({ size: 280, visible: true })
+    expect(localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)).toBe(saved)
+  })
+
+  it('can temporarily open a hidden dock at minimum width without changing the saved layout', async () => {
+    windowWidth = 400
+    await renderLayout()
+    const editor = document.getElementById('root-center')!
+    expect(panel('right').offsetWidth).toBe(0)
+
+    await toggle('right')
+    expect(panel('right').offsetWidth).toBeCloseTo(199, 0)
+    expect(panel('right').getAttribute('data-mf-dock-visible')).toBe('true')
+    expect(editor.offsetWidth).toBeGreaterThanOrEqual(199)
+    expect(panel('left').offsetWidth).toBe(0)
+
+    await toggle('right')
+    expect(panel('right').offsetWidth).toBe(0)
+    expect(editor.offsetWidth).toBe(400)
+
+    await toggle('right')
+    windowWidth = 1200
+    notifyResize()
+    expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(280, 0)
+    expect(useLayoutStore.getState().rightBar).toMatchObject({ size: 280, visible: true })
+
+    windowWidth = 400
+    notifyResize()
+    expect(panel('right').offsetWidth).toBe(0)
+  })
+
+  it('opens the left dock on the first toggle after shrinking to minimum width', async () => {
+    await renderLayout()
+    const editor = document.getElementById('root-center')!
+    const saved = localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)
+
+    windowWidth = 650
+    notifyResize()
+    expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
+    expect(panel('right').offsetWidth).toBe(0)
+
+    windowWidth = 400
+    notifyResize()
+    expect(panel('left').offsetWidth).toBe(0)
+    expect(editor.offsetWidth).toBe(400)
+
+    await toggle('left')
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    expect(panel('left').getAttribute('data-mf-dock-visible')).toBe('true')
+    expect(panel('left').offsetWidth).toBeCloseTo(199, 0)
+    expect(panel('right').offsetWidth).toBe(0)
+    expect(editor.offsetWidth).toBeCloseTo(200, 0)
+
+    await toggle('left')
+    expect(panel('left').offsetWidth).toBe(0)
+    expect(editor.offsetWidth).toBe(400)
+
+    windowWidth = 1200
+    notifyResize()
+    expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(280, 0)
+    expect(localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)).toBe(saved)
+  })
+
+  it('saves a keyboard resize of the visible dock without overwriting the collapsed dock', async () => {
+    windowWidth = 640
+    await renderLayout()
+    fireEvent.keyDown(separator('left'), { key: 'ArrowLeft' })
+    notifyResize()
+
+    const resized = Math.round(panel('left').offsetWidth)
+    expect(resized).toBeLessThan(240)
+    expect(useLayoutStore.getState().leftBar.size).toBe(resized)
+    expect(useLayoutStore.getState().rightBar).toMatchObject({ size: 280, visible: true })
+    expect(panel('right').offsetWidth).toBe(0)
+
+    windowWidth = 1200
+    notifyResize()
+    expect(panel('left').offsetWidth).toBeCloseTo(resized, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(280, 0)
+  })
+
   it('restores custom panel placement, widths and visibility after Zen Mode', async () => {
     useLayoutStore.getState().moveDockPanel('toc', 'left')
     useLayoutStore.getState().moveDockPanel('bookmarks', 'right')

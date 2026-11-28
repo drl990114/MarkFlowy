@@ -3,7 +3,7 @@ import SideBar from '@/components/SideBar'
 import { scheduleActiveEditorFocus } from '@/components/EditorArea/focusActiveEditor'
 import EditorArea from '@/components/EditorArea'
 import { isSingleDocumentLayout } from '@/components/EditorArea/documentLayout'
-import { scheduleDockFocus } from '@/components/SideBar/DockSwitcher'
+import { DockViewportContext } from '@/components/SideBar/dockViewport'
 import RightBar from '@/components/SideBar/RightBar'
 import { DockDragLifecycle } from '@/components/SideBar/DockDragLifecycle'
 import { useDockDragStore } from '@/components/SideBar/dockDragData'
@@ -23,11 +23,11 @@ import useLayoutStore, {
   MIN_RIGHT_DOCK_SIZE,
 } from '@/stores/useLayoutStore'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { Group, Panel } from 'react-resizable-panels'
 import { toast } from 'zens'
 import { RootPageLayout, StyleSeparator } from './styles'
 import { useStatusBarReveal } from './useStatusBarReveal'
+import { useDockViewport } from './useDockViewport'
 import { ZenModeHint } from './ZenModeHint'
 import { ZenModeControls } from './ZenModeControls'
 import { WorkspaceOpenError } from '@/components/WorkspaceOpenError'
@@ -46,45 +46,26 @@ function Root() {
     useLayoutStore.getState().setWorkspaceContext(Boolean(rootPath))
   }, [rootPath])
   const { t } = useTranslation()
-  const syncDockPanelFromResize = useLayoutStore((state) => state.syncDockPanelFromResize)
-  const leftActivePanelId = useLayoutStore((state) => state.leftBar.activePanelId)
-  const rightActivePanelId = useLayoutStore((state) => state.rightBar.activePanelId)
-  const leftDockVisible = useLayoutStore((state) => state.leftBar.visible)
-  const rightDockVisible = useLayoutStore((state) => state.rightBar.visible)
   const zenModeActive = useLayoutStore((state) => state.zenModeActive)
   const draggingDock = useDockDragStore((state) => state.panelId !== null)
   const statusBarRef = useStatusBarReveal(singleDocument && !zenModeActive)
-  const leftPanelRef = useRef<PanelImperativeHandle>(null)
-  const rightPanelRef = useRef<PanelImperativeHandle>(null)
-  const applyingDockLayoutRef = useRef(false)
-  const lastDockRootRef = useRef(rootPath)
-  const initialDockSizesRef = useRef({
-    left: useLayoutStore.getState().leftBar.visible ? useLayoutStore.getState().leftBar.size : 0,
-    right: useLayoutStore.getState().rightBar.visible ? useLayoutStore.getState().rightBar.size : 0,
-  })
+  const {
+    groupRef,
+    measureGroup,
+    viewport,
+    toggleSide,
+    initialWidths,
+    leftWidth,
+    rightWidth,
+    editorMinWidth,
+    canResize,
+    onLayoutChanged,
+  } = useDockViewport(rootPath, zenModeActive)
   const lastEscapeAtRef = useRef<number | null>(null)
-  const leftDockLabel = t(leftActivePanelId ? getDockPanelDefinition(leftActivePanelId).labelKey : 'sidebar.leftDock')
-  const rightDockLabel = t(rightActivePanelId ? getDockPanelDefinition(rightActivePanelId).labelKey : 'sidebar.rightDock')
-
-  const toggleLeftPanelVisible = useCallback(() => {
-    const state = useLayoutStore.getState()
-    if (state.zenModeActive) return
-
-    const wasVisible = state.leftBar.visible
-    state.toggleDockPanel('left', state.leftBar.activePanelId)
-    if (wasVisible) scheduleActiveEditorFocus()
-    else scheduleDockFocus('left')
-  }, [])
-
-  const toggleRightPanelVisible = useCallback(() => {
-    const state = useLayoutStore.getState()
-    if (state.zenModeActive) return
-
-    const wasVisible = state.rightBar.visible
-    state.toggleDockPanel('right', state.rightBar.activePanelId)
-    if (wasVisible) scheduleActiveEditorFocus()
-    else scheduleDockFocus('right')
-  }, [])
+  const leftDockVisible = viewport.left !== null
+  const rightDockVisible = viewport.right !== null
+  const leftDockLabel = t(viewport.left ? getDockPanelDefinition(viewport.left).labelKey : 'sidebar.leftDock')
+  const rightDockLabel = t(viewport.right ? getDockPanelDefinition(viewport.right).labelKey : 'sidebar.rightDock')
 
   const toggleZenMode = useCallback(() => {
     const layoutState = useLayoutStore.getState()
@@ -101,44 +82,21 @@ function Root() {
     })
   }, [t])
 
-  useLayoutEffect(() => {
-    const leftPanel = leftPanelRef.current
-    const rightPanel = rightPanelRef.current
-    if (!leftPanel || !rightPanel || zenModeActive) return
-
-    const layoutState = useLayoutStore.getState()
-    const contextChanged = lastDockRootRef.current !== rootPath
-    lastDockRootRef.current = rootPath
-    // Applying one pane can report an intermediate size for the other pane.
-    // Preserve the selected profile until both programmatic changes are applied.
-    applyingDockLayoutRef.current = true
-    try {
-      if (leftDockVisible) {
-        if (contextChanged || leftPanel.isCollapsed()) leftPanel.resize(`${layoutState.leftBar.size}px`)
-      } else leftPanel.collapse()
-      if (rightDockVisible) {
-        if (contextChanged || rightPanel.isCollapsed()) rightPanel.resize(`${layoutState.rightBar.size}px`)
-      } else rightPanel.collapse()
-    } finally {
-      applyingDockLayoutRef.current = false
-    }
-  }, [leftDockVisible, rightDockVisible, rootPath, zenModeActive])
-
   useEffect(() => {
     const d1 = commandRegistry.registerCommand({
       id: 'app_toggleLeftsidebarVisible',
-      handler: toggleLeftPanelVisible,
+      handler: () => toggleSide('left'),
     })
     const d2 = commandRegistry.registerCommand({
       id: 'app_toggleRightsidebarVisible',
-      handler: toggleRightPanelVisible,
+      handler: () => toggleSide('right'),
     })
 
     return () => {
       d1.dispose()
       d2.dispose()
     }
-  }, [toggleLeftPanelVisible, toggleRightPanelVisible])
+  }, [toggleSide])
 
   useEffect(() => {
     const disposable = registerZenModeCommand(commandRegistry, {
@@ -204,7 +162,7 @@ function Root() {
     return () => document.removeEventListener('mf:livepreview-fullscreen', handler)
   }, [])
 
-  return (
+  const layout = (
     <RootPageLayout
       data-mf-single-document={singleDocument ? '' : undefined}
       data-mf-zen-mode={zenModeActive ? '' : undefined}
@@ -212,12 +170,9 @@ function Root() {
       <WorkspaceOpenError />
       <Group
         disabled={zenModeActive}
-        onLayoutChanged={(layout) => {
-          if (applyingDockLayoutRef.current) return
-          // Finish a drag before disabling its handle so the library can release it cleanly.
-          if (layout['root-left'] === 0) syncDockPanelFromResize('left', 0)
-          if (layout['root-right'] === 0) syncDockPanelFromResize('right', 0)
-        }}
+        elementRef={measureGroup}
+        groupRef={groupRef}
+        onLayoutChanged={onLayoutChanged}
         resizeTargetMinimumSize={{ coarse: 20, fine: 7 }}
       >
         <Panel
@@ -228,17 +183,12 @@ function Root() {
           id='root-left'
           collapsible
           collapsedSize={0}
-          defaultSize={`${initialDockSizesRef.current.left}px`}
+          defaultSize={`${initialWidths.left}px`}
           disabled={!leftDockVisible}
           groupResizeBehavior='preserve-pixel-size'
           inert={!leftDockVisible}
           maxSize={`${MAX_LEFT_DOCK_SIZE}px`}
-          minSize={`${MIN_LEFT_DOCK_SIZE}px`}
-          onResize={(size) => {
-            if (applyingDockLayoutRef.current) return
-            if (size.inPixels > 0) syncDockPanelFromResize('left', size.inPixels)
-          }}
-          panelRef={leftPanelRef}
+          minSize={`${Math.min(leftWidth || MIN_LEFT_DOCK_SIZE, MIN_LEFT_DOCK_SIZE)}px`}
           role='complementary'
           tabIndex={-1}
         >
@@ -249,12 +199,12 @@ function Root() {
           aria-label={leftDockLabel}
           data-mf-hidden={!leftDockVisible || zenModeActive ? '' : undefined}
           data-mf-root-separator=''
-          disabled={!leftDockVisible || zenModeActive}
+          disabled={!leftDockVisible || zenModeActive || !canResize}
         />
         <Panel
           id='root-center'
           groupResizeBehavior='preserve-relative-size'
-          minSize='320px'
+          minSize={`${editorMinWidth}px`}
           role='main'
         >
           <EditorArea />
@@ -264,7 +214,7 @@ function Root() {
           aria-label={rightDockLabel}
           data-mf-hidden={!rightDockVisible || zenModeActive ? '' : undefined}
           data-mf-root-separator=''
-          disabled={!rightDockVisible || zenModeActive}
+          disabled={!rightDockVisible || zenModeActive || !canResize}
         />
         <Panel
           aria-hidden={!rightDockVisible}
@@ -274,17 +224,12 @@ function Root() {
           id='root-right'
           collapsible
           collapsedSize={0}
-          defaultSize={`${initialDockSizesRef.current.right}px`}
+          defaultSize={`${initialWidths.right}px`}
           disabled={!rightDockVisible}
           groupResizeBehavior='preserve-pixel-size'
           inert={!rightDockVisible}
           maxSize={`${MAX_RIGHT_DOCK_SIZE}px`}
-          minSize={`${MIN_RIGHT_DOCK_SIZE}px`}
-          onResize={(size) => {
-            if (applyingDockLayoutRef.current) return
-            if (size.inPixels > 0) syncDockPanelFromResize('right', size.inPixels)
-          }}
-          panelRef={rightPanelRef}
+          minSize={`${Math.min(rightWidth || MIN_RIGHT_DOCK_SIZE, MIN_RIGHT_DOCK_SIZE)}px`}
           role='complementary'
           tabIndex={-1}
         >
@@ -302,6 +247,7 @@ function Root() {
       <CommandPaletteDialog />
     </RootPageLayout>
   )
+  return <DockViewportContext value={viewport}>{layout}</DockViewportContext>
 }
 
 export default memo(function RootWithRuntime() {

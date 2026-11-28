@@ -1,4 +1,5 @@
 import { PageLayout } from '@/components/Layout'
+import { DOCK_SEPARATOR_WIDTH } from '@/components/SideBar/dockViewport'
 import { Separator } from 'react-resizable-panels'
 import styled from 'styled-components'
 
@@ -96,7 +97,7 @@ export const RootPageLayout = styled(PageLayout)`
 export const StyleSeparator = styled(Separator)`
   background-color: var(--mf-ui-border-subtle);
   cursor: col-resize !important;
-  width: 1px;
+  width: ${DOCK_SEPARATOR_WIDTH}px;
   transition: background-color var(--mf-motion-duration-fast, 120ms)
     var(--mf-motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   position: relative;

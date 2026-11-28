@@ -3,9 +3,10 @@ import { AsyncSurface } from '@/components/AsyncSurface'
 import { DeferredMount } from '@/components/DeferredMount'
 import { useTranslation } from '@/i18n'
 import useLayoutStore, { type DockSide } from '@/stores/useLayoutStore'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useContext } from 'react'
 import { Container, DockPanelBody } from './styles'
 import { clearDockDrag, hasDockPanelDragData } from './dockDragData'
+import { DockViewportContext, getVisibleDockPanel } from './dockViewport'
 
 const SearchExtension = lazy(async () => {
   const { Search } = await import('@/extensions/search')
@@ -28,8 +29,10 @@ export function DockPanelRenderer({ side }: { side: DockSide }) {
   const { t } = useTranslation()
   const dock = useLayoutStore((state) => (side === 'left' ? state.leftBar : state.rightBar))
   const zenMode = useLayoutStore((state) => state.zenModeActive)
-  const visible = dock.visible && !zenMode
-  const panelId = dock.activePanelId
+  const viewport = useContext(DockViewportContext)
+  const visiblePanel = getVisibleDockPanel(viewport, side, dock)
+  const visible = visiblePanel !== null && !zenMode
+  const panelId = visiblePanel ?? dock.activePanelId
   return (
     <Container
       $side={side}

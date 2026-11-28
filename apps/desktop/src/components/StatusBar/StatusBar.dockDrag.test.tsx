@@ -7,6 +7,7 @@ import { ThemeProvider } from 'styled-components'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DockDragLifecycle } from '../SideBar/DockDragLifecycle'
 import { clearDockDrag, useDockDragStore } from '../SideBar/dockDragData'
+import { DockViewportContext, type DockViewport } from '../SideBar/dockViewport'
 import StatusBar from './index'
 
 vi.mock('@/hooks', () => ({ useGlobalOSInfo: () => ({ osType: 'macos' }) }))
@@ -56,13 +57,15 @@ function transfer(type?: string) {
   } as unknown as DataTransfer
 }
 
-function renderStatusBar() {
+function renderStatusBar(viewport: DockViewport | null = null) {
   return render(
     <ThemeProvider theme={desktopDarkTheme}>
-      <TooltipProvider>
-        <StatusBar />
-        <DockDragLifecycle />
-      </TooltipProvider>
+      <DockViewportContext value={viewport}>
+        <TooltipProvider>
+          <StatusBar />
+          <DockDragLifecycle />
+        </TooltipProvider>
+      </DockViewportContext>
     </ThemeProvider>,
   )
 }
@@ -91,6 +94,17 @@ function expectDragCleared() {
 }
 
 describe('StatusBar Dock drag targets', () => {
+  it('reflects the effective dock layout and opens an automatically hidden panel from its icon', () => {
+    const toggle = vi.fn()
+    renderStatusBar({ left: 'explorer', right: null, toggle })
+    const toc = screen.getByRole('button', { name: 'Table of Contents' })
+    expect(toc.getAttribute('aria-pressed')).toBe('false')
+    expect(useLayoutStore.getState().rightBar.visible).toBe(true)
+    fireEvent.click(toc)
+    expect(toggle).toHaveBeenCalledExactlyOnceWith('right', 'toc')
+    expect(useLayoutStore.getState().rightBar.visible).toBe(true)
+  })
+
   it('shows both bottom targets as soon as an icon starts dragging with both Docks open', () => {
     renderStatusBar()
     expectDragCleared()

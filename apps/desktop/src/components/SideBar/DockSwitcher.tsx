@@ -4,7 +4,7 @@ import useLayoutStore, { type DockPanelId, type DockSide } from '@/stores/useLay
 import { StatusBarButton } from '@/components/StatusBar/StatusBarButton'
 import { getDockPanels } from './dockPanels'
 import useEditorStore from '@/stores/useEditorStore'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { DockPanelContextMenu } from './DockPanelMenu'
 import {
   clearDockDrag,
@@ -15,6 +15,7 @@ import {
 } from './dockDragData'
 import { moveDockPanel } from './dockActions'
 import { useDockDropTarget } from './useDockDropTarget'
+import { DockViewportContext, getVisibleDockPanel } from './dockViewport'
 
 export function scheduleDockFocus(side: DockSide): void {
   window.requestAnimationFrame(() => {
@@ -33,6 +34,8 @@ export function scheduleDockFocus(side: DockSide): void {
 export function DockSwitcher({ side }: { side: DockSide }) {
   const { t } = useTranslation()
   const dock = useLayoutStore((state) => (side === 'left' ? state.leftBar : state.rightBar))
+  const viewport = useContext(DockViewportContext)
+  const visiblePanel = getVisibleDockPanel(viewport, side, dock)
   const toggleDockPanel = useLayoutStore((state) => state.toggleDockPanel)
   const hasWorkspace = useEditorStore((state) => Boolean(state.folderData?.[0]?.path))
   const panelOrder = useLayoutStore((state) => state.panelOrder)
@@ -51,7 +54,11 @@ export function DockSwitcher({ side }: { side: DockSide }) {
   }, [dragging])
 
   const handleSelect = (panelId: DockPanelId) => {
-    const isClosing = dock.visible && dock.activePanelId === panelId
+    if (viewport) {
+      viewport.toggle(side, panelId)
+      return
+    }
+    const isClosing = visiblePanel === panelId
     toggleDockPanel(side, panelId)
 
     if (isClosing) {
@@ -82,7 +89,7 @@ export function DockSwitcher({ side }: { side: DockSide }) {
     >
       {panels.map((panel) => {
         const label = t(panel.labelKey, { defaultValue: panel.fallbackLabel })
-        const pressed = dock.visible && dock.activePanelId === panel.id
+        const pressed = visiblePanel === panel.id
         const tooltipLabel = pressed
           ? `${t('common.close')} · ${t(side === 'left' ? 'sidebar.leftDock' : 'sidebar.rightDock')}`
           : label
