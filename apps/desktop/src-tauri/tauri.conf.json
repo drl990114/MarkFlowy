@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MarkFlowy",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "identifier": "com.drl990114.markflowy",
   "build": {
     "beforeDevCommand": "yarn dev",
@@ -335,14 +335,20 @@
     "longDescription": "MarkFlowy is a modern, lightweight Markdown editor with built-in AI capabilities. Features include AI-powered translation, summarization, multiple editing modes (WYSIWYG and source code), custom themes, keyboard shortcuts, and support for multiple file formats. Built with Tauri for optimal performance.",
     "fileAssociations": [
       {
-        "ext": [".md", ".markdown"],
+        "ext": [
+          ".md",
+          ".markdown"
+        ],
         "name": "Markdown Document",
         "description": "Markdown Document",
         "mimeType": "text/markdown",
         "role": "Editor"
       },
       {
-        "ext": [".json", ".txt"],
+        "ext": [
+          ".json",
+          ".txt"
+        ],
         "name": "Text Document",
         "description": "Text Document",
         "mimeType": "text/plain",
@@ -362,11 +368,15 @@
     "linux": {
       "deb": {
         "desktopTemplate": "linux/MarkFlowy.desktop",
-        "recommends": ["zenity"]
+        "recommends": [
+          "zenity"
+        ]
       },
       "rpm": {
         "desktopTemplate": "linux/MarkFlowy.desktop",
-        "recommends": ["zenity"]
+        "recommends": [
+          "zenity"
+        ]
       }
     },
     "resources": {
