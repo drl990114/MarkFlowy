@@ -1,5 +1,45 @@
 # UPDATE LOG
 
+## v1.4.1
+
+Features:
+
+- **Use native file dialogs on Linux.** Open files, choose folders, and save through the desktop's XDG FileChooser portal when available. On KDE Plasma, this brings up KDE's own file picker. Install `zenity` to use fallback dialogs on systems without a compatible portal.
+
+- **Customize shortcuts for inserting table rows.** In **Settings → Keyboard Shortcuts**, assign shortcuts to **Insert table row above** and **Insert table row below**. The shortcuts work when editing a table in WYSIWYG mode.
+
+Improvements and Fixes:
+
+- On Linux, double-clicking a Markdown file or passing its path to `markflowy` now opens that file when the app starts.
+
+- Table context menus now fit within the visible editor area. Editor toolbar tooltips appear below their buttons, keeping the tab bar clear.
+
+- Sidebars shrink or collapse to make room for the editor in narrow windows. You can still open a collapsed sidebar from its button. Saved sidebar widths return when the window has enough space.
+
+- Fixed Source Code mode failing to reload changes from another app after you replaced text with a shorter paste. Both automatic reloads and choosing **Update** in the conflict prompt now refresh the editor.
+
+- `markflowy version` now prints the version and exits even when the app is already running.
+
+---
+
+新功能：
+
+- **使用 Linux 桌面的原生文件对话框。** 打开文件、选择文件夹和另存为时，优先使用桌面环境的 XDG 文件选择门户。在 KDE Plasma 下可使用 KDE 自带的文件选择器。没有可用门户时，安装 `zenity` 即可使用备用对话框。
+
+- **自定义插入表格行的快捷键。** 在**设置 → 快捷键**中，可以为**在上方插入表格行**和**在下方插入表格行**设置快捷键。快捷键在所见即所得模式下编辑表格时生效。
+
+改进与修复：
+
+- 修复 Linux 上应用关闭时，双击 Markdown 文件或直接将文件路径传给 `markflowy` 会打开空白文档的问题。
+
+- 表格右键菜单会适应编辑器的可见区域。编辑器工具栏的提示移到按钮下方，避免遮挡标签页。
+
+- 窗口较窄时，侧栏会缩窄或收起，给编辑器留出空间。收起的侧栏仍可通过对应按钮打开，窗口空间足够时会恢复已保存的侧栏宽度。
+
+- 修复源码模式下粘贴较短的文本替换原内容后，无法重新加载外部修改的问题。自动重载和在冲突提示中点**更新**都能正确刷新编辑器内容。
+
+- 即使应用已在运行，`markflowy version` 也会输出版本号并退出。
+
 ## v1.4.0
 
 Features:
