@@ -8,9 +8,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { StrictMode, useEffect } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as zens from 'zens'
+import { AppNotifications } from '@/components/AppNotifications'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Popover } from '@/components/ui/popover'
@@ -67,7 +70,10 @@ vi.mock('@/stores/useAppSettingStore', async () => {
   const { create } = await import('zustand')
   return { default: create(() => ({ settingData: { file_exclude_patterns: '**/node_modules/**' } })) }
 })
-vi.mock('zens', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('zens', async (importOriginal) => {
+  const original = await importOriginal<typeof zens>()
+  return { ...original, toast: { ...original.toast, success: vi.fn(), error: vi.fn() } }
+})
 vi.mock('./CopilotSetting', () => ({ CopilotSetting: () => null }))
 vi.mock('./ExportSetting', () => ({ ExportSetting: () => null }))
 vi.mock('./ImageSetting', () => ({ ImageSetting: () => null }))
@@ -202,7 +208,7 @@ function AppProbe() {
   const location = useLocation()
   const routeState = location.state as SettingRouteState | null
   return (
-    <>
+    <AppNotifications>
       <SettingRouteController />
       <WorkspaceRouteSurface inactive={location.pathname === '/settings'}>
         <EditorProbe />
@@ -214,7 +220,7 @@ function AppProbe() {
           element={<Setting navigationRequest={routeState?.navigationRequest} />}
         />
       </Routes>
-    </>
+    </AppNotifications>
   )
 }
 
@@ -365,6 +371,45 @@ describe('Settings dialog integration', () => {
 
     act(() => useUpdaterStore.setState({ update: null, installedVersion: '1.2.3' }))
     expect(within(settings).queryByRole('button', { name: 'about.install' })).toBeNull()
+  })
+
+  it('keeps an existing update notification actionable while settings are open', async () => {
+    const user = userEvent.setup()
+    const install = vi.fn()
+    render(
+      <StrictMode>
+        <MemoryRouter>
+          <AppProbe />
+        </MemoryRouter>
+      </StrictMode>,
+    )
+    act(() => {
+      zens.toast.info('New version', {
+        id: 'settings-update-notice',
+        duration: Infinity,
+        action: <Button onClick={install}>Download and install</Button>,
+      })
+    })
+    const action = await screen.findByRole('button', { name: 'Download and install' })
+    const settings = await openSettings()
+
+    await user.click(action)
+    expect(install).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog', { name: 'settings.label' })).toBe(settings)
+    expect(within(settings).getByRole('button', { name: 'Download and install' })).toBe(action)
+    expect(document.activeElement).toBe(action)
+    await user.keyboard('{Enter}')
+    expect(install).toHaveBeenCalledTimes(2)
+
+    await user.click(within(settings).getByRole('button', { name: 'Open nested dialog' }))
+    const nested = await screen.findByRole('dialog', { name: 'Nested dialog' })
+    await expect(user.click(action)).rejects.toThrow('pointer-events: none')
+    pressEscape(nested)
+    await waitFor(() => expect(nested.isConnected).toBe(false))
+
+    await user.click(within(settings).getByRole('button', { name: 'common.close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Download and install' })).toBe(action)
   })
 
   it('guards closing, switching settings and targeted snippet navigation', async () => {

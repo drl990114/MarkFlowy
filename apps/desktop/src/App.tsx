@@ -17,9 +17,9 @@ import {
 } from '@/startup/WorkspaceStartupSurface'
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Route, Routes, useLocation, useMatch } from 'react-router'
-import { Notifications } from 'zens'
 import { FileTreeProvider, TauriFileSystemProvider } from './adapters'
 import AppInfoDialog from './components/AppInfoDialog'
+import { AppNotifications } from './components/AppNotifications'
 import Modal from './components/Modal'
 import { AsyncSurface } from './components/AsyncSurface'
 import { RenderErrorBoundary } from './components/RenderErrorBoundary'
@@ -122,18 +122,19 @@ function ReadyApp({ retryWorkspace, workspace }: ReadyAppProps) {
       <TauriFileSystemProvider>
         <FileTreeProvider>
           <ContextMenu />
-          <Notifications />
           <AppInfoDialog />
           <HistorySurface />
           <Modal.InputConfirm id={MODAL_INPUT_ID} />
           <Modal.Info id={MODAL_INFO_ID} />
           <Modal.Confirm id={MODAL_CONFIRM_ID} />
           <Modal.ImageInsert id={MODAL_IMAGE_INSERT_ID} />
-          <AppRoutes
-            chooseWorkspace={chooseWorkspace}
-            retryWorkspace={retryWorkspace}
-            workspace={workspace}
-          />
+          <AppNotifications>
+            <AppRoutes
+              chooseWorkspace={chooseWorkspace}
+              retryWorkspace={retryWorkspace}
+              workspace={workspace}
+            />
+          </AppNotifications>
         </FileTreeProvider>
       </TauriFileSystemProvider>
     </TooltipProvider>

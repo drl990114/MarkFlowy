@@ -2,3 +2,7 @@
 [data-slot='dialog-content'][data-mf-settings-surface] {
   animation: none;
 }
+
+[data-mf-settings-surface] [data-sonner-toaster] {
+  position: absolute;
+}

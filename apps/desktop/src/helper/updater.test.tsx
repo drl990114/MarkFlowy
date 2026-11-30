@@ -397,7 +397,7 @@ describe('checkUpdate', () => {
     await vi.waitFor(() => expect(update.install).toHaveBeenCalledOnce())
   })
 
-  it('opens the release notes without downloading and allows reopening after cancel', async () => {
+  it('dismisses the update toast as the release notes open and keeps the update available after cancel', async () => {
     const update = createUpdate()
     update.body = '## Improvements\n\n- Improved update notifications'
     update.date = '2026-11-15T12:00:00Z'
@@ -412,6 +412,7 @@ describe('checkUpdate', () => {
     fireEvent.click(viewNotes)
 
     await vi.waitFor(() => expect(mocks.confirm).toHaveBeenCalledOnce())
+    expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('available-update')
     const [options] = mocks.confirm.mock.calls[0]
     const notes = within(render(options.content).container)
     expect(notes.getByText('MarkFlowy 1.0.0')).toBeTruthy()
@@ -421,9 +422,8 @@ describe('checkUpdate', () => {
     expect(update.download).not.toHaveBeenCalled()
 
     await act(async () => choice.resolve('cancel'))
-    expect(mocks.dismiss).not.toHaveBeenCalled()
-    fireEvent.click(viewNotes)
-    await vi.waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(2))
+    expect(mocks.info).toHaveBeenCalledOnce()
+    expect(useUpdaterStore.getState().update).toBe(update)
     expect(update.download).not.toHaveBeenCalled()
   })
 
@@ -438,13 +438,14 @@ describe('checkUpdate', () => {
     render(mocks.info.mock.calls[0][1].action)
     fireEvent.click(screen.getByRole('button', { name: 'updater.view_release_notes' }))
     await vi.waitFor(() => expect(mocks.confirm).toHaveBeenCalledOnce())
+    expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('available-update')
 
     if (superseded) await checkUpdate()
     await act(async () => choice.resolve('install'))
 
     expect(update.download).toHaveBeenCalledTimes(superseded ? 0 : 1)
     expect(newerUpdate.download).not.toHaveBeenCalled()
-    if (!superseded) expect(mocks.dismiss).toHaveBeenCalledWith('available-update')
+    expect(mocks.dismiss.mock.calls.filter(([id]) => id === 'available-update')).toHaveLength(1)
   })
 
   it('does not repeat the offer for the same release', async () => {

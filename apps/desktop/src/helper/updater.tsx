@@ -126,8 +126,9 @@ export const checkUpdate = async () => {
   if (!update || update.version === previousVersion || useUpdaterStore.getState().isInstalling) return
 
   const toastId = 'available-update'
+  const isCurrentOffer = () => useUpdaterStore.getState().update?.version === update.version
   const installOfferedUpdate = () => {
-    if (useUpdaterStore.getState().update?.version !== update.version) return
+    if (!isCurrentOffer()) return
     toast.dismiss(toastId)
     void installUpdate(update)
   }
@@ -141,7 +142,9 @@ export const checkUpdate = async () => {
         import('@/components/UpdateDialogContent'),
         import('@/services/dialog'),
       ])
-      const action = await dialog.confirm({
+      if (!isCurrentOffer()) return
+
+      const confirmation = dialog.confirm({
         title: i18n.t('about.newVersion'),
         content: (
           <UpdateDialogContent
@@ -158,7 +161,9 @@ export const checkUpdate = async () => {
           { id: 'install', label: i18n.t('about.install'), primary: true },
         ],
       })
-      if (action === 'install') installOfferedUpdate()
+      toast.dismiss(toastId)
+      const action = await confirmation
+      if (action === 'install' && isCurrentOffer()) void installUpdate(update)
     } catch (error) {
       logger.error('Open update details failed:', error)
     } finally {
