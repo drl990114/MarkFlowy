@@ -24,8 +24,8 @@ export const appSettingStoreSetup = async (source: 'startup' | 'refresh' = 'star
     logger.error('Failed to load app setting:', error)
     logger.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace')
     const defaultSetting = {
-      theme: 'dark',
-      theme_mode: 'dark',
+      theme: 'light',
+      theme_mode: 'light',
       theme_accent_color: 'system',
       language: 'en',
       webview_zoom: '1.0',

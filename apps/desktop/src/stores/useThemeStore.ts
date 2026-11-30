@@ -43,7 +43,7 @@ const getSavedThemeMode = (mode: unknown, legacyTheme: unknown): ThemeMode => {
   if (mode === 'system' || mode === 'light' || mode === 'dark') return mode
   // The old "light" setting followed the system appearance.
   if (legacyTheme === 'system' || legacyTheme === 'light') return 'system'
-  const name = typeof legacyTheme === 'string' && legacyTheme ? legacyTheme : 'dark'
+  const name = typeof legacyTheme === 'string' ? legacyTheme : ''
   return name.toLowerCase().includes('dark') ? 'dark' : 'light'
 }
 

@@ -150,7 +150,17 @@ describe('theme selection preview', () => {
     expect(useThemeStore.getState().curTheme.mode).toBe('light')
   })
 
-  it('reads the system appearance when saved settings override the dark startup default', async () => {
+  it('uses light mode for settings with no saved appearance on a dark system', async () => {
+    useThemeStore.setState({ themeMode: 'dark', systemTheme: 'dark' })
+
+    await useThemeStore.getState().syncFromSettings({}, 'startup')
+
+    expect(useThemeStore.getState().themeMode).toBe('light')
+    expect(document.documentElement.dataset.mfTheme).toBe('light')
+    expect(mocks.setTheme).toHaveBeenLastCalledWith('light')
+  })
+
+  it('reads the system appearance when saved settings switch to system mode', async () => {
     await useThemeStore.getState().syncFromSettings({ theme_mode: 'system' }, 'startup')
     expect(mocks.theme).toHaveBeenCalledOnce()
     expect(mocks.invoke).not.toHaveBeenCalledWith('get_system_theme')

@@ -59,6 +59,22 @@ afterEach(() => {
   document.documentElement.removeAttribute('style')
 })
 
+it('uses a light first paint when no appearance is saved and the system is dark', () => {
+  vi.mocked(window.matchMedia).mockReturnValue({ matches: true } as MediaQueryList)
+
+  expect(bootstrapScript).toBeTruthy()
+  window.eval(bootstrapScript!)
+
+  const root = document.documentElement
+  expect(root.dataset.mfTheme).toBe('light')
+  expect(root.style.colorScheme).toBe('light')
+  expect(readWindowBootstrap(window)).toMatchObject({
+    preference: 'light',
+    resolvedMode: 'light',
+    themeId: 'MarkFlowy Light',
+  })
+})
+
 describe.each([
   { name: 'exact main session', fields: { restoreSessionLabel: 'main' }, expected: mainSession },
   {

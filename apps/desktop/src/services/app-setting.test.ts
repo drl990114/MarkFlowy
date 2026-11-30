@@ -25,8 +25,8 @@ describe('settings transactions', () => {
   it('uses application defaults when config loading fails', async () => {
     mocks.invoke.mockRejectedValueOnce(new Error('config unavailable'))
     const defaults = await appSettingStoreSetup()
-    expect(defaults.theme).toBe('dark')
-    expect(defaults.theme_mode).toBe('dark')
+    expect(defaults.theme).toBe('light')
+    expect(defaults.theme_mode).toBe('light')
     expect(defaults.open_file_in_new_window).toBe(true)
     expect(defaults.editor_enable_preview_tabs).toBe(true)
     expect(useAppSettingStore.getState().settingData.open_file_in_new_window).toBe(true)

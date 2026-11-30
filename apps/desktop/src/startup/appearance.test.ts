@@ -181,27 +181,21 @@ describe('startup appearance bootstrap', () => {
   it('uses versioned local storage only as a browser-preview fallback', () => {
     window.localStorage.setItem(
       STARTUP_APPEARANCE_STORAGE_KEY,
-      JSON.stringify({
-        schemaVersion: 1,
-        preference: 'light',
-        resolvedMode: 'light',
-        themeId: 'Stored Light',
-        palette: DEFAULT_STARTUP_PALETTES.light,
-      }),
+      JSON.stringify({ ...customDarkAppearance, preference: 'dark' }),
     )
 
     expect(readWindowBootstrap(window)).toMatchObject({
-      preference: 'light',
-      resolvedMode: 'light',
-      themeId: 'Stored Light',
+      preference: 'dark',
+      resolvedMode: 'dark',
+      themeId: 'Local Midnight',
     })
 
     delete window.__MARKFLOWY_BOOTSTRAP__
     Object.defineProperty(window, '__TAURI_INTERNALS__', { configurable: true, value: {} })
     expect(readWindowBootstrap(window)).toMatchObject({
-      preference: 'dark',
-      resolvedMode: 'dark',
-      themeId: 'MarkFlowy Dark',
+      preference: 'light',
+      resolvedMode: 'light',
+      themeId: 'MarkFlowy Light',
     })
   })
 
@@ -213,10 +207,10 @@ describe('startup appearance bootstrap', () => {
 
     expect(readWindowBootstrap(window)).toEqual({
       schemaVersion: 1,
-      preference: 'dark',
-      resolvedMode: 'dark',
-      themeId: 'MarkFlowy Dark',
-      palette: DEFAULT_STARTUP_PALETTES.dark,
+      preference: 'light',
+      resolvedMode: 'light',
+      themeId: 'MarkFlowy Light',
+      palette: DEFAULT_STARTUP_PALETTES.light,
     })
   })
 

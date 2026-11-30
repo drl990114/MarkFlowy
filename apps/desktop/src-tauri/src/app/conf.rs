@@ -169,9 +169,9 @@ pub struct StartupAppearance {
 impl ThemePreference {
     fn from_config(value: Option<&str>) -> Self {
         match value {
-            Some("light") => Self::Light,
+            Some("dark") => Self::Dark,
             Some("system") => Self::System,
-            _ => Self::Dark,
+            _ => Self::Light,
         }
     }
 
@@ -663,8 +663,8 @@ impl AppConf {
 
     pub fn new() -> Self {
         Self {
-            theme: Some("dark".to_string()),
-            theme_mode: Some("dark".to_string()),
+            theme: Some("light".to_string()),
+            theme_mode: Some("light".to_string()),
             theme_accent_color: Some("system".to_string()),
             theme_use_personal_typography: Some(true),
             light_theme: Some("MarkFlowy Light".to_string()),
@@ -834,6 +834,18 @@ impl AppConf {
      */
     pub fn merge_conf(mut self, mut oldconf: AppConf) -> Self {
         oldconf.normalize_editor_width();
+        // Legacy configurations stored their appearance in `theme`.
+        if !matches!(
+            oldconf.theme_mode.as_deref(),
+            Some("light" | "dark" | "system")
+        ) {
+            let mode = match oldconf.theme.as_deref() {
+                Some("light" | "system") => "system",
+                Some(name) if name.to_ascii_lowercase().contains("dark") => "dark",
+                _ => "light",
+            };
+            oldconf.theme_mode = Some(mode.to_string());
+        }
         // Source typography used to share the body settings. Preserve that
         // appearance on upgrade; later writes keep the two modes independent.
         oldconf.editor_source_font_size = oldconf
@@ -1189,6 +1201,8 @@ pub mod cmd {
             if result.is_err() {
                 let enabled = current.local_history_enabled.unwrap_or(true);
                 crate::local_history::run(move |s| s.set_enabled(enabled))?;
+            } else {
+                let _ = app.emit("app_conf_change", ());
             }
             let _ = app.emit(
                 "local-history-changed",
@@ -1325,6 +1339,28 @@ mod tests {
             .entry(0)
             .or_insert_with(std::env::temp_dir);
         AppConf::new()
+    }
+
+    #[test]
+    fn startup_appearance_defaults_to_light_and_preserves_saved_modes() {
+        let fresh = typography_default_conf();
+        let appearance = StartupAppearance::fallback_from_conf(&fresh);
+        assert_eq!(fresh.theme_mode.as_deref(), Some("light"));
+        assert_eq!(appearance.preference, ThemePreference::Light);
+        assert_eq!(appearance.resolved_mode, ResolvedThemeMode::Light);
+        assert_eq!(appearance.theme_id, "MarkFlowy Light");
+
+        for (saved, expected) in [
+            (serde_json::json!({}), "light"),
+            (serde_json::json!({ "theme_mode": "dark", "theme": "light" }), "dark"),
+            (serde_json::json!({ "theme_mode": "system" }), "system"),
+            (serde_json::json!({ "theme": "Paper Dark" }), "dark"),
+            (serde_json::json!({ "theme": "light" }), "system"),
+        ] {
+            let saved: AppConf = serde_json::from_value(saved).expect("saved config");
+            let merged = fresh.clone().merge_conf(saved);
+            assert_eq!(merged.theme_mode.as_deref(), Some(expected));
+        }
     }
 
     #[test]
