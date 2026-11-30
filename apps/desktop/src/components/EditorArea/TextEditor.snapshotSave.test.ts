@@ -86,7 +86,7 @@ function createHarness(initialContent = 'A', visibleSibling = false) {
     EditorViewType,
     currentViewType: EditorViewType.WYSIWYG,
     active: true,
-    curFile: state.file,
+    lastKnownFileRef: { current: state.file },
     delegate: null,
     runSaveOperation,
     getFileObject: () => state.file,
@@ -445,6 +445,27 @@ describe('TextEditor deferred snapshots during saving', () => {
     vi.advanceTimersByTime(1000)
     expect(harness.getMarkdown).toHaveBeenCalledOnce()
     expect(harness.state.dirty).toBe(false)
+  })
+
+  it('finishes an in-flight save without restoring a closed editor copy', async () => {
+    const harness = createHarness()
+    harness.change('Last edit', { documentChanged: true })
+    const saving = harness.save()
+    await Promise.resolve()
+    const latestContent = { current: undefined }
+    const setContent = vi.fn()
+    Object.assign(harness.bindings, {
+      isUnmountingRef: { current: true },
+      latestContentRef: latestContent,
+      setContent,
+    })
+
+    harness.finishFirstWrite()
+    await expect(saving).resolves.toBe(true)
+    expect(harness.written).toEqual(['Last edit'])
+    expect(harness.state.file.content).toBe('Last edit')
+    expect(latestContent.current).toBeUndefined()
+    expect(setContent).not.toHaveBeenCalled()
   })
 
   it('saves the first native character before the runtime commit and remains clean afterward', async () => {

@@ -840,15 +840,24 @@ describe('CapricornEditor background preparation', () => {
     const adapter = createMountAdapter()
     vi.mocked(loadCapricornRuntimeAsyncFactory).mockResolvedValue(vi.fn())
     vi.mocked(createCapricornRuntimeAdapterAsync).mockResolvedValue(adapter)
+    const ref = createRef<CapricornEditorHandle>()
     const { unmount } = render(
       <StrictMode>
-        <CapricornEditor {...baseProps()} />
+        <CapricornEditor {...baseProps()} ref={ref} />
       </StrictMode>,
     )
     await waitFor(() => expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce())
+    expect(vi.mocked(createCapricornRuntimeAdapterAsync).mock.calls[0][0].options.markdown).toBe(
+      largeMarkdown,
+    )
     expect(adapter.destroy).not.toHaveBeenCalled()
+    const closedHandle = ref.current!
     unmount()
     expect(adapter.destroy).toHaveBeenCalledOnce()
+    await act(async () => {})
+    expect(closedHandle.getMarkdown()).toBe('')
+    closedHandle.setMarkdown(largeMarkdown)
+    expect(closedHandle.getMarkdown()).toBe('')
   })
 })
 
@@ -1138,8 +1147,14 @@ describe('CapricornEditor snapshot ownership', () => {
       } as unknown as CapricornRuntimeAdapter
       if (preloaded) vi.mocked(getLoadedCapricornRuntimeFactory).mockReturnValue(vi.fn())
       vi.mocked(loadCapricornRuntimeFactory).mockResolvedValue(vi.fn())
-      vi.mocked(createCapricornRuntimeAdapter).mockImplementation(({ onChange }) => {
+      vi.mocked(createCapricornRuntimeAdapter).mockImplementation(({ container, onChange }) => {
         notifyChange = onChange
+        const input = document.createElement('textarea')
+        container.append(input)
+        input.addEventListener('focusout', () => {
+          if (input.isConnected) trace.push('blur')
+        })
+        input.focus()
         return adapter
       })
       const ref = createRef<CapricornEditorHandle>()
@@ -1202,7 +1217,7 @@ describe('CapricornEditor snapshot ownership', () => {
       unmount()
 
       expect(published).toEqual(['B'])
-      expect(trace).toEqual(['parent-ref:false', 'read:B', 'adapter-destroy'])
+      expect(trace).toEqual(['blur', 'parent-ref:false', 'read:B', 'adapter-destroy'])
       expect(publisher.hasPending()).toBe(false)
     },
   )

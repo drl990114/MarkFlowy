@@ -111,6 +111,7 @@ export function CapricornEditor({
   const runtimeCleanupRef = useRef<(() => void) | undefined>(undefined)
   const latestMarkdownRef = useRef(initialMarkdown)
   const contentRevisionRef = useRef(contentRevision)
+  const contentEpochRef = useRef(0)
   const initialMarkdownRef = useRef(initialMarkdown)
   const activeRef = useRef(active)
   const autoFocusRef = useRef(autoFocus)
@@ -158,9 +159,11 @@ export function CapricornEditor({
     initialMarkdownRef.current !== initialMarkdown
   ) {
     initialMarkdownRef.current = initialMarkdown
+    if (latestMarkdownRef.current !== initialMarkdown) contentEpochRef.current += 1
     latestMarkdownRef.current = initialMarkdown
   }
   contentRevisionRef.current = contentRevision
+  const contentEpoch = contentEpochRef.current
   activeRef.current = active
   autoFocusRef.current = autoFocus
   visibleRef.current = visible
@@ -210,6 +213,8 @@ export function CapricornEditor({
       getMarkdown: () => adapterRef.current?.getMarkdown() ?? latestMarkdownRef.current,
       isComposing: () => adapterRef.current?.isComposing() ?? false,
       setMarkdown: (nextMarkdown, nextContentRevision) => {
+        if (!containerRef.current) return
+        if (latestMarkdownRef.current !== nextMarkdown) contentEpochRef.current += 1
         latestMarkdownRef.current = nextMarkdown
         if (nextContentRevision !== undefined) {
           contentRevisionRef.current = nextContentRevision
@@ -231,13 +236,13 @@ export function CapricornEditor({
     let request:
       | {
           abort: AbortController
-          markdown: string
           asynchronous: boolean
+          contentEpoch: number
           contentRevision: number
           runtimeRequestSequence: number
           startedAt: number
           moduleState: 'cold' | 'warm'
-          options?: CapricornRuntimeOptions
+          options?: Omit<CapricornRuntimeOptions, 'markdown'>
         }
       | undefined
     loadErrorRef.current = null
@@ -245,7 +250,7 @@ export function CapricornEditor({
     setState(getLoadedCapricornRuntimeFactory() ? 'preparing' : 'loading')
     setInlineSurface(null)
 
-    const getOptions = (): CapricornRuntimeOptions => {
+    const getOptions = (): Omit<CapricornRuntimeOptions, 'markdown'> => {
       const getScrollableContainer =
         optionsRef.current.getScrollableContainer ??
         (() => {
@@ -263,7 +268,6 @@ export function CapricornEditor({
         ...optionsRef.current,
         autoFocus: autoFocusRef.current && activeRef.current && optionsRef.current.mode !== 'preview',
         getScrollableContainer,
-        markdown: latestMarkdownRef.current,
         mode: optionsRef.current.mode ?? 'edit',
         onError: (error) => onErrorRef.current(error),
         virtualize: optionsRef.current.virtualize
@@ -284,7 +288,7 @@ export function CapricornEditor({
         request !== current ||
         current.abort.signal.aborted ||
         current.contentRevision !== contentRevisionRef.current ||
-        current.markdown !== latestMarkdownRef.current ||
+        current.contentEpoch !== contentEpochRef.current ||
         (current.asynchronous && !visibleRef.current)
       if (stale) {
         adapter.destroy()
@@ -357,13 +361,13 @@ export function CapricornEditor({
     }
     const start = () => {
       if (disposed || ownedAdapter) return
-      const markdown = latestMarkdownRef.current
       const currentContentRevision = contentRevisionRef.current
-      const asynchronous = requiresAsyncCapricornOpen(markdown)
+      const currentContentEpoch = contentEpochRef.current
+      const asynchronous = requiresAsyncCapricornOpen(latestMarkdownRef.current)
       if (
         request &&
         (request.contentRevision !== currentContentRevision ||
-          request.markdown !== markdown ||
+          request.contentEpoch !== currentContentEpoch ||
           (request.asynchronous && !visibleRef.current))
       ) {
         request.abort.abort()
@@ -374,13 +378,13 @@ export function CapricornEditor({
       const loadedFactory = getLoadedCapricornRuntimeFactory()
       const current = {
         abort: new AbortController(),
-        markdown,
         asynchronous,
+        contentEpoch: currentContentEpoch,
         contentRevision: currentContentRevision,
         runtimeRequestSequence: ++runtimeRequestSequenceRef.current,
         startedAt: performance.now(),
         moduleState: loadedFactory ? ('warm' as const) : ('cold' as const),
-        options: undefined as CapricornRuntimeOptions | undefined,
+        options: undefined as Omit<CapricornRuntimeOptions, 'markdown'> | undefined,
       }
       request = current
       if (asynchronous) {
@@ -391,7 +395,7 @@ export function CapricornEditor({
               request !== current ||
               current.abort.signal.aborted ||
               current.contentRevision !== contentRevisionRef.current ||
-              current.markdown !== latestMarkdownRef.current ||
+              current.contentEpoch !== contentEpochRef.current ||
               !visibleRef.current
             ) {
               if (!disposed && request === current) {
@@ -413,6 +417,7 @@ export function CapricornEditor({
               onChange: (event) => onChangeRef.current(event),
               options: {
                 ...current.options,
+                markdown: latestMarkdownRef.current,
                 // Focus is granted only after the still-current request attaches.
                 autoFocus: false,
                 signal: current.abort.signal,
@@ -432,7 +437,7 @@ export function CapricornEditor({
         if (disposed || request !== current) return
         if (
           current.contentRevision !== contentRevisionRef.current ||
-          current.markdown !== latestMarkdownRef.current ||
+          current.contentEpoch !== contentEpochRef.current ||
           requiresAsyncCapricornOpen(latestMarkdownRef.current)
         ) {
           current.abort.abort()
@@ -452,6 +457,7 @@ export function CapricornEditor({
             onChange: (event) => onChangeRef.current(event),
             options: {
               ...getOptions(),
+              markdown: latestMarkdownRef.current,
               onProgress: (progress) => {
                 if (!disposed && request === current && !current.abort.signal.aborted)
                   reportProgress(current, progress)
@@ -500,6 +506,11 @@ export function CapricornEditor({
     return () => {
       disposed = true
       request?.abort.abort()
+      request = undefined
+      if (startRuntimeRef.current === start) startRuntimeRef.current = undefined
+      // Removing a focused input in WebKit can skip React's focusout cleanup.
+      const focused = container.ownerDocument.activeElement
+      if (focused instanceof HTMLElement && container.contains(focused)) focused.blur()
     }
   }, [attempt])
 
@@ -508,8 +519,21 @@ export function CapricornEditor({
   useEffect(() => runtimeCleanupRef.current, [attempt])
 
   useEffect(() => {
+    return () => {
+      // Preserve the current seed through StrictMode's immediate effect replay.
+      queueMicrotask(() => {
+        if (startRuntimeRef.current) return
+        initialMarkdownRef.current = ''
+        latestMarkdownRef.current = ''
+        readyObservationRef.current = null
+        runtimeCleanupRef.current = undefined
+      })
+    }
+  }, [])
+
+  useEffect(() => {
     startRuntimeRef.current?.()
-  }, [attempt, contentRevision, initialMarkdown, visible])
+  }, [attempt, contentEpoch, contentRevision, visible])
 
   useEffect(() => {
     const previous = readyObservationRef.current

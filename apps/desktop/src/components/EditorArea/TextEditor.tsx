@@ -663,7 +663,9 @@ function TextEditor(props: TextEditorProps) {
   if (cachedFile) {
     lastKnownFileRef.current = cachedFile
   }
-  const curFile = cachedFile ?? lastKnownFileRef.current!
+  const { name: currentFileName, path: currentFilePath } =
+    cachedFile ?? lastKnownFileRef.current!
+  const curFile = { id, name: currentFileName, path: currentFilePath }
   const filePath = useFileCacheStore((state) => state.entries[id]?.path)
   const workspacePath = useEditorStore((state) => state.folderData?.[0]?.path)
   const instanceIdRef = useRef<string | undefined>(undefined)
@@ -1032,6 +1034,13 @@ function TextEditor(props: TextEditorProps) {
       snapshotPublisher.pause()
       if (editorSnapshotRegistry.flush(id)) snapshotPublisher.cancel()
       unregister()
+      // The final snapshot can still read the file while cleanup runs.
+      queueMicrotask(() => {
+        if (!isUnmountingRef.current) return
+        latestContentRef.current = undefined
+        lastKnownFileRef.current = undefined
+        automationHandleRef.current = null
+      })
     }
   }, [id, snapshotPublisher])
 
@@ -1414,7 +1423,7 @@ function TextEditor(props: TextEditorProps) {
         if (!canBeginSave()) return false
         if (!params.autosave && groupId) useEditorStore.getState().keepFileOpen(groupId, id)
 
-        const fileBeforeFlush = getFileObject(id) ?? curFile
+        const fileBeforeFlush = getFileObject(id) ?? lastKnownFileRef.current
         if (!fileBeforeFlush) return false
 
         const curEditorState = useEditorStateStore.getState().idStateMap.get(fileBeforeFlush.id)
@@ -1652,8 +1661,10 @@ function TextEditor(props: TextEditorProps) {
                   content: snapshot.content,
                 })
               }
-              latestContentRef.current = snapshot.content
-              setContent(snapshot.content)
+              if (!isUnmountingRef.current) {
+                latestContentRef.current = snapshot.content
+                setContent(snapshot.content)
+              }
             }
             useEditorStateStore.getState().setIdStateMap(id, {
               hasUnsavedChanges: false,

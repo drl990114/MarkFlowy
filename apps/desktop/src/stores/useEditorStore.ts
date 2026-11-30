@@ -2,6 +2,7 @@ import { getFileObject } from '@/helper/files'
 import { toFileMetadata } from '@/helper/fileMetadata'
 import { beginEditorOpenMeasurement } from '@/components/EditorArea/editorPerformanceDiagnostics'
 import { editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
+import { getCapricornRuntimeInput } from '@/components/EditorArea/capricornRuntimeDom'
 import { createFile, FileResultCode, getFolderPathFromPath, isMdFile, releaseSecurityScope, type IFile } from '@/helper/filesys'
 import { getPathIdentityKey } from '@/helper/pathIdentity'
 import { isEmptyEditor } from '@/services/editor-file'
@@ -463,8 +464,30 @@ const useEditorStore = create<EditorStore>()(subscribeWithSelector((set, get) =>
   ) => {
     const synced = commitEditorLayoutState(next, activeGroupId)
     if (!flushBeforeEditorRemount(previous, synced.editorLayout, requiredFileIds)) return false
-    // A snapshot publication can synchronously notify subscribers. Do not
-    // overwrite a layout change made by one of those subscribers while reading.
+    // Release focus while the closing pane can still dispatch focusout to its React root.
+    const focused = globalThis.document?.activeElement
+    if (focused && focused instanceof HTMLElement) {
+      const selector = '[data-editor-id][data-editor-group-id]'
+      let pane = focused.closest<HTMLElement>(selector)
+      if (!pane && focused.matches('textarea[data-cap-input]')) {
+        for (const candidate of focused.ownerDocument.querySelectorAll<HTMLElement>(selector)) {
+          if (getCapricornRuntimeInput(candidate) === focused) {
+            pane = candidate
+            break
+          }
+        }
+      }
+      const { editorId, editorGroupId } = pane?.dataset ?? {}
+      if (
+        editorId &&
+        editorGroupId &&
+        !findGroup(synced.editorLayout, editorGroupId)?.opened.includes(editorId)
+      ) {
+        focused.blur()
+      }
+    }
+    // Snapshot publication and focusout can synchronously notify subscribers.
+    // Do not overwrite a layout change made by one of those subscribers.
     if (get().editorLayout !== previous) return false
     set((state) => ({ ...state, ...synced }))
     return true

@@ -442,7 +442,7 @@ export function createCapricornRuntimeAdapter({
   container,
   createRuntime,
   onChange,
-  options,
+  options: { markdown: initialMarkdown, onProgress, ...options },
 }: {
   container: HTMLElement
   createRuntime: CapricornRuntimeFactory
@@ -466,6 +466,8 @@ export function createCapricornRuntimeAdapter({
   }
   const session: CapricornRuntimeSession = createRuntime(container, {
     ...options,
+    markdown: initialMarkdown,
+    onProgress,
     commands: [...(options.commands ?? []), ...createCapricornTableRowCommands(() => session)],
     // Validate user settings before applying them to the mounted document.
     keybindingConfiguration: undefined,
@@ -474,7 +476,7 @@ export function createCapricornRuntimeAdapter({
   })
   const embeddedCodeFocus = trackEmbeddedCodeMirrorFocus(container)
   let applyingHostMarkdown = false
-  let currentMarkdown = options.markdown ?? ''
+  let currentMarkdown = initialMarkdown ?? ''
   let markdownSnapshotDirty = false
   const getMarkdown = () => {
     if (destroyed || !markdownSnapshotDirty) return currentMarkdown
@@ -507,6 +509,7 @@ export function createCapricornRuntimeAdapter({
   const destroySession = () => {
     if (destroyed) return
     destroyed = true
+    currentMarkdown = ''
     embeddedCodeFocus.destroy()
     session.selection?.release()
     inlineEditListeners.clear()
@@ -516,9 +519,11 @@ export function createCapricornRuntimeAdapter({
     try {
       unsubscribe?.()
     } finally {
+      unsubscribe = undefined
       try {
         unsubscribeUiState?.()
       } finally {
+        unsubscribeUiState = undefined
         session.destroy()
       }
     }
@@ -662,26 +667,29 @@ export async function createCapricornRuntimeAdapterAsync({
   container,
   createRuntime,
   onChange,
-  options,
+  options: { markdown, onProgress, signal, ...options },
 }: {
   container: HTMLElement
   createRuntime: CapricornRuntimeAsyncFactory
   onChange: (event?: CapricornEditorChangeEvent) => void
   options: CapricornRuntimeAsyncOptions
 }): Promise<CapricornRuntimeAdapter> {
-  options.signal?.throwIfAborted()
+  signal?.throwIfAborted()
   const inlineEditBridge: { current?: CapricornRuntimeAdapter } = {}
   const session: CapricornRuntimeSession = await createRuntime(container, {
     ...options,
+    markdown,
+    onProgress,
+    signal,
     commands: [...(options.commands ?? []), ...createCapricornTableRowCommands(() => session)],
     keybindingConfiguration: undefined,
     linkOpenMode: options.linkOpenMode ?? 'modifier',
     onEditInline: ({ kind, key, focus }) =>
       inlineEditBridge.current?.requestInlineEdit?.(kind, key, focus),
   })
-  if (options.signal?.aborted) {
+  if (signal?.aborted) {
     session.destroy()
-    options.signal.throwIfAborted()
+    signal.throwIfAborted()
   }
   // Reuse the same ownership, revision, subscription and snapshot semantics;
   // only session creation differs between the two paths.
@@ -689,7 +697,7 @@ export async function createCapricornRuntimeAdapterAsync({
     container,
     createRuntime: () => session,
     onChange,
-    options,
+    options: { ...options, markdown },
   })
   inlineEditBridge.current = adapter
   return adapter

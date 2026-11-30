@@ -57,7 +57,9 @@ describe('Capricorn opening policy', () => {
     expect(harness.session.getMarkdown).not.toHaveBeenCalled()
     adapter.setMarkdown('# Replaced')
     expect(onChange).not.toHaveBeenCalled()
+    expect(adapter.getMarkdown()).toBe('# Replaced')
     adapter.destroy()
+    expect(adapter.getMarkdown()).toBe('')
     expect(harness.session.destroy).toHaveBeenCalledOnce()
   })
 
@@ -365,6 +367,7 @@ describe('createCapricornRuntimeAdapter', () => {
     })
 
     expect(() => adapter.destroy()).toThrow(error)
+    expect(adapter.getMarkdown()).toBe('')
     expect(unsubscribe).toHaveBeenCalledOnce()
     expect(unsubscribeUiState).toHaveBeenCalledOnce()
     expect(harness.session.destroy).toHaveBeenCalledOnce()
@@ -514,7 +517,11 @@ describe('createCapricornRuntimeAdapter', () => {
     adapter.setMarkdown('# Initial')
     expect(harness.session.setMarkdown).not.toHaveBeenCalled()
 
+    harness.emitChange('# Latest edit')
+    expect(adapter.getMarkdown()).toBe('# Latest edit')
+    onChange.mockClear()
     adapter.destroy()
+    expect(adapter.getMarkdown()).toBe('')
     harness.emitChange('# Late edit')
     expect(onChange).not.toHaveBeenCalled()
     expect(harness.session.destroy).toHaveBeenCalledOnce()

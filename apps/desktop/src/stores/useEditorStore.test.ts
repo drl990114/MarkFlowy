@@ -160,6 +160,40 @@ describe('useEditorStore.moveFileToGroup', () => {
   })
 })
 
+it.each(['inline', 'portal'])('releases %s focus from the closing pane before publishing the new layout', (kind) => {
+  useEditorStore.setState({
+    editorLayout: tabLayout(),
+    activeGroupId: 'tab-group',
+    activeId: 'a',
+    opened: ['a', 'b', 'c', 'd'],
+  })
+  const pane = document.createElement('div')
+  pane.dataset.editorId = 'a'
+  pane.dataset.editorGroupId = 'tab-group'
+  const input = document.createElement('textarea')
+  document.body.append(pane)
+  if (kind === 'portal') {
+    pane.innerHTML = '<div data-cap-content><div data-cap-editable data-cap-key="document"></div></div>'
+    input.setAttribute('data-cap-input', 'true')
+    input.setAttribute('data-cap-dockey', 'document')
+    document.body.append(input)
+  } else pane.append(input)
+  const focusout = vi.fn(() => useEditorStore.getState().opened.includes('a'))
+  input.addEventListener('focusout', focusout)
+  try {
+    input.focus()
+    useEditorStore.getState().closeFileInGroup('tab-group', 'b')
+    expect(document.activeElement).toBe(input)
+    useEditorStore.getState().closeFileInGroup('tab-group', 'a')
+    expect(focusout).toHaveReturnedWith(true)
+    expect(document.activeElement).not.toBe(input)
+    expect(useEditorStore.getState().opened).toEqual(['c', 'd'])
+  } finally {
+    input.remove()
+    pane.remove()
+  }
+})
+
 describe('useEditorStore split proportions', () => {
   it('normalizes surviving panes when closing the last tab removes an empty pane', () => {
     useEditorStore.getState().setEditorLayout({

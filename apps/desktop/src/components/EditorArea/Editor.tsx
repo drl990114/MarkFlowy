@@ -252,6 +252,7 @@ function Editor(props: EditorProps) {
     >
       <EditorScrollContainer
         data-editor-id={id}
+        data-editor-group-id={groupId}
         data-editor-active={active ? 'true' : 'false'}
         style={visible ? undefined : { display: 'none' }}
         tabIndex={-1}

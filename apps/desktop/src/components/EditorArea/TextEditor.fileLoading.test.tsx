@@ -36,7 +36,6 @@ if (!editor?.body) throw new Error('TextEditor implementation was not found')
 const declarations = new Set([
   'cachedFile',
   'lastKnownFileRef',
-  'curFile',
   'filePath',
   '[status, setStatus]',
   '[content, setContent]',

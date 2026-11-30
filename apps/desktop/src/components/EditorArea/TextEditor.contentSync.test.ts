@@ -155,6 +155,8 @@ function createHarness({
     editorSnapshotRegistry: registry,
     snapshotDemandHandlerRef: { current: () => {} },
     curFile: state.file,
+    lastKnownFileRef: { current: state.file },
+    automationHandleRef: { current: null },
     content: 'A',
     delegate: null,
     editorRef: { current: null },
