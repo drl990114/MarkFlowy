@@ -1402,6 +1402,11 @@
       "loading": "Preparing source view…",
       "truncated": "Only the initial excerpt is shown while the complete source view loads."
     },
+    "reference": {
+      "label": "Reference label",
+      "optionalTitle": "Optional title",
+      "invalidField": "Enter a valid Markdown reference value."
+    },
     "link": {
       "title": "Title",
       "markdown": "Edit Markdown",

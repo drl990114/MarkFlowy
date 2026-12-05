@@ -1402,6 +1402,11 @@
       "loading": "Preparando visualização do código-fonte…",
       "truncated": "Somente o trecho inicial é exibido enquanto a visualização completa do código-fonte carrega."
     },
+    "reference": {
+      "label": "Rótulo da referência",
+      "optionalTitle": "Título opcional",
+      "invalidField": "Insira um valor válido para a referência Markdown."
+    },
     "link": {
       "title": "Título",
       "markdown": "Editar Markdown",

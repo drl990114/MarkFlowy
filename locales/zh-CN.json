@@ -1402,6 +1402,11 @@
       "loading": "正在准备源码视图…",
       "truncated": "当前只显示开头片段，完整源码视图正在加载。"
     },
+    "reference": {
+      "label": "引用标签",
+      "optionalTitle": "可选标题",
+      "invalidField": "请检查此处的 Markdown 写法。"
+    },
     "link": {
       "title": "标题",
       "markdown": "编辑 Markdown",

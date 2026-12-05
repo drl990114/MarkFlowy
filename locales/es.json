@@ -1408,6 +1408,11 @@
       "loading": "Preparando vista del código fuente…",
       "truncated": "Solo se muestra el inicio mientras se carga la vista completa."
     },
+    "reference": {
+      "label": "Etiqueta de referencia",
+      "optionalTitle": "Título opcional",
+      "invalidField": "Introduce un valor válido para la referencia Markdown."
+    },
     "link": {
       "title": "Título",
       "markdown": "Editar Markdown",

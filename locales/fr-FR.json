@@ -1408,6 +1408,11 @@
       "loading": "Préparation de la vue du code source…",
       "truncated": "Seul le début est affiché pendant le chargement de la vue complète."
     },
+    "reference": {
+      "label": "Libellé de référence",
+      "optionalTitle": "Titre facultatif",
+      "invalidField": "Saisissez une valeur valide pour la référence Markdown."
+    },
     "link": {
       "title": "Titre",
       "markdown": "Modifier le Markdown",

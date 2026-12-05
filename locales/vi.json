@@ -1402,6 +1402,11 @@
       "loading": "Đang chuẩn bị chế độ xem mã nguồn…",
       "truncated": "Chỉ hiển thị đoạn trích đầu tiên trong khi chế độ xem mã nguồn đầy đủ đang tải."
     },
+    "reference": {
+      "label": "Nhãn tham chiếu",
+      "optionalTitle": "Tiêu đề tùy chọn",
+      "invalidField": "Nhập giá trị hợp lệ cho tham chiếu Markdown."
+    },
     "link": {
       "title": "Tiêu đề",
       "markdown": "Chỉnh sửa Markdown",

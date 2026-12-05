@@ -1408,6 +1408,11 @@
       "loading": "ソース表示を準備しています…",
       "truncated": "ソース全体の表示を読み込み中のため、冒頭のみ表示しています。"
     },
+    "reference": {
+      "label": "参照ラベル",
+      "optionalTitle": "タイトル（任意）",
+      "invalidField": "有効な Markdown 参照の値を入力してください。"
+    },
     "link": {
       "title": "タイトル",
       "markdown": "Markdown を編集",
