@@ -236,7 +236,7 @@
     "heading_numbering": "Alternar numeração dos títulos do documento",
     "heading_numbering_add": "Adicionar numeração aos títulos do documento",
     "heading_numbering_remove": "Remover numeração dos títulos do documento",
-    "heading_numbering_description": "A numeração é gravada no Markdown.",
+    "heading_numbering_description": "Esta ação altera os títulos do documento Markdown atual. Você pode desfazer essa alteração.",
     "no_heading_lines": "Nenhuma linha de título encontrada"
   },
   "bookmarks": {

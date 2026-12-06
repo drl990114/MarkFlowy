@@ -1,6 +1,8 @@
 import { commandRegistry } from '@/commands'
 import { EditorViewType, isCapricornView } from '@/constants/editorViewType'
 import { getHeadingValue } from '@/helper/string'
+import { logger } from '@/helper/logger'
+import { dialog } from '@/services/dialog'
 import { useEditorStore } from '@/stores'
 import useEditorViewTypeStore from '@/stores/useEditorViewTypeStore'
 import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
@@ -32,7 +34,6 @@ import {
 } from '../EditorArea/sourceCodeEditorRegistry'
 import { getCapricornRuntimeInput } from '../EditorArea/capricornRuntimeDom'
 import SideBarHeader from '../SideBar/SideBarHeader'
-import { CapricornHeadingNumberingButton } from './HeadingNumberingButton'
 import { renderHeadingTitle } from './HeadingTitle'
 import { OutlineHeadingPicker } from './OutlineHeadingPicker'
 import { TocViewContainer } from './styles'
@@ -153,7 +154,9 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
   const [outlineSource, setOutlineSource] = useState<{
     id: string
     editor: CapricornRuntimeAdapter
+    numberingComplete: boolean
   } | null>(null)
+  const confirmingNumbering = useRef(false)
   const sourceHeadingsRef = useRef<SourceHeadingInfo[]>([])
   const sourceOutlineRef = useRef<{
     id: string
@@ -428,10 +431,13 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
         outlineSessionRef.current = session
         setOutlineSession(session)
         refreshTocHeadings(headings)
+        const numberingComplete =
+          currentHeadings.length > 0 && currentHeadings.every((heading) => heading.number !== null)
         setOutlineSource((current) =>
-          current?.id === currentActiveId && current.editor === editor
+          current?.id === currentActiveId && current.editor === editor &&
+          current.numberingComplete === numberingComplete
             ? current
-            : { id: currentActiveId, editor },
+            : { id: currentActiveId, editor, numberingComplete },
         )
         scheduleActiveHeadingUpdateRef.current()
       }
@@ -846,14 +852,47 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
     }
   }, [activeId, activeViewType, activeIsMarkdown, capricornEditor, scheduleCapricornHeadingRefresh])
 
-  const headingNumberingAction =
+  const numberingSource =
     activeIsMarkdown &&
-    capricornEditor &&
     activeViewType === EditorViewType.WYSIWYG &&
     outlineSource?.id === activeId &&
-    outlineSource?.editor === capricornEditor ? (
-      <CapricornHeadingNumberingButton editor={capricornEditor} />
-    ) : null
+    outlineSource?.editor === capricornEditor ? outlineSource : null
+  const numberingLabel = t(numberingSource?.numberingComplete
+    ? 'sidebar.heading_numbering_remove'
+    : 'sidebar.heading_numbering_add')
+
+  const confirmNumbering = async () => {
+    if (!numberingSource || confirmingNumbering.current) return
+    const { id, editor, numberingComplete } = numberingSource
+    const isCurrent = () =>
+      useEditorStore.getState().activeId === id &&
+      isMarkdownFile(id) &&
+      useEditorViewTypeStore.getState().editorViewTypeMap.get(id) === EditorViewType.WYSIWYG &&
+      getCapricornEditor(id) === editor
+    if (!isCurrent() || editor.getUiState().readOnly) return
+
+    confirmingNumbering.current = true
+    try {
+      const action = await dialog.confirm({
+        title: numberingLabel,
+        content: t('sidebar.heading_numbering_description'),
+        actions: [
+          { id: 'cancel', label: t('common.cancel'), autoFocus: true },
+          { id: 'confirm', label: t('common.confirm'), primary: true },
+        ],
+      })
+      if (action !== 'confirm' || !isCurrent() || editor.getUiState().readOnly) return
+      const { complete, hasHeadings } = editor.headings.getNumbering()
+      if (!hasHeadings || complete !== numberingComplete) return
+      if (numberingComplete) editor.headings.removeNumbering()
+      else editor.headings.applyNumbering()
+      editor.focus()
+    } catch (error) {
+      logger.error('Failed to update document heading numbering', error)
+    } finally {
+      confirmingNumbering.current = false
+    }
+  }
 
   const canFold = Boolean(activeIsMarkdown && outlineSession && outlineSession.fileId === activeId &&
     outlineSession.mode === activeViewType && outlineSnapshot.headingCount > 0)
@@ -867,7 +906,6 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
       <SideBarHeader
         actions={<>
           {pickerOwner ? <OutlineHeadingPicker headings={headingList} owner={pickerOwner} /> : null}
-          {headingNumberingAction}
           <DockPanelMenu panelId='toc'>
             <DropdownMenuItemPrimitive disabled={!canFold} onSelect={() => { void commandRegistry.execute(OUTLINE_COLLAPSE_ALL) }}>
               {t('sidebar.outline_collapse_all')}
@@ -887,6 +925,11 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
                 ? 'sidebar.outline_hide_generated_numbers'
                 : 'sidebar.outline_show_generated_numbers')}
             </DropdownMenuItemPrimitive>
+            {numberingSource ? (
+              <DropdownMenuItemPrimitive disabled={!canFold} onSelect={() => { void confirmNumbering() }}>
+                {numberingLabel}
+              </DropdownMenuItemPrimitive>
+            ) : null}
           </DockPanelMenu>
         </>}
         name={t('sidebar.table_of_contents')}

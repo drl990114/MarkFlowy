@@ -236,7 +236,7 @@
     "heading_numbering": "Activer/désactiver la numérotation des titres du document",
     "heading_numbering_add": "Numéroter les titres du document",
     "heading_numbering_remove": "Supprimer la numérotation des titres du document",
-    "heading_numbering_description": "La numérotation est inscrite dans le Markdown.",
+    "heading_numbering_description": "Cette action modifie les titres du document Markdown actuel. Vous pouvez annuler cette modification.",
     "no_heading_lines": "Aucune ligne de titre trouvée"
   },
   "bookmarks": {

@@ -67,7 +67,6 @@ vi.mock('../SideBar/SideBarHeader', () => ({
   default: ({ actions }: { actions: ReactNode }) => <>{actions}</>,
 }))
 vi.mock('../SideBar/DockPanelMenu', () => ({ DockPanelMenu: () => null }))
-vi.mock('./HeadingNumberingButton', () => ({ CapricornHeadingNumberingButton: () => null }))
 vi.mock('./styles', () => ({ TocViewContainer: ({ children }: { children: ReactNode }) => <div>{children}</div> }))
 vi.mock('@/i18n', () => {
   const t = (key: string) => key

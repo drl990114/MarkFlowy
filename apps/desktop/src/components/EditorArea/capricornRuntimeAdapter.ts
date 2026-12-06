@@ -10,6 +10,7 @@ import { createCapricornResumeApi } from './capricornResume'
 import { canInsertCapricornBlock, createCapricornBlockInsertApi } from './capricornBlockInsert'
 import { createCapricornTableRowCommands } from './capricornKeybindings'
 import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
+import { createCapricornHeadingsApi } from './capricornHeadingNumbering'
 import {
   getCapricornActiveHeadingId,
   getCapricornSelectionHeadingId,
@@ -73,6 +74,7 @@ export interface CapricornUiState {
   currentBlockType: string | null
   listType: 'bullet' | 'ordered' | 'task' | null
   markStates: Record<string, 'active' | 'inactive' | 'mixed'>
+  mode?: 'edit' | 'preview'
   readOnly: boolean
 }
 
@@ -590,7 +592,7 @@ export function createCapricornRuntimeAdapter({
     },
     commands: session.commands,
     find: session.find,
-    headings: session.headings,
+    headings: createCapricornHeadingsApi(session),
     getActiveHeadingId(headings, scrollEl) {
       return destroyed ? null : getCapricornActiveHeadingId(session, container, headings, scrollEl)
     },

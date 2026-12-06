@@ -236,7 +236,7 @@
     "heading_numbering": "Bật/tắt đánh số tiêu đề trong tài liệu",
     "heading_numbering_add": "Thêm số cho tiêu đề trong tài liệu",
     "heading_numbering_remove": "Bỏ đánh số tiêu đề trong tài liệu",
-    "heading_numbering_description": "Số thứ tự sẽ được ghi vào Markdown.",
+    "heading_numbering_description": "Thao tác này thay đổi các tiêu đề trong tài liệu Markdown hiện tại. Bạn có thể hoàn tác thay đổi này.",
     "no_heading_lines": "Không tìm thấy tiêu đề nào"
   },
   "bookmarks": {

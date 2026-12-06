@@ -236,7 +236,7 @@
     "heading_numbering": "Включить или отключить нумерацию заголовков документа",
     "heading_numbering_add": "Добавить нумерацию заголовков документа",
     "heading_numbering_remove": "Удалить нумерацию заголовков документа",
-    "heading_numbering_description": "Номера записываются в Markdown.",
+    "heading_numbering_description": "Это изменит заголовки текущего документа Markdown. Изменение можно отменить.",
     "no_heading_lines": "Заголовки не найдены"
   },
   "bookmarks": {

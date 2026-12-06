@@ -236,7 +236,7 @@
     "heading_numbering": "本文の見出し番号を切り替え",
     "heading_numbering_add": "本文の見出しに番号を追加",
     "heading_numbering_remove": "本文の見出し番号を削除",
-    "heading_numbering_description": "番号は Markdown に書き込まれます。",
+    "heading_numbering_description": "現在の Markdown 文書の見出しを変更します。この操作は元に戻せます。",
     "no_heading_lines": "見出し行が見つかりません"
   },
   "bookmarks": {

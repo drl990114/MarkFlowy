@@ -1,4 +1,5 @@
 import { runInNewContext } from 'node:vm'
+import NiceModal from '@ebay/nice-modal-react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useImperativeHandle, useState } from 'react'
 import ts from 'typescript'
@@ -13,13 +14,15 @@ import { TocView } from './TocView'
 import textEditorSource from '../EditorArea/TextEditor.tsx?raw'
 import { EditorViewType } from '@/constants/editorViewType'
 import type { FileType } from '@/helper/fileTypeHandler'
+import type * as dialogService from '@/services/dialog'
 import type { ResumeSelection } from '@/stores/editorResumeStore'
 import useLayoutStore from '@/stores/useLayoutStore'
+import { Confirm, MODAL_CONFIRM_ID } from '../Modal/Confirm'
 
 const harness = vi.hoisted(() => ({
   commands: new Map<string, () => void>(),
   refresh: vi.fn(),
-  numberingMount: vi.fn(),
+  confirm: vi.fn(),
   editorState: { activeId: 'file' as string | undefined },
   viewState: { editorViewTypeMap: new Map([['file', 'wysiwyg']]) },
   fileState: {
@@ -70,11 +73,8 @@ vi.mock('../EditorArea/sourceCodeEditorRegistry', () => ({
 vi.mock('../SideBar/SideBarHeader', () => ({
   default: ({ actions }: { actions?: React.ReactNode }) => <>{actions}</>,
 }))
-vi.mock('./HeadingNumberingButton', () => ({
-  CapricornHeadingNumberingButton: () => {
-    harness.numberingMount()
-    return null
-  },
+vi.mock('@/services/dialog', () => ({
+  dialog: { confirm: harness.confirm },
 }))
 vi.mock('@/i18n', () => {
   const t = (key: string) => key
@@ -216,7 +216,7 @@ afterEach(() => {
   setCapricornEditor('file', undefined)
   harness.commands.clear()
   harness.refresh.mockClear()
-  harness.numberingMount.mockClear()
+  harness.confirm.mockReset()
   harness.editorState.activeId = 'file'
   harness.viewState.editorViewTypeMap.clear()
   harness.viewState.editorViewTypeMap.set('file', 'wysiwyg')
@@ -227,6 +227,99 @@ afterEach(() => {
   harness.rme.mockReset()
   vi.useRealTimers()
   document.body.replaceChildren()
+})
+
+function openOutlineMenu() {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'sidebar.panel_actions' }), { key: 'Enter' })
+}
+
+it('requires confirmation to add or remove numbering from the outline menu', async () => {
+  const { dialog } = await vi.importActual<typeof dialogService>('@/services/dialog')
+  NiceModal.register(MODAL_CONFIRM_ID, Confirm)
+  harness.confirm.mockImplementation(dialog.confirm)
+  const unnumbered = { id: 'heading', level: 1, number: null, text: 'Title', title: 'Title' }
+  const numbered = { ...unnumbered, number: '1', text: '1、Title' }
+  let current: CapricornHeading = unnumbered
+  let notify: (headings: CapricornHeading[]) => void
+  const getNumbering = vi.fn(() => ({ complete: current.number !== null, hasHeadings: true }))
+  const update = (heading: CapricornHeading) => {
+    current = heading
+    notify([heading])
+    return getNumbering()
+  }
+  const applyNumbering = vi.fn(() => update(numbered))
+  const removeNumbering = vi.fn(() => update(unnumbered))
+  const focus = vi.fn()
+  setCapricornEditor('file', {
+    getUiState: () => ({ readOnly: false }),
+    focus,
+    headings: {
+      getAll: () => [current], getNumbering, applyNumbering, removeNumbering,
+      subscribe: (listener: typeof notify) => {
+        notify = listener
+        return () => {}
+      },
+    },
+  } as unknown as CapricornRuntimeAdapter)
+  render(<NiceModal.Provider><TocView /></NiceModal.Provider>)
+  await waitFor(() => expect(screen.getByTestId('outline-heading').textContent).toBe('Title'))
+  expect(screen.queryByRole('button', { name: 'sidebar.heading_numbering_add' })).toBeNull()
+  expect(getNumbering).not.toHaveBeenCalled()
+
+  const selectNumbering = (key: 'add' | 'remove') => {
+    openOutlineMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: `sidebar.heading_numbering_${key}` }))
+  }
+  selectNumbering('add')
+  const addDialog = await screen.findByRole('dialog', { name: 'sidebar.heading_numbering_add' })
+  expect(addDialog.getAttribute('aria-describedby')).toBeTruthy()
+  expect(screen.getByText('sidebar.heading_numbering_description')).toBeTruthy()
+  const cancel = screen.getByRole('button', { name: 'common.cancel' })
+  await waitFor(() => expect(document.activeElement).toBe(cancel))
+  expect(applyNumbering).not.toHaveBeenCalled()
+  fireEvent.click(cancel)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(applyNumbering).not.toHaveBeenCalled()
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'sidebar.panel_actions' })))
+
+  selectNumbering('add')
+  fireEvent.click(await screen.findByRole('button', { name: 'common.confirm' }))
+  await waitFor(() => expect(applyNumbering).toHaveBeenCalledOnce())
+  await waitFor(() => expect(harness.refresh.mock.lastCall?.[0].newHeadings[0].chapter).toBe('1'))
+
+  selectNumbering('remove')
+  await screen.findByRole('dialog', { name: 'sidebar.heading_numbering_remove' })
+  expect(removeNumbering).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }))
+  await waitFor(() => expect(removeNumbering).toHaveBeenCalledOnce())
+  expect(focus).toHaveBeenCalledTimes(2)
+})
+
+it('does not apply a pending heading-numbering confirmation to a replaced editor', async () => {
+  const applyNumbering = vi.fn()
+  const getNumbering = vi.fn(() => ({ complete: false, hasHeadings: true }))
+  const createEditor = () => ({
+    getUiState: () => ({ readOnly: false }),
+    focus: vi.fn(),
+    headings: {
+      getAll: () => [{ id: 'heading', level: 1, number: null, text: 'Title', title: 'Title' }],
+      getNumbering,
+      applyNumbering,
+      subscribe: () => () => {},
+    },
+  } as unknown as CapricornRuntimeAdapter)
+  setCapricornEditor('file', createEditor())
+  render(<TocView />)
+  await waitFor(() => expect(screen.getByTestId('outline-heading').textContent).toBe('Title'))
+
+  let choose: (action: string) => void
+  harness.confirm.mockImplementationOnce(() => new Promise<string>((resolve) => { choose = resolve }))
+  openOutlineMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'sidebar.heading_numbering_add' }))
+  act(() => setCapricornEditor('file', createEditor()))
+  await act(async () => choose('confirm'))
+  expect(applyNumbering).not.toHaveBeenCalled()
+  expect(getNumbering).not.toHaveBeenCalled()
 })
 
 it('toggles only automatic outline numbers without rereading the editor', async () => {
@@ -816,7 +909,10 @@ describe('Capricorn outline refresh ownership', () => {
       expect(getActiveHeadingId).toHaveBeenLastCalledWith(headings, pane)
       await act(async () => harness.refresh.mock.lastCall?.[0].newHeadings[1].onClick())
       expect(jumpTo).toHaveBeenCalledWith('second', { offset: 100 })
-      if (mode === 'preview') expect(harness.numberingMount).not.toHaveBeenCalled()
+      if (mode === 'preview') {
+        openOutlineMenu()
+        expect(screen.queryByRole('menuitem', { name: 'sidebar.heading_numbering_add' })).toBeNull()
+      }
     },
   )
   it('ignores plain text snapshots and keeps subscribed heading changes and legacy snapshots', () => {
@@ -939,8 +1035,9 @@ describe('Capricorn outline snapshot work', () => {
       },
     } as unknown as CapricornRuntimeAdapter)
     render(<TocView />)
+    openOutlineMenu()
     expect(getAll).not.toHaveBeenCalled()
-    expect(harness.numberingMount).not.toHaveBeenCalled()
+    expect(screen.queryByRole('menuitem', { name: 'sidebar.heading_numbering_add' })).toBeNull()
     act(() => {
       vi.advanceTimersToNextFrame()
       notifyHeadings!([{ ...heading, title: 'Intermediate' }])
@@ -949,13 +1046,13 @@ describe('Capricorn outline snapshot work', () => {
     })
     expect(getAll).not.toHaveBeenCalled()
     expect(harness.refresh).not.toHaveBeenCalled()
-    expect(harness.numberingMount).not.toHaveBeenCalled()
+    expect(screen.queryByRole('menuitem', { name: 'sidebar.heading_numbering_add' })).toBeNull()
     act(() => vi.runAllTimers())
     expect(getAll).not.toHaveBeenCalled()
     expect(harness.refresh).toHaveBeenCalledExactlyOnceWith({
       newHeadings: [expect.objectContaining({ id: 'heading', value: 'Latest' })],
     })
-    expect(harness.numberingMount).toHaveBeenCalled()
+    expect(screen.getByRole('menuitem', { name: 'sidebar.heading_numbering_add' }).getAttribute('aria-disabled')).toBeNull()
   })
 
   it.each(['active-file', 'view-mode'])('does not scan after a pending %s change', (change) => {
