@@ -119,6 +119,12 @@ pub(crate) fn build_main_window(
     super::startup_timing::record_stage("window-bootstrap-ready", Some(&window_label));
     let native_theme = appearance.preference.native_window_theme();
     let background_color = appearance.palette.surface_color();
+    // Follow the Windows Snap Layouts recommendation for narrow zones.
+    let min_width = if cfg!(target_os = "windows") {
+        330.0
+    } else {
+        400.0
+    };
 
     let mut window_builder = WebviewWindowBuilder::new(app, window_label.clone(), url)
         .initialization_script(&initialization_script)
@@ -129,7 +135,7 @@ pub(crate) fn build_main_window(
         .background_color(background_color)
         .disable_drag_drop_handler()
         .inner_size(1200.0, 800.0)
-        .min_inner_size(400.0, 320.0);
+        .min_inner_size(min_width, 320.0);
 
     #[cfg(feature = "e2e")]
     {

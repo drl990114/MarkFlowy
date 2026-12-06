@@ -66,6 +66,10 @@ vi.mock('./ZenModeHint', () => ({ ZenModeHint: () => null }))
 vi.mock('./ZenModeControls', () => ({ ZenModeControls: () => null }))
 
 let windowWidth = 1200
+const minimumWindowLayouts = [
+  { width: 400, dockWidth: 199, editorWidth: 200 },
+  { width: 330, dockWidth: 164, editorWidth: 165 },
+]
 const ariaDisabledDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'ariaDisabled')
 const resizeObservers = new Map<
   ResizeObserver,
@@ -420,21 +424,21 @@ describe('Root dock resizing', () => {
     expect(localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)).toBe(saved)
   })
 
-  it('can temporarily open a hidden dock at minimum width without changing the saved layout', async () => {
-    windowWidth = 400
+  it.each(minimumWindowLayouts)('temporarily opens a hidden dock at $width px', async ({ width, dockWidth, editorWidth }) => {
+    windowWidth = width
     await renderLayout()
     const editor = document.getElementById('root-center')!
     expect(panel('right').offsetWidth).toBe(0)
 
     await toggle('right')
-    expect(panel('right').offsetWidth).toBeCloseTo(199, 0)
+    expect(panel('right').offsetWidth).toBeCloseTo(dockWidth, 0)
     expect(panel('right').getAttribute('data-mf-dock-visible')).toBe('true')
-    expect(editor.offsetWidth).toBeGreaterThanOrEqual(199)
+    expect(editor.offsetWidth).toBeCloseTo(editorWidth, 0)
     expect(panel('left').offsetWidth).toBe(0)
 
     await toggle('right')
     expect(panel('right').offsetWidth).toBe(0)
-    expect(editor.offsetWidth).toBe(400)
+    expect(editor.offsetWidth).toBe(width)
 
     await toggle('right')
     windowWidth = 1200
@@ -443,12 +447,12 @@ describe('Root dock resizing', () => {
     expect(panel('right').offsetWidth).toBeCloseTo(280, 0)
     expect(useLayoutStore.getState().rightBar).toMatchObject({ size: 280, visible: true })
 
-    windowWidth = 400
+    windowWidth = width
     notifyResize()
     expect(panel('right').offsetWidth).toBe(0)
   })
 
-  it('opens the left dock on the first toggle after shrinking to minimum width', async () => {
+  it.each(minimumWindowLayouts)('opens the left dock on the first toggle after shrinking to $width px', async ({ width, dockWidth, editorWidth }) => {
     await renderLayout()
     const editor = document.getElementById('root-center')!
     const saved = localStorage.getItem(DOCK_PREFERENCES_STORAGE_KEY)
@@ -458,21 +462,21 @@ describe('Root dock resizing', () => {
     expect(panel('left').offsetWidth).toBeCloseTo(240, 0)
     expect(panel('right').offsetWidth).toBe(0)
 
-    windowWidth = 400
+    windowWidth = width
     notifyResize()
     expect(panel('left').offsetWidth).toBe(0)
-    expect(editor.offsetWidth).toBe(400)
+    expect(editor.offsetWidth).toBe(width)
 
     await toggle('left')
     await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
     expect(panel('left').getAttribute('data-mf-dock-visible')).toBe('true')
-    expect(panel('left').offsetWidth).toBeCloseTo(199, 0)
+    expect(panel('left').offsetWidth).toBeCloseTo(dockWidth, 0)
     expect(panel('right').offsetWidth).toBe(0)
-    expect(editor.offsetWidth).toBeCloseTo(200, 0)
+    expect(editor.offsetWidth).toBeCloseTo(editorWidth, 0)
 
     await toggle('left')
     expect(panel('left').offsetWidth).toBe(0)
-    expect(editor.offsetWidth).toBe(400)
+    expect(editor.offsetWidth).toBe(width)
 
     windowWidth = 1200
     notifyResize()

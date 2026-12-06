@@ -112,9 +112,10 @@ describe('TitleBar', () => {
     expect(markup).not.toContain('h-3.5 w-px')
   })
 
-  it('renders accessible window controls for the frameless Windows shell', () => {
+  it('renders accessible window controls alongside a long workspace name on Windows', () => {
+    const workspaceName = 'a-long-workspace-name-that-needs-to-truncate-in-a-narrow-window'
     titleBarTestState.osType = 'windows'
-    titleBarTestState.rootPath = ''
+    titleBarTestState.rootPath = `/workspace/${workspaceName}`
     const markup = renderToStaticMarkup(
       <TooltipProvider>
         <TitleBar />
@@ -122,6 +123,7 @@ describe('TitleBar', () => {
     )
 
     expect(markup).toContain('data-mf-platform="windows"')
+    expect(markup).toContain(`aria-label="${workspaceName}: Open File or Folder"`)
     expect(markup).toContain('data-mf-window-controls=""')
     expect(markup).toContain('aria-label="Minimize window"')
     expect(markup).toContain('aria-label="Maximize window"')

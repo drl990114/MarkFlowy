@@ -9,6 +9,7 @@ import { AppMenuButton } from './AppMenuButton'
 import { UpdateButton } from './UpdateButton'
 import { WindowControls } from './WindowControls'
 import { useWindowFullscreen } from './useWindowFullscreen'
+import type { CSSProperties } from 'react'
 import useResizeObserver from 'use-resize-observer'
 
 export default function TitleBar() {
@@ -26,10 +27,10 @@ export default function TitleBar() {
     box: 'border-box',
     round: Math.ceil,
   })
-  const titleInset =
+  const titleMaxWidth =
     leadingWidth === undefined || trailingWidth === undefined
-      ? undefined
-      : Math.max(leadingWidth, trailingWidth) + 8
+      ? '0px'
+      : `max(0px, calc(100% - ${(Math.max(leadingWidth, trailingWidth) + 8) * 2}px))`
 
   // Linux keeps its native window decorations until frameless resizing and
   // window controls can be validated across the supported window managers.
@@ -45,7 +46,8 @@ export default function TitleBar() {
     >
       <div
         className={cn(
-          'flex h-full shrink-0 items-center',
+          'flex h-full items-center',
+          isWindows ? 'mr-4 min-w-0' : 'shrink-0',
           isMacOS && !fullscreen ? 'pl-[76px]' : 'pl-2',
         )}
         data-tauri-drag-region
@@ -54,13 +56,16 @@ export default function TitleBar() {
         <WorkspaceActions />
       </div>
       <div
-        className='absolute inset-y-0 left-1/2 flex w-max min-w-0 -translate-x-1/2 items-center justify-center overflow-hidden'
+        className={cn(
+          'absolute inset-y-0 left-1/2 flex w-max min-w-0 max-w-(--mf-document-title-width) -translate-x-1/2 items-center justify-center overflow-hidden',
+          isWindows && [
+            'max-[500px]:static max-[500px]:h-full max-[500px]:flex-1 max-[500px]:max-w-none max-[500px]:translate-none',
+            'max-[500px]:[&>[data-slot=document-title]]:pl-0',
+          ],
+        )}
         data-slot='title-bar-document'
         data-tauri-drag-region
-        style={{
-          maxWidth:
-            titleInset === undefined ? 0 : `max(0px, calc(100% - ${titleInset * 2}px))`,
-        }}
+        style={{ '--mf-document-title-width': titleMaxWidth } as CSSProperties}
       >
         {singleDocument ? <DocumentTitle /> : null}
       </div>
