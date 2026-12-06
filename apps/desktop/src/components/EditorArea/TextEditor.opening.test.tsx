@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { enableMapSet } from 'immer'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import type { PropsWithChildren } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Rme from 'rme'
 import type * as Zens from 'zens'
 import type * as LocalHistory from '@/services/local-history'
@@ -162,6 +162,9 @@ beforeAll(() => {
     value: () => document.createElement('div').getBoundingClientRect(),
   })
 })
+beforeEach(() => {
+  mocks.error.mockClear()
+})
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -181,7 +184,8 @@ describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor document lifecycle', (
 
   it('localizes the startup hint and restores the ordinary hint after typing and undoing', async ({ onTestFinished }) => {
     await i18nInit({ lng: 'en' })
-    const { id } = createFile()
+    // jsdom's :has() selector engine can throw on a host ID starting with a digit.
+    const { id } = createFile({ id: 'startup-hint' })
     markPristineDocument(id)
     onTestFinished(async () => {
       touchDocument(id)
