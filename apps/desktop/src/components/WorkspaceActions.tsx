@@ -89,7 +89,7 @@ export function WorkspaceActions({ location = 'titlebar' }: WorkspaceActionsProp
           <Button
             aria-expanded={isPickerOpen}
             aria-label={rootPath ? `${workspaceLabel}: ${pickerLabel}` : pickerLabel}
-            className={rootPath ? 'h-[22px] max-w-48 px-2' : undefined}
+            className={rootPath ? 'h-[22px] min-w-0 max-w-48 shrink px-2' : undefined}
             data-slot='workspace-picker-trigger'
             size={rootPath ? 'sm' : 'icon-chrome'}
             title={rootPath ? `${pickerLabel}\n${rootPath}` : pickerLabel}
