@@ -120,6 +120,7 @@ export type CodemirrorOptions = {
   autoCloseBrackets?: boolean
   highlightActiveLine?: boolean
   whitespace?: 'off' | 'trailing' | 'all'
+  spellCheck?: boolean
 }
 
 export type CodemirrorSettingsProfile = 'source' | 'embedded' | 'frontmatter'
@@ -152,6 +153,9 @@ export const getCodemirrorSettingsExtensions = (
   const activeLine = options.highlightActiveLine ?? source
   const res: Extension[] = [whitespaceTheme]
 
+  if (source && options.spellCheck !== undefined) {
+    res.push(EditorView.contentAttributes.of({ spellcheck: String(options.spellCheck) }))
+  }
   if (wrapping) res.push(EditorView.lineWrapping)
   if (numbers !== false && numbers !== 'off') {
     res.push(

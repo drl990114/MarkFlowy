@@ -7,6 +7,7 @@ export interface CodeEditorSettings {
   autoCloseBrackets?: boolean
   highlightActiveLine?: boolean
   whitespace?: 'off' | 'trailing' | 'all'
+  spellCheck?: boolean
 }
 
 const preferenceKeys = [
@@ -17,6 +18,7 @@ const preferenceKeys = [
   'source_code_editor_line_wrap',
   'source_code_editor_line_numbers',
   'source_code_editor_highlight_active_line',
+  'source_code_editor_spellcheck',
   'embedded_code_editor_line_wrap',
   'embedded_code_editor_line_numbers',
   'embedded_code_editor_highlight_active_line',
@@ -65,7 +67,12 @@ export function resolveCodeEditorPreferences(settings: Record<string, unknown>) 
         ? whitespace
         : undefined,
   }
-  const source = { ...common, ...displaySettings(settings, 'source_code_editor') }
+  const sourceSpellcheck = settings.source_code_editor_spellcheck
+  const source = {
+    ...common,
+    ...displaySettings(settings, 'source_code_editor'),
+    spellCheck: typeof sourceSpellcheck === 'boolean' ? sourceSpellcheck : undefined,
+  }
   const embedded = { ...common, ...displaySettings(settings, 'embedded_code_editor') }
   const legacyLineWrapping =
     typeof settings.wysiwyg_editor_codemirror_line_wrap === 'boolean'

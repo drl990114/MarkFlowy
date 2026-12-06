@@ -101,4 +101,16 @@ describe('code editing preferences', () => {
     act(() => useAppSettingStore.getState().setSettingData({ editor_code_indent_size: 'default' }))
     expect(result.current.source.indentSize).toBeUndefined()
   })
+
+  it('updates mounted subscribers when the source spelling preference changes', () => {
+    const { result } = renderHook(useCodeEditorPreferences)
+    expect(result.current.source.spellCheck).toBeUndefined()
+
+    act(() => useAppSettingStore.getState().setSettingData({ source_code_editor_spellcheck: true }))
+    expect(result.current.source.spellCheck).toBe(true)
+    expect(result.current.embedded.spellCheck).toBeUndefined()
+
+    act(() => useAppSettingStore.getState().setSettingData({ source_code_editor_spellcheck: false }))
+    expect(result.current.source.spellCheck).toBe(false)
+  })
 })

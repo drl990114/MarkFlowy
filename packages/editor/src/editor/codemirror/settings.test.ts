@@ -143,6 +143,28 @@ describe('CodeMirror settings', () => {
     expect(source.cm.state.facet(indentUnit)).toBe('  ')
   })
 
+  it('toggles native spellcheck in place only in the source editor', async () => {
+    const { source } = mount()
+    const { cm } = source
+    const { contentDOM } = cm
+    const enabled = resolveCodeEditorPreferences({ source_code_editor_spellcheck: true }).source
+    const disabled = resolveCodeEditorPreferences({ source_code_editor_spellcheck: false }).source
+
+    expect(contentDOM.getAttribute('spellcheck')).toBe('false')
+    expect(mount(enabled).source.cm.contentDOM.getAttribute('spellcheck')).toBe('true')
+    expect(mount(enabled, 'embedded').source.cm.contentDOM.getAttribute('spellcheck')).toBe('false')
+
+    source.updateSettings(enabled)
+    await updated()
+    expect(cm.contentDOM).toBe(contentDOM)
+    expect(contentDOM.getAttribute('spellcheck')).toBe('true')
+
+    source.updateSettings(disabled)
+    await updated()
+    expect(cm.contentDOM).toBe(contentDOM)
+    expect(contentDOM.getAttribute('spellcheck')).toBe('false')
+  })
+
   it('reconfigures without replacing views, content, history, selection or owner transactions', async () => {
     const { source, view } = mount()
     const cm = source.cm
