@@ -4924,7 +4924,7 @@ __metadata:
     react-dom: "npm:^19.3.1"
     react-markdown: "npm:^10.1.0"
     react-resizable-panels: "npm:^4.4.1"
-    react-router: "npm:^7.18.2"
+    react-router: "npm:^7.18.5"
     react-test-renderer: "npm:^19.3.1"
     react-use: "npm:^17.6.1"
     remark-gfm: "npm:^4.0.1"
@@ -25707,9 +25707,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router@npm:^7.18.2":
-  version: 7.18.4
-  resolution: "react-router@npm:7.18.4"
+"react-router@npm:^7.18.5":
+  version: 7.18.5
+  resolution: "react-router@npm:7.18.5"
   dependencies:
     cookie: "npm:^1.0.1"
     set-cookie-parser: "npm:^2.6.0"
@@ -25719,7 +25719,7 @@ __metadata:
   peerDependenciesMeta:
     react-dom:
       optional: true
-  checksum: 10/2c4c6e23a38fe5994b126d55590f6dbfe810d47939b765cd7af97b4b26a16c3dab20c1b048811e05dc74bc93787a3d0c3fc5f29df19fd0732059cccc6bf7180a
+  checksum: 10/e95a532085bfcf6820cc85255343c7fbba75682ac50d3c8e1e4bc1254f30b1e6e1216b61254cc44d78361a9d87cf1d745f833db88a8aae39d4809c954bb85d5a
   languageName: node
   linkType: hard
 
