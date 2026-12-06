@@ -1,5 +1,41 @@
 # UPDATE LOG
 
+## v1.4.2
+
+### Features
+
+- **Edit Markdown reference links in WYSIWYG mode.** Edit a reference link inline, or click a definition’s label, address, or title to edit it. Links that share a definition reflect changes to its address and title.
+
+- **Toggle a task with a shortcut.** With the cursor in a task, press `Cmd+Enter` on macOS or `Ctrl+Enter` on Windows and Linux to check or uncheck it. This also works for nested tasks.
+
+### Improvements and Fixes
+
+- Spellcheck changes now apply to the open document in WYSIWYG and Source Code modes. WYSIWYG underlines misspelled English words when spellcheck is on.
+
+- Improved support for narrow Windows Snap layouts with a smaller minimum window width and a more compact title bar.
+
+- Fixed Markdown indentation when saving a list inside a blockquote nested in another list item.
+
+- Closing a document tab now releases its editor resources and prevents pending updates from closed wide tables.
+
+---
+
+### 新功能
+
+- **在所见即所得模式下编辑 Markdown 引用式链接。** 可以直接编辑链接，也可以点击引用定义中的标签、地址或标题分别修改。共用同一定义的链接会随地址和标题同步更新。
+
+- **用快捷键勾选任务。** 光标位于任务项时，macOS 上按 `Cmd+Enter`，Windows 和 Linux 上按 `Ctrl+Enter`，即可勾选或取消勾选当前任务。嵌套任务也支持此操作。
+
+### 改进与修复
+
+- 所见即所得模式和源码模式的拼写检查开关现在会即时作用于已打开的文档。开启后，所见即所得模式会给拼错的英文单词加下划线。
+
+- 改善 Windows 窗口贴靠在窄区域时的布局，降低窗口最小宽度，并让标题栏在窄窗口下更紧凑。
+
+- 修复保存嵌套引用时的缩进问题。列表项里的引用块包含列表时，保存后仍保留原有层级。
+
+- 关闭文档标签页后会释放编辑器占用的资源，也会停止已关闭文档中宽表格的待处理更新。
+
 ## v1.4.1
 
 Features:
