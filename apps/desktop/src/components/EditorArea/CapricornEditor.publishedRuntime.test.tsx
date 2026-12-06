@@ -315,6 +315,64 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('updates spelling ranges in place through the host settings bridge', async () => {
+    const css = Object.getOwnPropertyDescriptor(window, 'CSS')
+    const highlight = Object.getOwnPropertyDescriptor(window, 'Highlight')
+    const highlights = new Map<string, Set<Range>>()
+    Object.defineProperties(window, {
+      CSS: { configurable: true, value: { ...window.CSS, highlights } },
+      Highlight: { configurable: true, value: class extends Set<Range> {} },
+    })
+    const ref = createRef<CapricornEditorHandle>()
+    const onChange = vi.fn()
+    const onError = vi.fn()
+    const initialMarkdown = 'A sentense.'
+    const editor = (spellCheck: boolean) => (
+      <CapricornEditor
+        ref={ref}
+        active
+        initialMarkdown={initialMarkdown}
+        options={{ spellCheck }}
+        onChange={onChange}
+        onError={onError}
+        onUnavailable={onError}
+      />
+    )
+
+    try {
+      const { container, rerender } = render(editor(false))
+      await waitFor(() => expect(container.querySelector('[data-cap-editable]')).not.toBeNull())
+      const content = container.querySelector('[data-cap-editable]')
+      expect(highlights.has('capricorn-spelling-error')).toBe(false)
+
+      rerender(editor(true))
+      await waitFor(
+        () => {
+          const ranges = [...(highlights.get('capricorn-spelling-error') ?? [])]
+          expect(ranges).toHaveLength(1)
+          const range = ranges[0]
+          expect(
+            range.startContainer.textContent?.slice(range.startOffset, range.endOffset),
+          ).toBe('sentense')
+        },
+        { timeout: 4000 },
+      )
+
+      rerender(editor(false))
+      await waitFor(() => expect(highlights.has('capricorn-spelling-error')).toBe(false))
+      expect(container.querySelector('[data-cap-editable]')).toBe(content)
+      expect(ref.current?.getMarkdown()).toBe(initialMarkdown)
+      expect(onChange).not.toHaveBeenCalled()
+      expect(onError).not.toHaveBeenCalled()
+    } finally {
+      cleanup()
+      if (css) Object.defineProperty(window, 'CSS', css)
+      else Reflect.deleteProperty(window, 'CSS')
+      if (highlight) Object.defineProperty(window, 'Highlight', highlight)
+      else Reflect.deleteProperty(window, 'Highlight')
+    }
+  })
+
   it('localizes select-all hints through host settings without dirtying or remounting the editor', async () => {
     const translations = createInstance()
     await translations.init({
