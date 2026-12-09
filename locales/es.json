@@ -782,7 +782,18 @@
           "desc": "Lista de modelos, divida el nombre del modelo con comas, el valor predeterminado es \"\""
         }
       },
-      "desc": "Para la configuración del modelo AI, el baseUrl solicitará la dirección oficial de forma predeterminada cuando esté vacío. El encabezado de solicitud se puede utilizar para configurar la clave y otra información. Para obtener más información, consulte la documentación del proveedor de servicios."
+      "desc": "Para la configuración del modelo AI, el baseUrl solicitará la dirección oficial de forma predeterminada cuando esté vacío. El encabezado de solicitud se puede utilizar para configurar la clave y otra información. Para obtener más información, consulte la documentación del proveedor de servicios.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Atajo para enviar mensaje",
+          "desc": "Elige qué combinación de teclas envía un mensaje en el chat de IA.",
+          "options": {
+            "enter": "Enter para enviar, Shift+Enter para nueva línea",
+            "shift_enter": "Shift+Enter para enviar, Enter para nueva línea"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Restablecer la configuración de la aplicación",

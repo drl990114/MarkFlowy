@@ -46,6 +46,7 @@ pub_struct!(AppConf {
     copilot_provider: Option<String>,
     copilot_model: Option<String>,
     copilot_enabled: Option<bool>,
+    ai_chat_send_shortcut: Option<String>,
     editor_full_width: Option<bool>,
     editor_width_mode: Option<String>,
     editor_fixed_width: Option<u32>,
@@ -679,6 +680,7 @@ impl AppConf {
             copilot_provider: Some("".to_string()),
             copilot_model: Some("".to_string()),
             copilot_enabled: Some(false),
+            ai_chat_send_shortcut: Some("enter".to_string()),
             editor_full_width: Some(false),
             editor_width_mode: Some("fixed".to_string()),
             editor_fixed_width: Some(DEFAULT_EDITOR_WIDTH),
@@ -875,6 +877,7 @@ impl AppConf {
             copilot_provider,
             copilot_model,
             copilot_enabled,
+            ai_chat_send_shortcut,
             editor_full_width,
             editor_width_mode,
             editor_fixed_width,
@@ -1850,6 +1853,27 @@ mod tests {
         .expect("write invalid appearance");
 
         assert_eq!(read_startup_appearance_file(&path), None);
+    }
+
+    #[test]
+    fn ai_chat_send_shortcut_defaults_to_enter_and_persists_override() {
+        let fresh = typography_default_conf();
+        assert_eq!(fresh.ai_chat_send_shortcut.as_deref(), Some("enter"));
+
+        let legacy = empty_conf();
+        let merged = typography_default_conf().merge_conf(legacy);
+        assert_eq!(merged.ai_chat_send_shortcut.as_deref(), Some("enter"));
+
+        let updated = merged.amend(serde_json::json!({
+            "ai_chat_send_shortcut": "shift_enter"
+        }));
+        assert_eq!(updated.ai_chat_send_shortcut.as_deref(), Some("shift_enter"));
+
+        let preserved = typography_default_conf().merge_conf(updated);
+        assert_eq!(
+            preserved.ai_chat_send_shortcut.as_deref(),
+            Some("shift_enter")
+        );
     }
 
     #[test]

@@ -861,7 +861,18 @@
           "desc": "Danh sách mô hình, phân tách bằng dấu phẩy. Giá trị mặc định là \"\""
         }
       },
-      "desc": "Cấu hình mô hình AI. Khi baseUrl để trống, địa chỉ chính thức sẽ được dùng theo mặc định. Có thể dùng header của yêu cầu để cấu hình các thông tin như khóa; vui lòng tham khảo tài liệu của nhà cung cấp dịch vụ."
+      "desc": "Cấu hình mô hình AI. Khi baseUrl để trống, địa chỉ chính thức sẽ được dùng theo mặc định. Có thể dùng header của yêu cầu để cấu hình các thông tin như khóa; vui lòng tham khảo tài liệu của nhà cung cấp dịch vụ.",
+      "chat": {
+        "label": "Trò chuyện",
+        "send_shortcut": {
+          "label": "Phím tắt gửi tin nhắn",
+          "desc": "Chọn tổ hợp phím để gửi tin nhắn trong khung trò chuyện AI.",
+          "options": {
+            "enter": "Enter để gửi, Shift+Enter để xuống dòng",
+            "shift_enter": "Shift+Enter để gửi, Enter để xuống dòng"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Đặt lại cấu hình ứng dụng",

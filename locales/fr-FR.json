@@ -782,7 +782,18 @@
           "desc": "Liste de modèles, avec un nom de modèle divisé par une virgule, par défaut \"\""
         }
       },
-      "desc": "Configuration du modèle AI, lorsque le baseUrl est vide, l'adresse officielle sera demandée par défaut. L'en-tête de demande peut être utilisé pour configurer des informations telles que des clés. Pour plus de détails, veuillez vous baser sur la documentation du fournisseur de service."
+      "desc": "Configuration du modèle AI, lorsque le baseUrl est vide, l'adresse officielle sera demandée par défaut. L'en-tête de demande peut être utilisé pour configurer des informations telles que des clés. Pour plus de détails, veuillez vous baser sur la documentation du fournisseur de service.",
+      "chat": {
+        "label": "Discussion",
+        "send_shortcut": {
+          "label": "Raccourci d'envoi de message",
+          "desc": "Choisissez la combinaison de touches pour envoyer un message dans le chat IA.",
+          "options": {
+            "enter": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne",
+            "shift_enter": "Maj+Entrée pour envoyer, Entrée pour aller à la ligne"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Réinitialiser la configuration de l'application",

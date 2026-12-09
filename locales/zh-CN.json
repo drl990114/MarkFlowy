@@ -1161,6 +1161,17 @@
           "label": "模型列表",
           "desc": "模型列表, 用逗号分割模型名称, 默认为\"\""
         }
+      },
+      "chat": {
+        "label": "对话",
+        "send_shortcut": {
+          "label": "发送消息快捷键",
+          "desc": "选择在 AI 对话框中发送消息和换行的快捷键组合。",
+          "options": {
+            "enter": "Enter 发送，Shift+Enter 换行",
+            "shift_enter": "Shift+Enter 发送，Enter 换行"
+          }
+        }
       }
     }
   },

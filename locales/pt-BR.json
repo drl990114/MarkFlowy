@@ -861,7 +861,18 @@
           "desc": "Lista de modelos separados por vírgulas. O valor padrão é \"\"."
         }
       },
-      "desc": "Configuração dos modelos de IA. Quando baseUrl está vazio, o endereço oficial será usado por padrão. O cabeçalho da solicitação pode ser usado para configurar informações como chaves; consulte a documentação do provedor de serviços."
+      "desc": "Configuração dos modelos de IA. Quando baseUrl está vazio, o endereço oficial será usado por padrão. O cabeçalho da solicitação pode ser usado para configurar informações como chaves; consulte a documentação do provedor de serviços.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Atalho para enviar mensagem",
+          "desc": "Escolha qual combinação de teclas envia uma mensagem no chat de IA.",
+          "options": {
+            "enter": "Enter para enviar, Shift+Enter para nova linha",
+            "shift_enter": "Shift+Enter para enviar, Enter para nova linha"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Redefinir configuração do aplicativo",

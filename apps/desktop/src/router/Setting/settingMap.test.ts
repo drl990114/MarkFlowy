@@ -26,6 +26,17 @@ describe('AI setting map', () => {
     expect(ollama).toHaveProperty('ApiBase')
     expect(ollama).toHaveProperty('requestHeaders')
   })
+
+  it('defaults AI chat send shortcut to Enter with Shift+Enter as an option', () => {
+    const sendShortcut = getSettingMap().ai.chat.sendShortcut
+
+    expect(sendShortcut).toMatchObject({
+      key: 'ai_chat_send_shortcut',
+      type: 'select',
+      defaultValue: 'enter',
+    })
+    expect(sendShortcut.options.map((option) => option.value)).toEqual(['enter', 'shift_enter'])
+  })
 })
 
 describe('Editor setting map', () => {

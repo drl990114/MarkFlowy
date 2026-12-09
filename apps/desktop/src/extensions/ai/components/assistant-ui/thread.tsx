@@ -78,11 +78,22 @@ const DEFAULT_LABELS: ThreadLabels = {
   working: 'Assistant is working',
 }
 
+export type ComposerSendShortcut = 'enter' | 'shift_enter'
+
+function isComposerSendKeyDown(
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+  sendShortcut: ComposerSendShortcut,
+) {
+  if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey) return false
+  return sendShortcut === 'shift_enter' ? event.shiftKey : !event.shiftKey
+}
+
 type ThreadContextValue = {
   labels: ThreadLabels
   composerTriggers?: ReactNode
   composerTools?: ReactNode
   composerDisabled: boolean
+  composerSendShortcut: ComposerSendShortcut
   attachmentsRemovable: boolean
   onComposerSubmit?: FormEventHandler<HTMLFormElement>
   onDeleteTurn?: (messageId: string) => void
@@ -92,6 +103,7 @@ type ThreadContextValue = {
 const ThreadContext = createContext<ThreadContextValue>({
   labels: DEFAULT_LABELS,
   composerDisabled: false,
+  composerSendShortcut: 'enter',
   attachmentsRemovable: true,
 })
 
@@ -105,6 +117,7 @@ export type ThreadProps = {
   composerTriggers?: ReactNode
   composerTools?: ReactNode
   composerDisabled?: boolean
+  composerSendShortcut?: ComposerSendShortcut
   attachmentsRemovable?: boolean
   labels?: Partial<ThreadLabels>
   onComposerSubmit?: FormEventHandler<HTMLFormElement>
@@ -119,6 +132,7 @@ export const Thread: FC<ThreadProps> = ({
   composerTriggers,
   composerTools,
   composerDisabled = false,
+  composerSendShortcut = 'enter',
   attachmentsRemovable = true,
   labels: labelsProp,
   onComposerSubmit,
@@ -135,6 +149,7 @@ export const Thread: FC<ThreadProps> = ({
         composerTriggers,
         composerTools,
         composerDisabled,
+        composerSendShortcut,
         attachmentsRemovable,
         onComposerSubmit,
         onDeleteTurn,
@@ -213,6 +228,7 @@ export function Composer() {
     composerTriggers,
     composerTools,
     composerDisabled,
+    composerSendShortcut,
     attachmentsRemovable,
     onComposerSubmit,
     attachmentErrors,
@@ -220,15 +236,20 @@ export function Composer() {
   const canSend = useAuiState((state) => state.composer.canSend)
   const handleComposerKeyDown = useCallback<KeyboardEventHandler<HTMLTextAreaElement>>(
     (event) => {
-      const isShiftEnter =
-        event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
-      if (!isShiftEnter || event.defaultPrevented || event.nativeEvent.isComposing) return
+      if (
+        !isComposerSendKeyDown(event, composerSendShortcut) ||
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        event.keyCode === 229
+      ) {
+        return
+      }
 
       event.preventDefault()
       if (event.repeat || !canSend) return
       event.currentTarget.form?.requestSubmit()
     },
-    [canSend],
+    [canSend, composerSendShortcut],
   )
 
   return (
@@ -250,7 +271,7 @@ export function Composer() {
           autoFocus
           className='max-h-32 min-h-8 w-full resize-none bg-transparent px-2 py-1 text-ui-body text-foreground outline-none placeholder:text-muted-foreground'
           disabled={composerDisabled}
-          enterKeyHint='enter'
+          enterKeyHint={composerSendShortcut === 'enter' ? 'send' : 'enter'}
           onKeyDown={handleComposerKeyDown}
           placeholder={labels.composerPlaceholder}
           rows={1}
@@ -458,7 +479,25 @@ function MessageError() {
 }
 
 export function EditComposer() {
-  const { composerDisabled, labels } = useContext(ThreadContext)
+  const { composerDisabled, composerSendShortcut, labels } = useContext(ThreadContext)
+  const canSend = useAuiState((state) => state.composer.canSend)
+  const handleEditKeyDown = useCallback<KeyboardEventHandler<HTMLTextAreaElement>>(
+    (event) => {
+      if (
+        !isComposerSendKeyDown(event, composerSendShortcut) ||
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        event.keyCode === 229
+      ) {
+        return
+      }
+
+      event.preventDefault()
+      if (event.repeat || !canSend) return
+      event.currentTarget.form?.requestSubmit()
+    },
+    [canSend, composerSendShortcut],
+  )
 
   return (
     <MessagePrimitive.Root className='px-0.5'>
@@ -468,6 +507,9 @@ export function EditComposer() {
           autoFocus
           className='min-h-12 w-full resize-none bg-transparent px-2 py-1 text-ui-body outline-none'
           disabled={composerDisabled}
+          enterKeyHint={composerSendShortcut === 'enter' ? 'send' : 'enter'}
+          onKeyDown={handleEditKeyDown}
+          submitMode='none'
         />
         <div className='mt-1 flex justify-end gap-1.5'>
           <ComposerPrimitive.Cancel asChild>

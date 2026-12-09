@@ -6,6 +6,7 @@ import { DockPanelMenu } from '@/components/SideBar/DockPanelMenu'
 import { Button } from '@/components/ui/button'
 import { EVENT, RIGHTBARITEMKEYS } from '@/constants'
 import { useTranslation } from '@/i18n'
+import useAppSettingStore from '@/stores/useAppSettingStore'
 import { AuiProvider, ThreadPrimitive } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -51,6 +52,9 @@ function AskPanel() {
 
 function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
   const { t } = useTranslation()
+  const composerSendShortcut = useAppSettingStore((state) =>
+    state.settingData.ai_chat_send_shortcut === 'shift_enter' ? 'shift_enter' : 'enter',
+  )
   const {
     attachmentAdapter,
     modelState,
@@ -123,6 +127,7 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
             <Thread
               attachmentErrors={attachmentErrors}
               composerDisabled={!readyToSend || interactionDisabled}
+              composerSendShortcut={composerSendShortcut}
               composerTriggers={
                 <AskComposerTriggers
                   attachmentAdapter={attachmentAdapter}

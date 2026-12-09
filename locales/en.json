@@ -861,7 +861,18 @@
           "desc": "Model list, separated by commas. The default value is \"\""
         }
       },
-      "desc": "AI the model configuration, when the baseUrl is empty, the official address will be requested by default, and the request header can be used to configure information such as keys, please refer to the documentation of the service provider."
+      "desc": "AI the model configuration, when the baseUrl is empty, the official address will be requested by default, and the request header can be used to configure information such as keys, please refer to the documentation of the service provider.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Send Message Shortcut",
+          "desc": "Choose which key combination sends a message in the AI chat input.",
+          "options": {
+            "enter": "Enter to send, Shift+Enter for new line",
+            "shift_enter": "Shift+Enter to send, Enter for new line"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Reset Application Configuration",

@@ -32,6 +32,7 @@ export const appSettingStoreSetup = async (source: 'startup' | 'refresh' = 'star
       auto_update: false,
       open_file_in_new_window: true,
       editor_enable_preview_tabs: true,
+      ai_chat_send_shortcut: 'enter',
     }
     setSettingData(defaultSetting)
     syncErrorReportingPreference(false)
