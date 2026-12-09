@@ -1,0 +1,89 @@
+{
+  "editor": {
+    "common": {
+      "loading": "جارٍ التحميل",
+      "accept": "قبول"
+    },
+    "image": {
+      "source": "المصدر",
+      "sourcePlaceholder": "أدخل رابط الصورة أو مسارها",
+      "embeddedSource": "صورة مضمّنة",
+      "replaceSource": "استبدال",
+      "replaceSourcePlaceholder": "الصق رابطًا بديلًا أو مسارًا أو عنوان بيانات",
+      "alt": "النص البديل",
+      "altPlaceholder": "صف هذه الصورة",
+      "referenceLabel": "تسمية المرجع",
+      "referenceLabelPlaceholder": "أدخل تسمية المرجع",
+      "cancel": "إلغاء",
+      "apply": "تطبيق",
+      "saving": "جارٍ الحفظ...",
+      "updateError": "تعذّر تحديث مصدر الصورة. يرجى المحاولة مرة أخرى.",
+      "emptyTitle": "لا يوجد مصدر للصورة",
+      "emptyDescription": "انقر للإضافة",
+      "errorTitle": "الصورة غير متاحة",
+      "errorDescription": "انقر لتعديل المصدر"
+    },
+    "table": {
+      "insertColumnAfter": "إدراج عمود بعد",
+      "insertColumnBefore": "إدراج عمود قبل",
+      "insertRowAfter": "إدراج صف بعد",
+      "insertRowBefore": "إدراج صف قبل",
+      "alignLeft": "محاذاة إلى اليسار",
+      "alignCenter": "محاذاة إلى الوسط",
+      "alignRight": "محاذاة إلى اليمين",
+      "deleteColumn": "حذف العمود",
+      "deleteRow": "حذف الصف"
+    },
+    "codemirror": {
+      "searchInputPlaceholder": "لغة الإدخال",
+      "frontMatterPlaceholder": "أدخل front matter بصيغة YAML"
+    },
+    "ai": {
+      "generate": "إنشاء نص",
+      "stop": "إيقاف",
+      "retry": "إعادة المحاولة",
+      "regenerate": "إعادة الإنشاء",
+      "preview": "معاينة",
+      "error": "حدث خطأ",
+      "prompt": "الموجّه"
+    },
+    "toolbar": {
+      "undo": "تراجع",
+      "redo": "إعادة",
+      "separator": "إدراج فاصل",
+      "blockquote": "اقتباس",
+      "bold": "عريض",
+      "italic": "مائل",
+      "codeText": "كود مضمّن",
+      "codeBlock": "كتلة كود",
+      "heading": "عنوان",
+      "bulletList": "قائمة نقطية",
+      "orderedList": "قائمة مرقمة",
+      "taskList": "قائمة مهام"
+    },
+    "slashMenu": {
+      "searchPlaceholder": "بحث في عناصر القائمة...",
+      "noResults": "لا توجد نتائج",
+      "image": "صورة",
+      "toNavigate": "للتنقل",
+      "toSelect": "للتحديد",
+      "toCancel": "للإلغاء"
+    },
+    "blockType": {
+      "delete": "حذف",
+      "paragraph": "فقرة",
+      "heading": "عنوان {{level}}",
+      "codeBlock": "كتلة كود",
+      "blockquote": "اقتباس",
+      "bulletList": "قائمة نقطية",
+      "orderedList": "قائمة مرقمة",
+      "taskList": "قائمة مهام",
+      "transformTo": "تحويل إلى"
+    },
+    "blockTypeGroup": {
+      "text": "نص",
+      "list": "القائمة",
+      "other": "أخرى"
+    }
+  }
+}

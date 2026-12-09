@@ -25,6 +25,8 @@ const loaders = {
     Promise.all([import('../../../locales/vi.json'), import('../../../locales/editor/vi.json')]),
   'pt-BR': () =>
     Promise.all([import('../../../locales/pt-BR.json'), import('../../../locales/editor/ptBR.json')]),
+  'ar-EG': () =>
+    Promise.all([import('../../../locales/ar-EG.json'), import('../../../locales/editor/arEG.json')]),
 }
 const pending = new Map<Langs, Promise<Resource>>()
 const languageKey = (lng?: string): Langs =>
