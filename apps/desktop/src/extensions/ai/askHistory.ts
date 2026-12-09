@@ -188,6 +188,8 @@ function normalizeWorkspaceSessionsState(value: unknown): AskWorkspaceSessionsSt
 export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
   private operation = Promise.resolve()
   private clearedAt = Number.NEGATIVE_INFINITY
+  private cachedState: AskWorkspaceSessionsState | undefined
+  private cachedSnapshot: AskSessionsSnapshot = { activeSessionId: '', sessions: [] }
   private listeners = new Set<() => void>()
 
   constructor(
@@ -199,6 +201,19 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
     this.listeners.add(listener)
     return () => {
       this.listeners.delete(listener)
+    }
+  }
+
+  getSnapshot(): AskSessionsSnapshot {
+    return this.cachedSnapshot
+  }
+
+  private buildSnapshot(state: AskWorkspaceSessionsState): AskSessionsSnapshot {
+    return {
+      activeSessionId: state.activeSessionId,
+      sessions: [...state.sessions]
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map(toSessionSummary),
     }
   }
 
@@ -215,12 +230,7 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
   async listSessions(): Promise<AskSessionsSnapshot> {
     await this.operation
     const state = await this.loadStateDirect()
-    return {
-      activeSessionId: state.activeSessionId,
-      sessions: [...state.sessions]
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .map(toSessionSummary),
-    }
+    return this.buildSnapshot(state)
   }
 
   async createSession(document?: AskSessionDocument): Promise<{
@@ -297,10 +307,8 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
       }
       await this.writeState(nextState)
       result = {
-        activeSessionId: nextState.activeSessionId,
-        sessions: [...nextState.sessions]
-          .sort((a, b) => b.updatedAt - a.updatedAt)
-          .map(toSessionSummary),
+        activeSessionId: this.cachedSnapshot.activeSessionId,
+        sessions: this.cachedSnapshot.sessions,
         repository: nextActive.repository,
         switchedActive: wasActive,
       }
@@ -384,10 +392,8 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
       }
       await this.writeState(nextState)
       result = {
-        activeSessionId: nextState.activeSessionId,
-        sessions: [...nextState.sessions]
-          .sort((a, b) => b.updatedAt - a.updatedAt)
-          .map(toSessionSummary),
+        activeSessionId: this.cachedSnapshot.activeSessionId,
+        sessions: this.cachedSnapshot.sessions,
         repository: nextActive.repository,
         switchedActive: activeWasRemoved,
       }
@@ -401,14 +407,11 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
       if (item.message.createdAt.getTime() < this.clearedAt) return
       const state = await this.loadStateDirect()
       const active = this.getActiveSessionRecord(state)
-      const repository = active.repository
-      const existingIndex = repository.messages.findIndex(
-        ({ message }) => message.id === item.message.id,
-      )
-      if (existingIndex >= 0) repository.messages[existingIndex] = item
-      else repository.messages.push(item)
-      repository.headId = item.message.id
-      const pruned = pruneAskHistory(repository)
+      const messages = [...active.repository.messages]
+      const existingIndex = messages.findIndex(({ message }) => message.id === item.message.id)
+      if (existingIndex >= 0) messages[existingIndex] = item
+      else messages.push(item)
+      const pruned = pruneAskHistory({ messages, headId: item.message.id })
       const updatedActive: AskSessionRecord = {
         ...active,
         title: active.title || deriveSessionTitle(pruned),
@@ -507,12 +510,15 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
           ...(normalizedHead ? { headId: normalizedHead } : {}),
         },
       }
-      await this.writeState({
-        ...state,
-        sessions: state.sessions.map((session) =>
-          session.id === active.id ? updatedActive : session,
-        ),
-      })
+      await this.writeState(
+        {
+          ...state,
+          sessions: state.sessions.map((session) =>
+            session.id === active.id ? updatedActive : session,
+          ),
+        },
+        false,
+      )
     })
   }
 
@@ -529,14 +535,24 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
   }
 
   private async loadStateDirect(): Promise<AskWorkspaceSessionsState> {
+    if (this.cachedState) return this.cachedState
     const value = await this.store.get<unknown>(getStoreKey(this.workspaceKey))
-    return normalizeWorkspaceSessionsState(value)
+    const normalized = normalizeWorkspaceSessionsState(value)
+    this.cachedState = normalized
+    this.cachedSnapshot = this.buildSnapshot(normalized)
+    return normalized
   }
 
-  private async writeState(state: AskWorkspaceSessionsState) {
+  private async writeState(state: AskWorkspaceSessionsState, notify = true) {
+    this.cachedState = state
+    if (notify) {
+      this.cachedSnapshot = this.buildSnapshot(state)
+    }
     await this.store.set(getStoreKey(this.workspaceKey), state)
     await this.store.save()
-    this.emitChange()
+    if (notify) {
+      this.emitChange()
+    }
   }
 }
 
