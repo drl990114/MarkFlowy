@@ -1283,7 +1283,16 @@
     "new_chat_confirm_description": "Esto borrará la conversación del espacio de trabajo actual.",
     "new_chat_confirm": "Iniciar nueva conversación",
     "cancel": "Cancelar",
-    "export_empty": "No hay ninguna conversación para exportar"
+    "export_empty": "No hay ninguna conversación para exportar",
+    "reasoning_effort": "Nivel de razonamiento",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Bajo",
+    "reasoning_medium": "Medio",
+    "reasoning_high": "Alto",
+    "thinking": "Pensando…",
+    "thought_process": "Proceso de pensamiento",
+    "reasoning_minimal": "Mín.",
+    "reasoning_max": "Máx."
   },
   "welcome": {
     "title": "Bienvenido de nuevo a {{appName}}",

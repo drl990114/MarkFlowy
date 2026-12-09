@@ -24,7 +24,7 @@ import { createAskModelAdapter } from './askModelAdapter'
 import type { EditorContextErrorCode } from './editorContext'
 import { EditorContextAttachmentAdapter } from './editorContextAttachmentAdapter'
 import { createAIModelKey, normalizeAIProviderId } from './aiProvidersService'
-import { setPreferredAIModelKey } from './aiModelPreference'
+import { getPreferredAIReasoningEffort, setPreferredAIModelKey } from './aiModelPreference'
 import { useAskModelCatalog } from './useAskModelCatalog'
 
 export interface AskRuntimeSession {
@@ -215,6 +215,7 @@ function AskSessionController({
           composer.setRunConfig({
             custom: {
               modelKey: modelState.selectedModelKey,
+              reasoningEffort: getPreferredAIReasoningEffort(),
             },
           })
           composer.send()

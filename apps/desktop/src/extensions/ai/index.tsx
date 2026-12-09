@@ -144,6 +144,8 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
                 send: t('ai.send'),
                 stop: t('ai.stop'),
                 working: t('ai.working'),
+                thinking: t('ai.thinking'),
+                thoughtProcess: t('ai.thought_process'),
                 copy: t('ai.copy'),
                 copied: t('ai.copied'),
                 regenerate: t('ai.regenerate'),

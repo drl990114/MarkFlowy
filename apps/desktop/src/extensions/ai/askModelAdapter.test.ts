@@ -94,6 +94,46 @@ describe('Ask ChatModelAdapter', () => {
     ])
   })
 
+  it('streams reasoning and text parts from fullStream and forwards reasoningEffort', async () => {
+    const stream = vi.fn(async () => ({
+      fullStream: (async function* () {
+        yield { type: 'reasoning-delta', text: 'step 1' }
+        yield { type: 'reasoning-delta', text: ' -> step 2' }
+        yield { type: 'text-delta', text: 'final answer' }
+      })(),
+    }))
+    const adapter = createAskModelAdapter({
+      getModelKey: () => 'openai:o3',
+      getReasoningEffort: () => 'default',
+      getSettings: () => ({}),
+      stream: stream as never,
+      now: () => 1,
+    })
+    const abortController = new AbortController()
+    const output: ChatModelRunResult[] = []
+    const run = adapter.run({
+      messages: toMessages([{ role: 'user', content: 'solve this' }]),
+      runConfig: { custom: { modelKey: 'openai:o3', reasoningEffort: 'high' } },
+      abortSignal: abortController.signal,
+      context: { tools: {}, system: '', callSettings: {} },
+      unstable_getMessage: () => toMessages([{ role: 'assistant', content: '' }])[0],
+    }) as AsyncGenerator<ChatModelRunResult>
+    for await (const item of run) {
+      output.push(item)
+    }
+
+    expect(stream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelKey: 'openai:o3',
+        reasoningEffort: 'high',
+      }),
+    )
+    expect(output.at(-1)?.content).toEqual([
+      { type: 'reasoning', text: 'step 1 -> step 2' },
+      { type: 'text', text: 'final answer' },
+    ])
+  })
+
   it('trims history by complete turns instead of retaining an orphan assistant answer', () => {
     const messages = toMessages([
       { role: 'user', content: 'x'.repeat(13_000) },

@@ -1310,7 +1310,16 @@
     "new_chat_confirm_description": "Isso apagará a conversa no espaço de trabalho atual.",
     "new_chat_confirm": "Iniciar nova conversa",
     "cancel": "Cancelar",
-    "export_empty": "Não há conversa para exportar"
+    "export_empty": "Não há conversa para exportar",
+    "reasoning_effort": "Nível de raciocínio",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Baixo",
+    "reasoning_medium": "Médio",
+    "reasoning_high": "Alto",
+    "thinking": "Pensando…",
+    "thought_process": "Processo de pensamento",
+    "reasoning_minimal": "Mín.",
+    "reasoning_max": "Máx."
   },
   "capricorn": {
     "heading": {

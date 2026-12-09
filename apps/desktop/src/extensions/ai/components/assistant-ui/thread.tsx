@@ -37,6 +37,7 @@ import { useMedia } from 'react-use'
 import { ComposerAttachments, UserMessageAttachments } from './attachment'
 import { DotMatrix } from './dot-matrix'
 import { MarkdownText } from './markdown-text'
+import { ReasoningBlockView } from './reasoning'
 import { Sources } from './sources'
 import { TooltipIconButton } from './tooltip-icon-button'
 
@@ -57,6 +58,8 @@ export type ThreadLabels = {
   removeAttachment: string
   attachmentUnavailable: string
   working: string
+  thinking: string
+  thoughtProcess: string
 }
 
 const DEFAULT_LABELS: ThreadLabels = {
@@ -76,6 +79,8 @@ const DEFAULT_LABELS: ThreadLabels = {
   removeAttachment: 'Remove attachment',
   attachmentUnavailable: 'Attachment unavailable',
   working: 'Assistant is working',
+  thinking: 'Thinking…',
+  thoughtProcess: 'Thought process',
 }
 
 export type ComposerSendShortcut = 'enter' | 'shift_enter'
@@ -333,8 +338,31 @@ function ComposerAction() {
   )
 }
 
+function AssistantReasoningPart({
+  text,
+  status,
+}: {
+  text: string
+  status?: { type: string }
+}) {
+  const { labels } = useContext(ThreadContext)
+  const isMessageRunning = useAuiState((state) => state.message.status?.type === 'running')
+  const effectiveStatus =
+    status?.type === 'running' || isMessageRunning ? { type: 'running' } : status
+
+  return (
+    <ReasoningBlockView
+      status={effectiveStatus}
+      text={text}
+      thinkingLabel={labels.thinking}
+      thoughtProcessLabel={labels.thoughtProcess}
+    />
+  )
+}
+
 const messagePartComponents: ComponentProps<typeof MessagePrimitive.Parts>['components'] = {
   Text: MarkdownText,
+  Reasoning: AssistantReasoningPart,
   Source: Sources,
 }
 
@@ -342,7 +370,10 @@ export function AssistantMessage() {
   const isWaiting = useAuiState(
     (state) =>
       state.message.status?.type === 'running' &&
-      state.message.content.every((part) => part.type === 'text' && part.text.trim().length === 0),
+      state.message.content.every(
+        (part) =>
+          (part.type === 'text' || part.type === 'reasoning') && part.text.trim().length === 0,
+      ),
   )
   const { labels } = useContext(ThreadContext)
 

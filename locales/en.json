@@ -1310,7 +1310,16 @@
     "new_chat_confirm_description": "This clears the conversation in the current workspace.",
     "new_chat_confirm": "Start new conversation",
     "cancel": "Cancel",
-    "export_empty": "There is no conversation to export"
+    "export_empty": "There is no conversation to export",
+    "reasoning_effort": "Reasoning Effort",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Low",
+    "reasoning_medium": "Medium",
+    "reasoning_high": "High",
+    "thinking": "Thinking…",
+    "thought_process": "Thought process",
+    "reasoning_minimal": "Minimal",
+    "reasoning_max": "Max"
   },
   "capricorn": {
     "heading": {

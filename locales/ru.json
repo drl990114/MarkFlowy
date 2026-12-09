@@ -1310,7 +1310,16 @@
     "new_chat_confirm_description": "Беседа в текущей рабочей области будет очищена.",
     "new_chat_confirm": "Начать новую беседу",
     "cancel": "Отмена",
-    "export_empty": "Нет беседы для экспорта"
+    "export_empty": "Нет беседы для экспорта",
+    "reasoning_effort": "Глубина рассуждения",
+    "reasoning_default": "Авто",
+    "reasoning_low": "Низк.",
+    "reasoning_medium": "Сред.",
+    "reasoning_high": "Выс.",
+    "thinking": "Размышляю…",
+    "thought_process": "Ход рассуждений",
+    "reasoning_minimal": "Мин.",
+    "reasoning_max": "Макс."
   },
   "capricorn": {
     "heading": {

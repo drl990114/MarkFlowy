@@ -1310,7 +1310,16 @@
     "new_chat_confirm_description": "Thao tác này sẽ xóa cuộc trò chuyện trong không gian làm việc hiện tại.",
     "new_chat_confirm": "Bắt đầu cuộc trò chuyện mới",
     "cancel": "Hủy",
-    "export_empty": "Không có cuộc trò chuyện nào để xuất"
+    "export_empty": "Không có cuộc trò chuyện nào để xuất",
+    "reasoning_effort": "Mức độ suy luận",
+    "reasoning_default": "Tự động",
+    "reasoning_low": "Thấp",
+    "reasoning_medium": "Vừa",
+    "reasoning_high": "Cao",
+    "thinking": "Đang suy nghĩ…",
+    "thought_process": "Quá trình suy luận",
+    "reasoning_minimal": "Tối thiểu",
+    "reasoning_max": "Tối đa"
   },
   "capricorn": {
     "heading": {

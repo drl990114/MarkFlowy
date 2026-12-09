@@ -1283,7 +1283,16 @@
     "new_chat_confirm_description": "現在のワークスペースの会話が消去されます。",
     "new_chat_confirm": "新しい会話を始める",
     "cancel": "キャンセル",
-    "export_empty": "エクスポートする会話がありません"
+    "export_empty": "エクスポートする会話がありません",
+    "reasoning_effort": "推論レベル",
+    "reasoning_default": "自動",
+    "reasoning_low": "低",
+    "reasoning_medium": "中",
+    "reasoning_high": "高",
+    "thinking": "思考中…",
+    "thought_process": "思考プロセス",
+    "reasoning_minimal": "最小",
+    "reasoning_max": "最大"
   },
   "welcome": {
     "title": "{{appName}} へおかえりなさい",
