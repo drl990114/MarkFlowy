@@ -9,6 +9,7 @@ import esDesktop from '../../../locales/es.json'
 import jaDesktop from '../../../locales/ja.json'
 import viDesktop from '../../../locales/vi.json'
 import ptBRDesktop from '../../../locales/pt-BR.json'
+import arEGDesktop from '../../../locales/ar-EG.json'
 
 import ruEditor from '../../../locales/editor/ru.json'
 import enEditor from '../../../locales/editor/en.json'
@@ -18,6 +19,7 @@ import esEditor from '../../../locales/editor/es.json'
 import jaEditor from '../../../locales/editor/ja.json'
 import viEditor from '../../../locales/editor/vi.json'
 import ptBREditor from '../../../locales/editor/ptBR.json'
+import arEGEditor from '../../../locales/editor/arEG.json'
 
 import type { Langs } from './types'
 
@@ -32,6 +34,7 @@ const langMap = {
   ja: { desktop: jaDesktop, editor: jaEditor },
   vi: { desktop: viDesktop, editor: viEditor },
   'pt-BR': { desktop: ptBRDesktop, editor: ptBREditor },
+  'ar-EG': { desktop: arEGDesktop, editor: arEGEditor },
 } as const
 
 export const desktopResources = Object.fromEntries(
