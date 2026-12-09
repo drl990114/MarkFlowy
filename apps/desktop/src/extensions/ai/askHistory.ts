@@ -122,38 +122,44 @@ function normalizeSessionDocument(value: unknown): AskSessionDocument | undefine
   }
 }
 
+function normalizeSessionRecord(
+  raw: unknown,
+  seenIds: Set<string>,
+): AskSessionRecord | undefined {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id || seenIds.has(raw.id)) {
+    return undefined
+  }
+  seenIds.add(raw.id)
+  const repository = normalizeStoredRepository(raw.repository)
+  const createdAt =
+    typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt)
+      ? raw.createdAt
+      : Date.now()
+  const updatedAt =
+    typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+      ? raw.updatedAt
+      : createdAt
+  const document = normalizeSessionDocument(raw.document)
+  const title =
+    typeof raw.title === 'string' && raw.title.trim()
+      ? raw.title.trim()
+      : deriveSessionTitle(repository)
+  return {
+    id: raw.id,
+    title,
+    ...(document ? { document } : {}),
+    createdAt,
+    updatedAt,
+    repository,
+  }
+}
+
 function normalizeWorkspaceSessionsState(value: unknown): AskWorkspaceSessionsState {
   if (isRecord(value) && value.version === 2 && Array.isArray(value.sessions)) {
-    const sessions: AskSessionRecord[] = []
     const seenIds = new Set<string>()
-    for (const raw of value.sessions) {
-      if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id || seenIds.has(raw.id)) {
-        continue
-      }
-      seenIds.add(raw.id)
-      const repository = normalizeStoredRepository(raw.repository)
-      const createdAt =
-        typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt)
-          ? raw.createdAt
-          : Date.now()
-      const updatedAt =
-        typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
-          ? raw.updatedAt
-          : createdAt
-      const document = normalizeSessionDocument(raw.document)
-      const title =
-        typeof raw.title === 'string' && raw.title.trim()
-          ? raw.title.trim()
-          : deriveSessionTitle(repository)
-      sessions.push({
-        id: raw.id,
-        title,
-        ...(document ? { document } : {}),
-        createdAt,
-        updatedAt,
-        repository,
-      })
-    }
+    const sessions = value.sessions
+      .map((raw) => normalizeSessionRecord(raw, seenIds))
+      .filter((record): record is AskSessionRecord => Boolean(record))
 
     if (sessions.length > 0) {
       const activeSessionId =

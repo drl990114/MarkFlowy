@@ -40,6 +40,30 @@ function buildRunContent(reasoning: string, text: string): NonNullable<ChatModel
   return content
 }
 
+async function* iterateAskStreamDeltas(
+  result: AskStreamResult,
+  abortSignal: AbortSignal,
+): AsyncGenerator<{ kind: 'reasoning' | 'text'; text: string }> {
+  if (result.fullStream) {
+    for await (const part of result.fullStream) {
+      if (abortSignal.aborted) break
+      if (part.type === 'reasoning-delta' && part.text) {
+        yield { kind: 'reasoning', text: part.text }
+      } else if (part.type === 'text-delta' && part.text) {
+        yield { kind: 'text', text: part.text }
+      }
+    }
+    return
+  }
+
+  if (result.textStream) {
+    for await (const chunk of result.textStream) {
+      if (abortSignal.aborted) break
+      if (chunk) yield { kind: 'text', text: chunk }
+    }
+  }
+}
+
 export function createAskModelAdapter(options: AskModelAdapterOptions = {}): ChatModelAdapter {
   const getModelKey = options.getModelKey ?? getPreferredAIModelKey
   const getReasoningEffort = options.getReasoningEffort ?? getPreferredAIReasoningEffort
@@ -76,45 +100,21 @@ export function createAskModelAdapter(options: AskModelAdapterOptions = {}): Cha
       let textBuffer = ''
       let lastFlush = 0
 
-      if (result.fullStream) {
-        for await (const part of result.fullStream) {
-          if (abortSignal.aborted) break
-          if (part.type === 'reasoning-delta' && part.text) {
-            reasoningBuffer += part.text
-          } else if (part.type === 'text-delta' && part.text) {
-            textBuffer += part.text
-          } else {
-            continue
-          }
+      for await (const delta of iterateAskStreamDeltas(result, abortSignal)) {
+        if (delta.kind === 'reasoning') reasoningBuffer += delta.text
+        else textBuffer += delta.text
 
-          const timestamp = now()
-          if (
-            reasoningBuffer.length + textBuffer.length >= STREAM_BUFFER_SIZE ||
-            timestamp - lastFlush >= STREAM_FLUSH_INTERVAL_MS
-          ) {
-            fullReasoning += reasoningBuffer
-            fullText += textBuffer
-            reasoningBuffer = ''
-            textBuffer = ''
-            lastFlush = timestamp
-            yield { content: buildRunContent(fullReasoning, fullText) }
-          }
-        }
-      } else if (result.textStream) {
-        for await (const chunk of result.textStream) {
-          if (abortSignal.aborted) break
-          if (!chunk) continue
-          textBuffer += chunk
-          const timestamp = now()
-          if (
-            textBuffer.length >= STREAM_BUFFER_SIZE ||
-            timestamp - lastFlush >= STREAM_FLUSH_INTERVAL_MS
-          ) {
-            fullText += textBuffer
-            textBuffer = ''
-            lastFlush = timestamp
-            yield { content: buildRunContent(fullReasoning, fullText) }
-          }
+        const timestamp = now()
+        if (
+          reasoningBuffer.length + textBuffer.length >= STREAM_BUFFER_SIZE ||
+          timestamp - lastFlush >= STREAM_FLUSH_INTERVAL_MS
+        ) {
+          fullReasoning += reasoningBuffer
+          fullText += textBuffer
+          reasoningBuffer = ''
+          textBuffer = ''
+          lastFlush = timestamp
+          yield { content: buildRunContent(fullReasoning, fullText) }
         }
       }
 
