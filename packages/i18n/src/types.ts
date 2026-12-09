@@ -7,6 +7,7 @@ export const locales = {
   ja: '日本語',
   vi: 'Tiếng Việt',
   'pt-BR': 'Português (Brasil)',
+  'ar-EG': 'العربية',
 } as const
 
 export type Langs = keyof typeof locales
