@@ -1310,7 +1310,8 @@
     "move_session_desc": "この会話を分類するドキュメントを選択してください。",
     "clear_group": "グループをクリア",
     "clear_group_confirm_title": "このグループの会話をすべて削除しますか？",
-    "clear_group_confirm_desc": "「{{name}}」の {{count}} 件の会話が削除されます。"
+    "clear_group_confirm_desc": "「{{name}}」の {{count}} 件の会話が削除されます。",
+    "quote_to_ai": "AI に引用"
   },
   "welcome": {
     "title": "{{appName}} へおかえりなさい",

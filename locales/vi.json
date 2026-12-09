@@ -1337,7 +1337,8 @@
     "move_session_desc": "Chọn tài liệu mà cuộc trò chuyện này thuộc về.",
     "clear_group": "Xóa nhóm",
     "clear_group_confirm_title": "Xóa tất cả cuộc trò chuyện trong nhóm này?",
-    "clear_group_confirm_desc": "Thao tác này sẽ xóa {{count}} cuộc trò chuyện trong \"{{name}}\"."
+    "clear_group_confirm_desc": "Thao tác này sẽ xóa {{count}} cuộc trò chuyện trong \"{{name}}\".",
+    "quote_to_ai": "Trích dẫn vào AI"
   },
   "capricorn": {
     "heading": {

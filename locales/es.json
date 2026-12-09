@@ -1310,7 +1310,8 @@
     "move_session_desc": "Elige a qué documento pertenece esta conversación.",
     "clear_group": "Vaciar grupo",
     "clear_group_confirm_title": "¿Vaciar las conversaciones de este grupo?",
-    "clear_group_confirm_desc": "Se eliminarán {{count}} conversación(es) en \"{{name}}\"."
+    "clear_group_confirm_desc": "Se eliminarán {{count}} conversación(es) en \"{{name}}\".",
+    "quote_to_ai": "Citar a la IA"
   },
   "welcome": {
     "title": "Bienvenido de nuevo a {{appName}}",

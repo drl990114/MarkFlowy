@@ -1337,7 +1337,8 @@
     "move_session_desc": "Escolha a qual documento esta conversa pertence.",
     "clear_group": "Limpar grupo",
     "clear_group_confirm_title": "Limpar conversas deste grupo?",
-    "clear_group_confirm_desc": "Isso excluirá {{count}} conversa(s) em \"{{name}}\"."
+    "clear_group_confirm_desc": "Isso excluirá {{count}} conversa(s) em \"{{name}}\".",
+    "quote_to_ai": "Citar na IA"
   },
   "capricorn": {
     "heading": {

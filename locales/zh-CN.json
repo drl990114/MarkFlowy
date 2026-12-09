@@ -1337,7 +1337,8 @@
     "move_session_desc": "选择将该会话重新归类到哪一个文档下。",
     "clear_group": "清空该分组",
     "clear_group_confirm_title": "清空该文档分组下的会话？",
-    "clear_group_confirm_desc": "将删除「{{name}}」下的 {{count}} 条会话，此操作不可撤销。"
+    "clear_group_confirm_desc": "将删除「{{name}}」下的 {{count}} 条会话，此操作不可撤销。",
+    "quote_to_ai": "引用到 AI"
   },
   "capricorn": {
     "heading": {

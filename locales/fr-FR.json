@@ -1310,7 +1310,8 @@
     "move_session_desc": "Choisissez le document auquel associer cette discussion.",
     "clear_group": "Vider le groupe",
     "clear_group_confirm_title": "Supprimer les discussions de ce groupe ?",
-    "clear_group_confirm_desc": "{{count}} discussion(s) sous « {{name}} » seront supprimées."
+    "clear_group_confirm_desc": "{{count}} discussion(s) sous « {{name}} » seront supprimées.",
+    "quote_to_ai": "Citer dans l’IA"
   },
   "welcome": {
     "title": "Bienvenue dans {{appName}}",

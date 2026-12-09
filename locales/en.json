@@ -1337,7 +1337,8 @@
     "move_session_desc": "Choose which document category this conversation belongs to.",
     "clear_group": "Clear group",
     "clear_group_confirm_title": "Clear conversations in this group?",
-    "clear_group_confirm_desc": "This will delete {{count}} conversation(s) under \"{{name}}\"."
+    "clear_group_confirm_desc": "This will delete {{count}} conversation(s) under \"{{name}}\".",
+    "quote_to_ai": "Quote to AI"
   },
   "capricorn": {
     "heading": {

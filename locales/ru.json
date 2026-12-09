@@ -1337,7 +1337,8 @@
     "move_session_desc": "Выберите, к какому документу отнести эту беседу.",
     "clear_group": "Очистить группу",
     "clear_group_confirm_title": "Очистить беседы в этой группе?",
-    "clear_group_confirm_desc": "Будет удалено бесед: {{count}} в группе «{{name}}»."
+    "clear_group_confirm_desc": "Будет удалено бесед: {{count}} в группе «{{name}}».",
+    "quote_to_ai": "Цитировать в ИИ"
   },
   "capricorn": {
     "heading": {

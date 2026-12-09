@@ -33,6 +33,7 @@ import {
 import { EditorContextAttachmentAdapter } from './editorContextAttachmentAdapter'
 import { createAIModelKey, normalizeAIProviderId } from './aiProvidersService'
 import { getPreferredAIReasoningEffort, setPreferredAIModelKey } from './aiModelPreference'
+import { formatQuoteForAiComposer, useAIQuoteBridge } from './aiQuoteBridge'
 import { useAskModelCatalog } from './useAskModelCatalog'
 
 export interface AskRuntimeSession {
@@ -198,6 +199,27 @@ function AskSessionController({
   const mountedRef = useRef(false)
   const submissionEpochRef = useRef(0)
   const readyToSend = modelState.selectedModel?.status === 'ready'
+  const pendingQuote = useAIQuoteBridge((state) => state.pendingQuote)
+  const consumeQuote = useAIQuoteBridge((state) => state.consumeQuote)
+
+  useEffect(() => {
+    if (!pendingQuote) return
+    const composer = api.composer()
+    const nextText = formatQuoteForAiComposer(
+      pendingQuote.text,
+      composer.getState().text,
+      pendingQuote.fileName,
+    )
+    composer.setText(nextText)
+    consumeQuote(pendingQuote.id)
+    requestAnimationFrame(() => {
+      const textarea = document.querySelector<HTMLTextAreaElement>('.aui-thread-root textarea')
+      if (!textarea) return
+      textarea.focus()
+      const end = textarea.value.length
+      textarea.setSelectionRange(end, end)
+    })
+  }, [api, consumeQuote, pendingQuote])
 
   useEffect(() => {
     mountedRef.current = true

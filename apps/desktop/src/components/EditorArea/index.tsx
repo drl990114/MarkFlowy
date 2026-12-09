@@ -12,6 +12,7 @@ import { useEditorStore } from '@/stores'
 import useEditorViewTypeStore from '@/stores/useEditorViewTypeStore'
 import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
 import { loadEditorAreaContent } from './editorAreaLoader'
+import { SelectionQuoteContainer } from './SelectionQuoteToAi'
 import { lazy, memo, Suspense, useEffect, useState } from 'react'
 
 const EditorAreaContent = lazy(loadEditorAreaContent)
@@ -140,7 +141,9 @@ function EditorArea() {
             </div>
           }
         >
-          <EditorAreaContent />
+          <SelectionQuoteContainer>
+            <EditorAreaContent />
+          </SelectionQuoteContainer>
         </Suspense>
       </EditorOpeningClockContext>
     </RenderErrorBoundary>
