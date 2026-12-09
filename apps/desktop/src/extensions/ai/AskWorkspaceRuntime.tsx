@@ -52,6 +52,9 @@ export interface AskRuntimeSession {
   confirmNewChatForDocument: (doc?: EditorContextReference) => Promise<void>
   switchSession: (sessionId: string) => Promise<void>
   deleteSession: (sessionId: string) => Promise<void>
+  renameSession: (sessionId: string, title: string) => Promise<void>
+  moveSessionToDocument: (sessionId: string, document?: AskSessionDocument) => Promise<void>
+  clearDocumentGroupSessions: (documentKey?: string) => Promise<void>
   handleComposerSubmit: (event: FormEvent<HTMLFormElement>) => void
   handleDeleteTurn: (messageId: string) => void
   handleRightNavItemClick: (item: RightNavItem) => void
@@ -130,6 +133,14 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
       await ensureMigration()
       return adapter.assignSessionDocument(sessionId, document)
     },
+    renameSession: async (sessionId: string, title: string) => {
+      await ensureMigration()
+      return adapter.renameSession(sessionId, title)
+    },
+    deleteSessionsByDocumentKey: async (documentKey?: string) => {
+      await ensureMigration()
+      return adapter.deleteSessionsByDocumentKey(documentKey)
+    },
     subscribe: (listener: () => void) => adapter.subscribe(listener),
     append: (item) => adapter.append(item),
     delete: (items) => adapter.delete(items),
@@ -141,6 +152,8 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
     switchSession: TauriAskThreadHistoryAdapter['switchSession']
     deleteSession: TauriAskThreadHistoryAdapter['deleteSession']
     assignSessionDocument: TauriAskThreadHistoryAdapter['assignSessionDocument']
+    renameSession: TauriAskThreadHistoryAdapter['renameSession']
+    deleteSessionsByDocumentKey: TauriAskThreadHistoryAdapter['deleteSessionsByDocumentKey']
     subscribe: TauriAskThreadHistoryAdapter['subscribe']
     clear: () => Promise<void>
     setHead: (headId: string | null | undefined) => Promise<void>
@@ -479,6 +492,67 @@ function AskSessionController({
     [activeSessionId, api, attachmentAdapter, history, runtime],
   )
 
+  const renameSession = useCallback(
+    async (sessionId: string, title: string) => {
+      if (historyMutationRef.current) return
+      await history.renameSession(sessionId, title)
+      await refreshSessions()
+    },
+    [history, refreshSessions],
+  )
+
+  const moveSessionToDocument = useCallback(
+    async (sessionId: string, document?: AskSessionDocument) => {
+      if (historyMutationRef.current) return
+      await history.assignSessionDocument(sessionId, document)
+      await refreshSessions()
+    },
+    [history, refreshSessions],
+  )
+
+  const clearDocumentGroupSessions = useCallback(
+    async (documentKey?: string) => {
+      if (historyMutationRef.current) return
+      const clearEpoch = ++submissionEpochRef.current
+      preparingRef.current = false
+      historyMutationRef.current = true
+      setIsPreparing(false)
+      setIsMutatingHistory(true)
+      try {
+        const activeBelongsToGroup = sessions.some(
+          (item) =>
+            item.id === activeSessionId &&
+            (documentKey ? item.document?.key === documentKey : !item.document),
+        )
+        if (activeBelongsToGroup) {
+          runtime.thread.cancelRun()
+          await waitForThreadIdle(runtime)
+          if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
+        }
+        const result = await history.deleteSessionsByDocumentKey(documentKey)
+        if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
+        setSessions(result.sessions)
+        setActiveSessionId(result.activeSessionId)
+        if (result.switchedActive) {
+          api.composer().reset()
+          attachmentAdapter.reset()
+          setAttachmentErrors({})
+          if (result.repository.messages.length > 0) {
+            runtime.thread.import(result.repository)
+          } else {
+            runtime.thread.reset()
+          }
+        }
+      } catch {
+        return
+      } finally {
+        historyMutationRef.current = false
+        if (mountedRef.current) setIsMutatingHistory(false)
+      }
+    },
+    [activeSessionId, api, attachmentAdapter, history, runtime, sessions],
+  )
+
   const exportConversation = useCallback(async () => {
     if (historyMutationRef.current) return
     const repository = runtime.thread.export()
@@ -523,6 +597,9 @@ function AskSessionController({
     confirmNewChatForDocument,
     switchSession,
     deleteSession,
+    renameSession,
+    moveSessionToDocument,
+    clearDocumentGroupSessions,
     handleComposerSubmit,
     handleDeleteTurn,
     handleRightNavItemClick,
@@ -543,6 +620,9 @@ function AskSessionController({
     confirmNewChatForDocument,
     switchSession,
     deleteSession,
+    renameSession,
+    moveSessionToDocument,
+    clearDocumentGroupSessions,
     handleComposerSubmit,
     handleDeleteTurn,
     handleRightNavItemClick,

@@ -1328,7 +1328,16 @@
     "new_chat_select_document_title": "Escolha um documento para a nova conversa",
     "new_chat_select_document_desc": "Vários documentos estão abertos. Selecione em qual documento agrupar esta conversa.",
     "new_chat_general_option": "Geral (sem vincular a um documento)",
-    "current_badge": "Atual"
+    "current_badge": "Atual",
+    "search_history": "Pesquisar conversas ou arquivos…",
+    "no_matching_history": "Nenhuma conversa encontrada",
+    "rename_session": "Renomear conversa",
+    "move_session": "Alterar documento",
+    "move_session_title": "Mover conversa para documento",
+    "move_session_desc": "Escolha a qual documento esta conversa pertence.",
+    "clear_group": "Limpar grupo",
+    "clear_group_confirm_title": "Limpar conversas deste grupo?",
+    "clear_group_confirm_desc": "Isso excluirá {{count}} conversa(s) em \"{{name}}\"."
   },
   "capricorn": {
     "heading": {

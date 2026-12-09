@@ -1301,7 +1301,16 @@
     "new_chat_select_document_title": "Choisir un document pour la nouvelle discussion",
     "new_chat_select_document_desc": "Plusieurs documents sont ouverts. Sélectionnez le document auquel associer cette conversation.",
     "new_chat_general_option": "Général (non lié à un document)",
-    "current_badge": "Actuel"
+    "current_badge": "Actuel",
+    "search_history": "Rechercher des discussions ou fichiers…",
+    "no_matching_history": "Aucune discussion correspondante",
+    "rename_session": "Renommer la discussion",
+    "move_session": "Changer de document",
+    "move_session_title": "Déplacer la discussion vers un document",
+    "move_session_desc": "Choisissez le document auquel associer cette discussion.",
+    "clear_group": "Vider le groupe",
+    "clear_group_confirm_title": "Supprimer les discussions de ce groupe ?",
+    "clear_group_confirm_desc": "{{count}} discussion(s) sous « {{name}} » seront supprimées."
   },
   "welcome": {
     "title": "Bienvenue dans {{appName}}",

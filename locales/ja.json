@@ -1301,7 +1301,16 @@
     "new_chat_select_document_title": "新しいチャットの対象ドキュメントを選択",
     "new_chat_select_document_desc": "複数のドキュメントが開いています。この会話を分類するドキュメントを選択してください。",
     "new_chat_general_option": "一般（ドキュメントに紐付けない）",
-    "current_badge": "現在"
+    "current_badge": "現在",
+    "search_history": "チャットまたはファイル名を検索…",
+    "no_matching_history": "一致する会話がありません",
+    "rename_session": "会話名を変更",
+    "move_session": "ドキュメントを変更",
+    "move_session_title": "会話の所属ドキュメントを変更",
+    "move_session_desc": "この会話を分類するドキュメントを選択してください。",
+    "clear_group": "グループをクリア",
+    "clear_group_confirm_title": "このグループの会話をすべて削除しますか？",
+    "clear_group_confirm_desc": "「{{name}}」の {{count}} 件の会話が削除されます。"
   },
   "welcome": {
     "title": "{{appName}} へおかえりなさい",

@@ -130,6 +130,39 @@ describe('Ask thread history', () => {
     expect(deleted.sessions).toHaveLength(1)
   })
 
+  it('supports renaming, moving document category, and clearing a document group', async () => {
+    const store = new MemoryStore()
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+
+    const docA = { key: 'path:/workspace/a.md', name: 'a.md', path: '/workspace/a.md' }
+    const docB = { key: 'path:/workspace/b.md', name: 'b.md', path: '/workspace/b.md' }
+
+    const s1 = await history.createSession(docA)
+    await history.append(
+      MessageRepository.fromArray([
+        { id: 'u1', role: 'user', content: 'First note', createdAt: new Date(Date.now() + 10) },
+      ]).messages[0],
+    )
+    const s2 = await history.createSession(docA)
+    await history.append(
+      MessageRepository.fromArray([
+        { id: 'u2', role: 'user', content: 'Second note', createdAt: new Date(Date.now() + 20) },
+      ]).messages[0],
+    )
+
+    await history.renameSession(s1.session.id, 'Renamed Chat')
+    await history.assignSessionDocument(s2.session.id, docB)
+
+    const updated = await history.listSessions()
+    expect(updated.sessions.find((s) => s.id === s1.session.id)?.title).toBe('Renamed Chat')
+    expect(updated.sessions.find((s) => s.id === s2.session.id)?.document).toEqual(docB)
+
+    const cleared = await history.deleteSessionsByDocumentKey(docA.key)
+    expect(cleared.sessions).toHaveLength(1)
+    expect(cleared.sessions[0].id).toBe(s2.session.id)
+    expect(cleared.switchedActive).toBe(false)
+  })
+
   it('prunes oldest complete turns and keeps every parent link valid', () => {
     const pruned = pruneAskHistory(makeRepository(12), 6, Number.MAX_SAFE_INTEGER)
     const ids = new Set(pruned.messages.map(({ message }) => message.id))

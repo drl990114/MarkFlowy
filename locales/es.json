@@ -1301,7 +1301,16 @@
     "new_chat_select_document_title": "Elige un documento para el nuevo chat",
     "new_chat_select_document_desc": "Hay varios documentos abiertos. Selecciona bajo qué documento agrupar esta conversación.",
     "new_chat_general_option": "General (sin vincular a un documento)",
-    "current_badge": "Actual"
+    "current_badge": "Actual",
+    "search_history": "Buscar chats o archivos…",
+    "no_matching_history": "No hay conversaciones coincidentes",
+    "rename_session": "Renombrar conversación",
+    "move_session": "Cambiar documento",
+    "move_session_title": "Mover conversación a un documento",
+    "move_session_desc": "Elige a qué documento pertenece esta conversación.",
+    "clear_group": "Vaciar grupo",
+    "clear_group_confirm_title": "¿Vaciar las conversaciones de este grupo?",
+    "clear_group_confirm_desc": "Se eliminarán {{count}} conversación(es) en \"{{name}}\"."
   },
   "welcome": {
     "title": "Bienvenido de nuevo a {{appName}}",

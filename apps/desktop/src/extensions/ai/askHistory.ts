@@ -329,6 +329,72 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
     })
   }
 
+  async renameSession(sessionId: string, title: string): Promise<void> {
+    return this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const target = state.sessions.find((session) => session.id === sessionId)
+      if (!target) return
+      const trimmed = title.trim()
+      const nextTitle = trimmed || deriveSessionTitle(target.repository)
+      if (target.title === nextTitle) return
+      const updatedSessions = state.sessions.map((session) =>
+        session.id === sessionId
+          ? {
+              ...session,
+              title: nextTitle,
+            }
+          : session,
+      )
+      await this.writeState({
+        ...state,
+        sessions: updatedSessions,
+      })
+    })
+  }
+
+  async deleteSessionsByDocumentKey(documentKey?: string): Promise<{
+    activeSessionId: string
+    sessions: AskSessionSummary[]
+    repository: ExportedMessageRepository
+    switchedActive: boolean
+  }> {
+    let result!: {
+      activeSessionId: string
+      sessions: AskSessionSummary[]
+      repository: ExportedMessageRepository
+      switchedActive: boolean
+    }
+    await this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const matchesGroup = (session: AskSessionRecord) =>
+        documentKey ? session.document?.key === documentKey : !session.document
+      const remaining = state.sessions.filter((session) => !matchesGroup(session))
+      const activeWasRemoved = !remaining.some((session) => session.id === state.activeSessionId)
+      let nextSessions = remaining
+      if (nextSessions.length === 0) {
+        nextSessions = [createEmptySessionRecord()]
+      }
+      const nextActive = activeWasRemoved
+        ? [...nextSessions].sort((a, b) => b.updatedAt - a.updatedAt)[0]
+        : (nextSessions.find((session) => session.id === state.activeSessionId) ?? nextSessions[0])
+      const nextState: AskWorkspaceSessionsState = {
+        version: 2,
+        activeSessionId: nextActive.id,
+        sessions: nextSessions,
+      }
+      await this.writeState(nextState)
+      result = {
+        activeSessionId: nextState.activeSessionId,
+        sessions: [...nextState.sessions]
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .map(toSessionSummary),
+        repository: nextActive.repository,
+        switchedActive: activeWasRemoved,
+      }
+    })
+    return result
+  }
+
   async append(item: ExportedMessageRepositoryItem): Promise<void> {
     if (item.message.createdAt.getTime() < this.clearedAt) return
     return this.enqueue(async () => {

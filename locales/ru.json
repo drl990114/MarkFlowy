@@ -1328,7 +1328,16 @@
     "new_chat_select_document_title": "Выберите документ для нового чата",
     "new_chat_select_document_desc": "Открыто несколько документов. Выберите документ, к которому отнести эту беседу.",
     "new_chat_general_option": "Общий (без привязки к документу)",
-    "current_badge": "Текущий"
+    "current_badge": "Текущий",
+    "search_history": "Поиск чатов или файлов…",
+    "no_matching_history": "Подходящие беседы не найдены",
+    "rename_session": "Переименовать беседу",
+    "move_session": "Изменить документ",
+    "move_session_title": "Переместить беседу в документ",
+    "move_session_desc": "Выберите, к какому документу отнести эту беседу.",
+    "clear_group": "Очистить группу",
+    "clear_group_confirm_title": "Очистить беседы в этой группе?",
+    "clear_group_confirm_desc": "Будет удалено бесед: {{count}} в группе «{{name}}»."
   },
   "capricorn": {
     "heading": {

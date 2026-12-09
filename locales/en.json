@@ -1328,7 +1328,16 @@
     "new_chat_select_document_title": "Choose a document for the new chat",
     "new_chat_select_document_desc": "Multiple documents are open. Select which document this conversation should be grouped under.",
     "new_chat_general_option": "General (not bound to a document)",
-    "current_badge": "Current"
+    "current_badge": "Current",
+    "search_history": "Search chats or files…",
+    "no_matching_history": "No matching conversations",
+    "rename_session": "Rename conversation",
+    "move_session": "Change document",
+    "move_session_title": "Move conversation to document",
+    "move_session_desc": "Choose which document category this conversation belongs to.",
+    "clear_group": "Clear group",
+    "clear_group_confirm_title": "Clear conversations in this group?",
+    "clear_group_confirm_desc": "This will delete {{count}} conversation(s) under \"{{name}}\"."
   },
   "capricorn": {
     "heading": {

@@ -1328,7 +1328,16 @@
     "new_chat_select_document_title": "选择新会话所属文档",
     "new_chat_select_document_desc": "当前打开了多个文档，请选择本次新开会话归类到哪一个文档下。",
     "new_chat_general_option": "通用对话（不绑定文档）",
-    "current_badge": "当前"
+    "current_badge": "当前",
+    "search_history": "搜索会话或文件名…",
+    "no_matching_history": "未找到匹配的会话",
+    "rename_session": "重命名会话",
+    "move_session": "修改归属文档",
+    "move_session_title": "移动会话所属文档",
+    "move_session_desc": "选择将该会话重新归类到哪一个文档下。",
+    "clear_group": "清空该分组",
+    "clear_group_confirm_title": "清空该文档分组下的会话？",
+    "clear_group_confirm_desc": "将删除「{{name}}」下的 {{count}} 条会话，此操作不可撤销。"
   },
   "capricorn": {
     "heading": {

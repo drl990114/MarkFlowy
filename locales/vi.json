@@ -1328,7 +1328,16 @@
     "new_chat_select_document_title": "Chọn tài liệu cho cuộc trò chuyện mới",
     "new_chat_select_document_desc": "Đang mở nhiều tài liệu. Hãy chọn tài liệu để phân loại cuộc trò chuyện này.",
     "new_chat_general_option": "Chung (không gắn với tài liệu)",
-    "current_badge": "Hiện tại"
+    "current_badge": "Hiện tại",
+    "search_history": "Tìm cuộc trò chuyện hoặc tệp…",
+    "no_matching_history": "Không tìm thấy cuộc trò chuyện phù hợp",
+    "rename_session": "Đổi tên cuộc trò chuyện",
+    "move_session": "Đổi tài liệu",
+    "move_session_title": "Chuyển cuộc trò chuyện sang tài liệu",
+    "move_session_desc": "Chọn tài liệu mà cuộc trò chuyện này thuộc về.",
+    "clear_group": "Xóa nhóm",
+    "clear_group_confirm_title": "Xóa tất cả cuộc trò chuyện trong nhóm này?",
+    "clear_group_confirm_desc": "Thao tác này sẽ xóa {{count}} cuộc trò chuyện trong \"{{name}}\"."
   },
   "capricorn": {
     "heading": {
