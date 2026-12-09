@@ -86,6 +86,50 @@ describe('Ask thread history', () => {
     await expect(history.load()).resolves.toEqual({ messages: [] })
   })
 
+  it('preserves multiple file-bound sessions when creating, switching, and deleting sessions', async () => {
+    const store = new MemoryStore()
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+
+    const docA = { key: 'path:/workspace/a.md', name: 'a.md', path: '/workspace/a.md' }
+    const docB = { key: 'path:/workspace/b.md', name: 'b.md', path: '/workspace/b.md' }
+
+    const first = await history.createSession(docA)
+    const msgA = MessageRepository.fromArray([
+      { id: 'u-a', role: 'user', content: 'Question about A', createdAt: new Date(Date.now() + 10) },
+    ]).messages[0]
+    await history.append(msgA)
+
+    const second = await history.createSession(docB)
+    const msgB = MessageRepository.fromArray([
+      { id: 'u-b', role: 'user', content: 'Question about B', createdAt: new Date(Date.now() + 20) },
+    ]).messages[0]
+    await history.append(msgB)
+
+    const snapshot = await history.listSessions()
+    expect(snapshot.activeSessionId).toBe(second.session.id)
+    expect(snapshot.sessions).toHaveLength(2)
+    expect(snapshot.sessions.find((s) => s.id === first.session.id)).toMatchObject({
+      title: 'Question about A',
+      document: docA,
+      messageCount: 1,
+    })
+    expect(snapshot.sessions.find((s) => s.id === second.session.id)).toMatchObject({
+      title: 'Question about B',
+      document: docB,
+      messageCount: 1,
+    })
+
+    const switched = await history.switchSession(first.session.id)
+    expect(switched?.repository.messages[0].message.id).toBe('u-a')
+    expect((await history.load()).messages[0].message.id).toBe('u-a')
+
+    const deleted = await history.deleteSession(first.session.id)
+    expect(deleted.switchedActive).toBe(true)
+    expect(deleted.activeSessionId).toBe(second.session.id)
+    expect(deleted.repository.messages[0].message.id).toBe('u-b')
+    expect(deleted.sessions).toHaveLength(1)
+  })
+
   it('prunes oldest complete turns and keeps every parent link valid', () => {
     const pruned = pruneAskHistory(makeRepository(12), 6, Number.MAX_SAFE_INTEGER)
     const ids = new Set(pruned.messages.map(({ message }) => message.id))

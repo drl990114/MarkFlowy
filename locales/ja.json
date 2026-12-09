@@ -1292,7 +1292,16 @@
     "thinking": "思考中…",
     "thought_process": "思考プロセス",
     "reasoning_minimal": "最小",
-    "reasoning_max": "最大"
+    "reasoning_max": "最大",
+    "history": "チャット履歴",
+    "general_chats": "一般",
+    "untitled_chat": "新しいチャット",
+    "no_history": "会話履歴はまだありません",
+    "delete_session": "会話を削除",
+    "new_chat_select_document_title": "新しいチャットの対象ドキュメントを選択",
+    "new_chat_select_document_desc": "複数のドキュメントが開いています。この会話を分類するドキュメントを選択してください。",
+    "new_chat_general_option": "一般（ドキュメントに紐付けない）",
+    "current_badge": "現在"
   },
   "welcome": {
     "title": "{{appName}} へおかえりなさい",

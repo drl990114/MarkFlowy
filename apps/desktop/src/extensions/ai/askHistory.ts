@@ -12,7 +12,43 @@ export { getAskWorkspaceKey } from './askWorkspaceKey'
 export const ASK_HISTORY_STORE_FILE = '.markflowy_ai_ask.dat'
 export const ASK_HISTORY_MAX_MESSAGES = 100
 export const ASK_HISTORY_MAX_BYTES = 5 * 1024 * 1024
+export const ASK_HISTORY_MAX_SESSIONS = 50
 export const LEGACY_AI_STORAGE_KEY = 'ai-storage-v2'
+
+export interface AskSessionDocument {
+  key: string
+  name: string
+  path?: string
+}
+
+export interface AskSessionSummary {
+  id: string
+  title: string
+  document?: AskSessionDocument
+  messageCount: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface AskSessionRecord {
+  id: string
+  title: string
+  document?: AskSessionDocument
+  createdAt: number
+  updatedAt: number
+  repository: ExportedMessageRepository
+}
+
+export interface AskWorkspaceSessionsState {
+  version: 2
+  activeSessionId: string
+  sessions: AskSessionRecord[]
+}
+
+export interface AskSessionsSnapshot {
+  activeSessionId: string
+  sessions: AskSessionSummary[]
+}
 
 export interface AskHistoryStore {
   get: <T>(key: string) => Promise<T | undefined>
@@ -31,70 +67,393 @@ function getStoreKey(workspaceKey: string): string {
   return `workspace:${encodeURIComponent(workspaceKey)}`
 }
 
+let sessionSequence = 0
+
+function createSessionId(): string {
+  sessionSequence += 1
+  return `session-${Date.now()}-${sessionSequence}`
+}
+
+function createEmptySessionRecord(document?: AskSessionDocument): AskSessionRecord {
+  const now = Date.now()
+  return {
+    id: createSessionId(),
+    title: '',
+    ...(document ? { document } : {}),
+    createdAt: now,
+    updatedAt: now,
+    repository: { messages: [] },
+  }
+}
+
+function toSessionSummary(record: AskSessionRecord): AskSessionSummary {
+  return {
+    id: record.id,
+    title: record.title || deriveSessionTitle(record.repository),
+    ...(record.document ? { document: record.document } : {}),
+    messageCount: record.repository.messages.length,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  }
+}
+
+export function deriveSessionTitle(repository: ExportedMessageRepository): string {
+  for (const { message } of repository.messages) {
+    if (message.role !== 'user') continue
+    const text = message.content
+      .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
+      .map((part) => part.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (text) return text.length > 48 ? `${text.slice(0, 48)}…` : text
+  }
+  return ''
+}
+
+function normalizeSessionDocument(value: unknown): AskSessionDocument | undefined {
+  if (!isRecord(value)) return undefined
+  if (typeof value.key !== 'string' || !value.key.trim()) return undefined
+  if (typeof value.name !== 'string' || !value.name.trim()) return undefined
+  return {
+    key: value.key,
+    name: value.name,
+    ...(typeof value.path === 'string' && value.path.trim() ? { path: value.path } : {}),
+  }
+}
+
+function normalizeWorkspaceSessionsState(value: unknown): AskWorkspaceSessionsState {
+  if (isRecord(value) && value.version === 2 && Array.isArray(value.sessions)) {
+    const sessions: AskSessionRecord[] = []
+    const seenIds = new Set<string>()
+    for (const raw of value.sessions) {
+      if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id || seenIds.has(raw.id)) {
+        continue
+      }
+      seenIds.add(raw.id)
+      const repository = normalizeStoredRepository(raw.repository)
+      const createdAt =
+        typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt)
+          ? raw.createdAt
+          : Date.now()
+      const updatedAt =
+        typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+          ? raw.updatedAt
+          : createdAt
+      const document = normalizeSessionDocument(raw.document)
+      const title =
+        typeof raw.title === 'string' && raw.title.trim()
+          ? raw.title.trim()
+          : deriveSessionTitle(repository)
+      sessions.push({
+        id: raw.id,
+        title,
+        ...(document ? { document } : {}),
+        createdAt,
+        updatedAt,
+        repository,
+      })
+    }
+
+    if (sessions.length > 0) {
+      const activeSessionId =
+        typeof value.activeSessionId === 'string' && seenIds.has(value.activeSessionId)
+          ? value.activeSessionId
+          : sessions[0].id
+      return {
+        version: 2,
+        activeSessionId,
+        sessions: sessions.slice(0, ASK_HISTORY_MAX_SESSIONS),
+      }
+    }
+  }
+
+  // Backward compatibility: migrate legacy v1 single-repository state into a session.
+  const legacyRepository = normalizeStoredRepository(value)
+  const initial = createEmptySessionRecord()
+  if (legacyRepository.messages.length > 0) {
+    const timestamps = legacyRepository.messages.map(({ message }) => message.createdAt.getTime())
+    initial.repository = legacyRepository
+    initial.title = deriveSessionTitle(legacyRepository)
+    initial.createdAt = Math.min(...timestamps)
+    initial.updatedAt = Math.max(...timestamps)
+  }
+  return {
+    version: 2,
+    activeSessionId: initial.id,
+    sessions: [initial],
+  }
+}
+
 export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
   private operation = Promise.resolve()
   private clearedAt = Number.NEGATIVE_INFINITY
+  private listeners = new Set<() => void>()
 
   constructor(
     readonly workspaceKey: string,
     private readonly store: AskHistoryStore = getSharedStore(),
   ) {}
 
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  private emitChange() {
+    this.listeners.forEach((listener) => listener())
+  }
+
   async load(): Promise<ExportedMessageRepository> {
     await this.operation
-    const value = await this.store.get<unknown>(getStoreKey(this.workspaceKey))
-    return normalizeStoredRepository(value)
+    const state = await this.loadStateDirect()
+    return this.getActiveSessionRecord(state).repository
+  }
+
+  async listSessions(): Promise<AskSessionsSnapshot> {
+    await this.operation
+    const state = await this.loadStateDirect()
+    return {
+      activeSessionId: state.activeSessionId,
+      sessions: [...state.sessions]
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map(toSessionSummary),
+    }
+  }
+
+  async createSession(document?: AskSessionDocument): Promise<{
+    session: AskSessionSummary
+    repository: ExportedMessageRepository
+  }> {
+    this.clearedAt = Date.now()
+    let created!: AskSessionRecord
+    await this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      created = createEmptySessionRecord(document)
+      const nonEmptyExisting = state.sessions.filter(
+        (session) => session.repository.messages.length > 0,
+      )
+      const nextSessions = [created, ...nonEmptyExisting].slice(0, ASK_HISTORY_MAX_SESSIONS)
+      await this.writeState({
+        version: 2,
+        activeSessionId: created.id,
+        sessions: nextSessions,
+      })
+    })
+    return { session: toSessionSummary(created), repository: created.repository }
+  }
+
+  async switchSession(sessionId: string): Promise<
+    | {
+        session: AskSessionSummary
+        repository: ExportedMessageRepository
+      }
+    | undefined
+  > {
+    let target: AskSessionRecord | undefined
+    await this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const found = state.sessions.find((session) => session.id === sessionId)
+      if (!found) return
+      target = found
+      if (state.activeSessionId === found.id) return
+      await this.writeState({
+        ...state,
+        activeSessionId: found.id,
+      })
+    })
+    return target ? { session: toSessionSummary(target), repository: target.repository } : undefined
+  }
+
+  async deleteSession(sessionId: string): Promise<{
+    activeSessionId: string
+    sessions: AskSessionSummary[]
+    repository: ExportedMessageRepository
+    switchedActive: boolean
+  }> {
+    let result!: {
+      activeSessionId: string
+      sessions: AskSessionSummary[]
+      repository: ExportedMessageRepository
+      switchedActive: boolean
+    }
+    await this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const remaining = state.sessions.filter((session) => session.id !== sessionId)
+      const wasActive = state.activeSessionId === sessionId
+      let nextSessions = remaining
+      if (nextSessions.length === 0) {
+        nextSessions = [createEmptySessionRecord()]
+      }
+      const nextActive = wasActive
+        ? [...nextSessions].sort((a, b) => b.updatedAt - a.updatedAt)[0]
+        : (nextSessions.find((session) => session.id === state.activeSessionId) ?? nextSessions[0])
+      const nextState: AskWorkspaceSessionsState = {
+        version: 2,
+        activeSessionId: nextActive.id,
+        sessions: nextSessions,
+      }
+      await this.writeState(nextState)
+      result = {
+        activeSessionId: nextState.activeSessionId,
+        sessions: [...nextState.sessions]
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .map(toSessionSummary),
+        repository: nextActive.repository,
+        switchedActive: wasActive,
+      }
+    })
+    return result
+  }
+
+  async assignSessionDocument(sessionId: string, document?: AskSessionDocument): Promise<void> {
+    return this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const target = state.sessions.find((session) => session.id === sessionId)
+      if (!target) return
+      if (target.document?.key === document?.key && target.document?.name === document?.name) return
+      const updatedSessions = state.sessions.map((session) =>
+        session.id === sessionId
+          ? {
+              ...session,
+              document,
+            }
+          : session,
+      )
+      await this.writeState({
+        ...state,
+        sessions: updatedSessions,
+      })
+    })
   }
 
   async append(item: ExportedMessageRepositoryItem): Promise<void> {
     if (item.message.createdAt.getTime() < this.clearedAt) return
     return this.enqueue(async () => {
       if (item.message.createdAt.getTime() < this.clearedAt) return
-      const repository = await this.loadDirect()
+      const state = await this.loadStateDirect()
+      const active = this.getActiveSessionRecord(state)
+      const repository = active.repository
       const existingIndex = repository.messages.findIndex(
         ({ message }) => message.id === item.message.id,
       )
       if (existingIndex >= 0) repository.messages[existingIndex] = item
       else repository.messages.push(item)
       repository.headId = item.message.id
-      await this.write(pruneAskHistory(repository))
+      const pruned = pruneAskHistory(repository)
+      const updatedActive: AskSessionRecord = {
+        ...active,
+        title: active.title || deriveSessionTitle(pruned),
+        updatedAt: Date.now(),
+        repository: pruned,
+      }
+      await this.writeState({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === active.id ? updatedActive : session,
+        ),
+      })
     })
   }
 
   async delete(items: ExportedMessageRepositoryItem[]): Promise<void> {
     if (items.length === 0) return
     return this.enqueue(async () => {
-      const repository = await this.loadDirect()
-      const next = deleteHistoryMessages(
-        repository,
-        new Set(items.map(({ message }) => message.id)),
+      const state = await this.loadStateDirect()
+      const active = this.getActiveSessionRecord(state)
+      const next = pruneAskHistory(
+        deleteHistoryMessages(
+          active.repository,
+          new Set(items.map(({ message }) => message.id)),
+        ),
       )
-      await this.write(pruneAskHistory(next))
+      const updatedActive: AskSessionRecord = {
+        ...active,
+        title: deriveSessionTitle(next),
+        updatedAt: Date.now(),
+        repository: next,
+      }
+      await this.writeState({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === active.id ? updatedActive : session,
+        ),
+      })
     })
   }
 
   async clear(): Promise<void> {
     this.clearedAt = Date.now()
-    return this.enqueue(() => this.write({ messages: [] }))
+    return this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const active = this.getActiveSessionRecord(state)
+      const updatedActive: AskSessionRecord = {
+        ...active,
+        title: '',
+        updatedAt: Date.now(),
+        repository: { messages: [] },
+      }
+      await this.writeState({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === active.id ? updatedActive : session,
+        ),
+      })
+    })
   }
 
   async replace(repository: ExportedMessageRepository): Promise<void> {
-    return this.enqueue(() => this.write(pruneAskHistory(repository)))
+    return this.enqueue(async () => {
+      const state = await this.loadStateDirect()
+      const active = this.getActiveSessionRecord(state)
+      const pruned = pruneAskHistory(repository)
+      const updatedActive: AskSessionRecord = {
+        ...active,
+        title: active.title || deriveSessionTitle(pruned),
+        updatedAt: Date.now(),
+        repository: pruned,
+      }
+      await this.writeState({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === active.id ? updatedActive : session,
+        ),
+      })
+    })
   }
 
   async setHead(headId: string | null | undefined): Promise<void> {
     return this.enqueue(async () => {
-      const repository = await this.loadDirect()
+      const state = await this.loadStateDirect()
+      const active = this.getActiveSessionRecord(state)
+      const repository = active.repository
       const normalizedHead =
         headId && repository.messages.some(({ message }) => message.id === headId)
           ? headId
           : undefined
       if (repository.headId === normalizedHead) return
-      await this.write({
-        messages: repository.messages,
-        ...(normalizedHead ? { headId: normalizedHead } : {}),
+      const updatedActive: AskSessionRecord = {
+        ...active,
+        repository: {
+          messages: repository.messages,
+          ...(normalizedHead ? { headId: normalizedHead } : {}),
+        },
+      }
+      await this.writeState({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === active.id ? updatedActive : session,
+        ),
       })
     })
+  }
+
+  private getActiveSessionRecord(state: AskWorkspaceSessionsState): AskSessionRecord {
+    return (
+      state.sessions.find((session) => session.id === state.activeSessionId) ?? state.sessions[0]
+    )
   }
 
   private enqueue(operation: () => Promise<void>): Promise<void> {
@@ -103,14 +462,15 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
     return result
   }
 
-  private async loadDirect() {
+  private async loadStateDirect(): Promise<AskWorkspaceSessionsState> {
     const value = await this.store.get<unknown>(getStoreKey(this.workspaceKey))
-    return normalizeStoredRepository(value)
+    return normalizeWorkspaceSessionsState(value)
   }
 
-  private async write(repository: ExportedMessageRepository) {
-    await this.store.set(getStoreKey(this.workspaceKey), repository)
+  private async writeState(state: AskWorkspaceSessionsState) {
+    await this.store.set(getStoreKey(this.workspaceKey), state)
     await this.store.save()
+    this.emitChange()
   }
 }
 

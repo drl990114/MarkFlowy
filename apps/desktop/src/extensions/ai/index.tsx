@@ -11,6 +11,7 @@ import { AuiProvider, ThreadPrimitive } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { AskComposerTools, AskComposerTriggers } from './AskComposerTools'
+import { AskSessionHistoryBar, NewChatDocumentDialog } from './AskSessionHistory'
 import { AskSuggestions, AskWelcome } from './AskWelcome'
 import { useAskRuntimeSession } from './AskRuntimeHost'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
@@ -121,6 +122,8 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
           },
         ]}
       />
+      <AskSessionHistoryBar disabled={interactionDisabled} session={session} />
+      <NewChatDocumentDialog session={session} />
       <div className='content'>
         <AsyncSurface retryLabel={t('ai.ollama_retry')} state={modelSurfaceState}>
           {() => (

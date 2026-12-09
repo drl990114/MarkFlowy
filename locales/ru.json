@@ -1319,7 +1319,16 @@
     "thinking": "Размышляю…",
     "thought_process": "Ход рассуждений",
     "reasoning_minimal": "Мин.",
-    "reasoning_max": "Макс."
+    "reasoning_max": "Макс.",
+    "history": "История чатов",
+    "general_chats": "Общие",
+    "untitled_chat": "Новый чат",
+    "no_history": "История бесед пуста",
+    "delete_session": "Удалить беседу",
+    "new_chat_select_document_title": "Выберите документ для нового чата",
+    "new_chat_select_document_desc": "Открыто несколько документов. Выберите документ, к которому отнести эту беседу.",
+    "new_chat_general_option": "Общий (без привязки к документу)",
+    "current_badge": "Текущий"
   },
   "capricorn": {
     "heading": {

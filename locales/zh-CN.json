@@ -1319,7 +1319,16 @@
     "thinking": "思考中…",
     "thought_process": "思考过程",
     "reasoning_minimal": "极低",
-    "reasoning_max": "最高"
+    "reasoning_max": "最高",
+    "history": "历史会话",
+    "general_chats": "通用对话",
+    "untitled_chat": "新对话",
+    "no_history": "暂无历史会话",
+    "delete_session": "删除会话",
+    "new_chat_select_document_title": "选择新会话所属文档",
+    "new_chat_select_document_desc": "当前打开了多个文档，请选择本次新开会话归类到哪一个文档下。",
+    "new_chat_general_option": "通用对话（不绑定文档）",
+    "current_badge": "当前"
   },
   "capricorn": {
     "heading": {

@@ -19,9 +19,17 @@ import {
   deleteHistoryMessages,
   exportAskHistoryMarkdown,
   migrateLegacyAskStorage,
+  type AskSessionDocument,
+  type AskSessionSummary,
 } from './askHistory'
 import { createAskModelAdapter } from './askModelAdapter'
-import type { EditorContextErrorCode } from './editorContext'
+import {
+  getActiveEditorContextReference,
+  getEditorContextIdentity,
+  getOpenedEditorContextReferences,
+  type EditorContextErrorCode,
+  type EditorContextReference,
+} from './editorContext'
 import { EditorContextAttachmentAdapter } from './editorContextAttachmentAdapter'
 import { createAIModelKey, normalizeAIProviderId } from './aiProvidersService'
 import { getPreferredAIReasoningEffort, setPreferredAIModelKey } from './aiModelPreference'
@@ -36,6 +44,14 @@ export interface AskRuntimeSession {
   isMutatingHistory: boolean
   attachmentErrors: Record<string, string>
   readyToSend: boolean
+  sessions: AskSessionSummary[]
+  activeSessionId: string
+  activeSession?: AskSessionSummary
+  pendingNewChatDocs: EditorContextReference[] | null
+  closeNewChatPicker: () => void
+  confirmNewChatForDocument: (doc?: EditorContextReference) => Promise<void>
+  switchSession: (sessionId: string) => Promise<void>
+  deleteSession: (sessionId: string) => Promise<void>
   handleComposerSubmit: (event: FormEvent<HTMLFormElement>) => void
   handleDeleteTurn: (messageId: string) => void
   handleRightNavItemClick: (item: RightNavItem) => void
@@ -94,13 +110,49 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
       await ensureMigration()
       return adapter.load()
     },
+    listSessions: async () => {
+      await ensureMigration()
+      return adapter.listSessions()
+    },
+    createSession: async (document?: AskSessionDocument) => {
+      await ensureMigration()
+      return adapter.createSession(document)
+    },
+    switchSession: async (sessionId: string) => {
+      await ensureMigration()
+      return adapter.switchSession(sessionId)
+    },
+    deleteSession: async (sessionId: string) => {
+      await ensureMigration()
+      return adapter.deleteSession(sessionId)
+    },
+    assignSessionDocument: async (sessionId: string, document?: AskSessionDocument) => {
+      await ensureMigration()
+      return adapter.assignSessionDocument(sessionId, document)
+    },
+    subscribe: (listener: () => void) => adapter.subscribe(listener),
     append: (item) => adapter.append(item),
     delete: (items) => adapter.delete(items),
     clear: () => adapter.clear(),
     setHead: (headId: string | null | undefined) => adapter.setHead(headId),
   } satisfies ThreadHistoryAdapter & {
+    listSessions: TauriAskThreadHistoryAdapter['listSessions']
+    createSession: TauriAskThreadHistoryAdapter['createSession']
+    switchSession: TauriAskThreadHistoryAdapter['switchSession']
+    deleteSession: TauriAskThreadHistoryAdapter['deleteSession']
+    assignSessionDocument: TauriAskThreadHistoryAdapter['assignSessionDocument']
+    subscribe: TauriAskThreadHistoryAdapter['subscribe']
     clear: () => Promise<void>
     setHead: (headId: string | null | undefined) => Promise<void>
+  }
+}
+
+function toSessionDocument(reference?: EditorContextReference): AskSessionDocument | undefined {
+  if (!reference) return undefined
+  return {
+    key: getEditorContextIdentity(reference),
+    name: reference.name,
+    ...(reference.path ? { path: reference.path } : {}),
   }
 }
 
@@ -124,23 +176,44 @@ function AskSessionController({
   const [isPreparing, setIsPreparing] = useState(false)
   const [isMutatingHistory, setIsMutatingHistory] = useState(false)
   const [attachmentErrors, setAttachmentErrors] = useState<Record<string, string>>({})
+  const [sessions, setSessions] = useState<AskSessionSummary[]>([])
+  const [activeSessionId, setActiveSessionId] = useState('')
+  const [pendingNewChatDocs, setPendingNewChatDocs] = useState<EditorContextReference[] | null>(
+    null,
+  )
   const preparingRef = useRef(false)
   const historyMutationRef = useRef(false)
   const mountedRef = useRef(false)
   const submissionEpochRef = useRef(0)
   const readyToSend = modelState.selectedModel?.status === 'ready'
 
+  const refreshSessions = useCallback(async () => {
+    try {
+      const snapshot = await history.listSessions()
+      if (!mountedRef.current) return
+      setSessions(snapshot.sessions)
+      setActiveSessionId(snapshot.activeSessionId)
+    } catch {
+      // Ignore transient storage errors during teardown.
+    }
+  }, [history])
+
   useEffect(() => {
     mountedRef.current = true
+    void refreshSessions()
+    const unsubscribe = history.subscribe(() => {
+      void refreshSessions()
+    })
     return () => {
       mountedRef.current = false
+      unsubscribe()
       submissionEpochRef.current += 1
       preparingRef.current = false
       historyMutationRef.current = false
       attachmentAdapter.reset()
       runtime.thread.cancelRun()
     }
-  }, [attachmentAdapter, runtime.thread])
+  }, [attachmentAdapter, history, refreshSessions, runtime.thread])
 
   useEffect(() => {
     const getHeadId = () => runtime.thread.getState().messages.at(-1)?.id
@@ -212,6 +285,18 @@ function AskSessionController({
             return
           }
 
+          const activeDoc = getActiveEditorContextReference()
+          const currentSession = sessions.find((item) => item.id === activeSessionId)
+          if (
+            activeSessionId &&
+            currentSession &&
+            !currentSession.document &&
+            currentSession.messageCount === 0 &&
+            activeDoc
+          ) {
+            void history.assignSessionDocument(activeSessionId, toSessionDocument(activeDoc))
+          }
+
           composer.setRunConfig({
             custom: {
               modelKey: modelState.selectedModelKey,
@@ -227,7 +312,16 @@ function AskSessionController({
           setIsPreparing(false)
         })
     },
-    [api, attachmentAdapter, modelState.selectedModelKey, readyToSend, t],
+    [
+      activeSessionId,
+      api,
+      attachmentAdapter,
+      history,
+      modelState.selectedModelKey,
+      readyToSend,
+      sessions,
+      t,
+    ],
   )
 
   const handleDeleteTurn = useCallback(
@@ -269,40 +363,121 @@ function AskSessionController({
     [history, runtime.thread],
   )
 
+  const confirmNewChatForDocument = useCallback(
+    async (doc?: EditorContextReference) => {
+      setPendingNewChatDocs(null)
+      if (historyMutationRef.current) return
+
+      const resetEpoch = ++submissionEpochRef.current
+      preparingRef.current = false
+      historyMutationRef.current = true
+      setIsPreparing(false)
+      setIsMutatingHistory(true)
+      try {
+        runtime.thread.cancelRun()
+        await waitForThreadIdle(runtime)
+        if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
+        await history.createSession(toSessionDocument(doc))
+        if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
+        api.composer().reset()
+        attachmentAdapter.reset()
+        runtime.thread.reset()
+        setAttachmentErrors({})
+        await refreshSessions()
+      } catch {
+        return
+      } finally {
+        historyMutationRef.current = false
+        if (mountedRef.current) setIsMutatingHistory(false)
+      }
+    },
+    [api, attachmentAdapter, history, refreshSessions, runtime],
+  )
+
   const startNewConversation = useCallback(async () => {
     if (historyMutationRef.current) return
-    const action = await dialog.confirm({
-      title: t('ai.new_chat_confirm_title'),
-      content: t('ai.new_chat_confirm_description'),
-      actions: [
-        { id: 'cancel', label: t('ai.cancel') },
-        { id: 'confirm', label: t('ai.new_chat_confirm'), primary: true, danger: true },
-      ],
-    })
-    if (action !== 'confirm' || !mountedRef.current || historyMutationRef.current) return
-
-    const resetEpoch = ++submissionEpochRef.current
-    preparingRef.current = false
-    historyMutationRef.current = true
-    setIsPreparing(false)
-    setIsMutatingHistory(true)
-    try {
-      runtime.thread.cancelRun()
-      await waitForThreadIdle(runtime)
-      if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
-      await history.clear()
-      if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
-      api.composer().reset()
-      attachmentAdapter.reset()
-      runtime.thread.reset()
-      setAttachmentErrors({})
-    } catch {
+    const openedDocs = getOpenedEditorContextReferences()
+    if (openedDocs.length >= 2) {
+      setPendingNewChatDocs(openedDocs)
       return
-    } finally {
-      historyMutationRef.current = false
-      if (mountedRef.current) setIsMutatingHistory(false)
     }
-  }, [api, attachmentAdapter, history, runtime, t])
+    await confirmNewChatForDocument(openedDocs[0])
+  }, [confirmNewChatForDocument])
+
+  const closeNewChatPicker = useCallback(() => {
+    setPendingNewChatDocs(null)
+  }, [])
+
+  const switchSession = useCallback(
+    async (sessionId: string) => {
+      if (historyMutationRef.current || sessionId === activeSessionId) return
+      const switchEpoch = ++submissionEpochRef.current
+      preparingRef.current = false
+      historyMutationRef.current = true
+      setIsPreparing(false)
+      setIsMutatingHistory(true)
+      try {
+        runtime.thread.cancelRun()
+        await waitForThreadIdle(runtime)
+        if (!mountedRef.current || submissionEpochRef.current !== switchEpoch) return
+        const switched = await history.switchSession(sessionId)
+        if (!switched || !mountedRef.current || submissionEpochRef.current !== switchEpoch) return
+        api.composer().reset()
+        attachmentAdapter.reset()
+        setAttachmentErrors({})
+        if (switched.repository.messages.length > 0) {
+          runtime.thread.import(switched.repository)
+        } else {
+          runtime.thread.reset()
+        }
+        await refreshSessions()
+      } catch {
+        return
+      } finally {
+        historyMutationRef.current = false
+        if (mountedRef.current) setIsMutatingHistory(false)
+      }
+    },
+    [activeSessionId, api, attachmentAdapter, history, refreshSessions, runtime],
+  )
+
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      if (historyMutationRef.current) return
+      const deleteEpoch = ++submissionEpochRef.current
+      preparingRef.current = false
+      historyMutationRef.current = true
+      setIsPreparing(false)
+      setIsMutatingHistory(true)
+      try {
+        if (sessionId === activeSessionId) {
+          runtime.thread.cancelRun()
+          await waitForThreadIdle(runtime)
+          if (!mountedRef.current || submissionEpochRef.current !== deleteEpoch) return
+        }
+        const result = await history.deleteSession(sessionId)
+        if (!mountedRef.current || submissionEpochRef.current !== deleteEpoch) return
+        setSessions(result.sessions)
+        setActiveSessionId(result.activeSessionId)
+        if (result.switchedActive) {
+          api.composer().reset()
+          attachmentAdapter.reset()
+          setAttachmentErrors({})
+          if (result.repository.messages.length > 0) {
+            runtime.thread.import(result.repository)
+          } else {
+            runtime.thread.reset()
+          }
+        }
+      } catch {
+        return
+      } finally {
+        historyMutationRef.current = false
+        if (mountedRef.current) setIsMutatingHistory(false)
+      }
+    },
+    [activeSessionId, api, attachmentAdapter, history, runtime],
+  )
 
   const exportConversation = useCallback(async () => {
     if (historyMutationRef.current) return
@@ -326,6 +501,11 @@ function AskSessionController({
     [exportConversation, startNewConversation],
   )
 
+  const activeSession = useMemo(
+    () => sessions.find((item) => item.id === activeSessionId),
+    [activeSessionId, sessions],
+  )
+
   const session = useMemo<AskRuntimeSession>(() => ({
     aui: api,
     runtime,
@@ -335,6 +515,14 @@ function AskSessionController({
     isMutatingHistory,
     attachmentErrors,
     readyToSend,
+    sessions,
+    activeSessionId,
+    activeSession,
+    pendingNewChatDocs,
+    closeNewChatPicker,
+    confirmNewChatForDocument,
+    switchSession,
+    deleteSession,
     handleComposerSubmit,
     handleDeleteTurn,
     handleRightNavItemClick,
@@ -347,6 +535,14 @@ function AskSessionController({
     isMutatingHistory,
     attachmentErrors,
     readyToSend,
+    sessions,
+    activeSessionId,
+    activeSession,
+    pendingNewChatDocs,
+    closeNewChatPicker,
+    confirmNewChatForDocument,
+    switchSession,
+    deleteSession,
     handleComposerSubmit,
     handleDeleteTurn,
     handleRightNavItemClick,

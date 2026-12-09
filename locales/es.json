@@ -1292,7 +1292,16 @@
     "thinking": "Pensando…",
     "thought_process": "Proceso de pensamiento",
     "reasoning_minimal": "Mín.",
-    "reasoning_max": "Máx."
+    "reasoning_max": "Máx.",
+    "history": "Historial de chats",
+    "general_chats": "General",
+    "untitled_chat": "Nuevo chat",
+    "no_history": "Aún no hay historial de conversaciones",
+    "delete_session": "Eliminar conversación",
+    "new_chat_select_document_title": "Elige un documento para el nuevo chat",
+    "new_chat_select_document_desc": "Hay varios documentos abiertos. Selecciona bajo qué documento agrupar esta conversación.",
+    "new_chat_general_option": "General (sin vincular a un documento)",
+    "current_badge": "Actual"
   },
   "welcome": {
     "title": "Bienvenido de nuevo a {{appName}}",

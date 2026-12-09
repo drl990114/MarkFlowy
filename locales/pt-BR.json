@@ -1319,7 +1319,16 @@
     "thinking": "Pensando…",
     "thought_process": "Processo de pensamento",
     "reasoning_minimal": "Mín.",
-    "reasoning_max": "Máx."
+    "reasoning_max": "Máx.",
+    "history": "Histórico de conversas",
+    "general_chats": "Geral",
+    "untitled_chat": "Nova conversa",
+    "no_history": "Nenhum histórico de conversa ainda",
+    "delete_session": "Excluir conversa",
+    "new_chat_select_document_title": "Escolha um documento para a nova conversa",
+    "new_chat_select_document_desc": "Vários documentos estão abertos. Selecione em qual documento agrupar esta conversa.",
+    "new_chat_general_option": "Geral (sem vincular a um documento)",
+    "current_badge": "Atual"
   },
   "capricorn": {
     "heading": {

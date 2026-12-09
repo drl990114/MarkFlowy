@@ -1319,7 +1319,16 @@
     "thinking": "Thinking…",
     "thought_process": "Thought process",
     "reasoning_minimal": "Minimal",
-    "reasoning_max": "Max"
+    "reasoning_max": "Max",
+    "history": "Chat History",
+    "general_chats": "General",
+    "untitled_chat": "New chat",
+    "no_history": "No conversation history yet",
+    "delete_session": "Delete conversation",
+    "new_chat_select_document_title": "Choose a document for the new chat",
+    "new_chat_select_document_desc": "Multiple documents are open. Select which document this conversation should be grouped under.",
+    "new_chat_general_option": "General (not bound to a document)",
+    "current_badge": "Current"
   },
   "capricorn": {
     "heading": {

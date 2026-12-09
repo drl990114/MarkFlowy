@@ -1319,7 +1319,16 @@
     "thinking": "Đang suy nghĩ…",
     "thought_process": "Quá trình suy luận",
     "reasoning_minimal": "Tối thiểu",
-    "reasoning_max": "Tối đa"
+    "reasoning_max": "Tối đa",
+    "history": "Lịch sử trò chuyện",
+    "general_chats": "Chung",
+    "untitled_chat": "Cuộc trò chuyện mới",
+    "no_history": "Chưa có lịch sử trò chuyện",
+    "delete_session": "Xóa cuộc trò chuyện",
+    "new_chat_select_document_title": "Chọn tài liệu cho cuộc trò chuyện mới",
+    "new_chat_select_document_desc": "Đang mở nhiều tài liệu. Hãy chọn tài liệu để phân loại cuộc trò chuyện này.",
+    "new_chat_general_option": "Chung (không gắn với tài liệu)",
+    "current_badge": "Hiện tại"
   },
   "capricorn": {
     "heading": {
