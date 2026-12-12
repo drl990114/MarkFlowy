@@ -615,16 +615,59 @@ describe('Settings dialog integration', () => {
       fireEvent.click(category)
 
       expect(within(settings).getByRole('heading', { name: 'Editor' })).not.toBeNull()
-      expect(within(settings).getByRole('navigation')).not.toBeNull()
-      expect(
-        within(settings).queryByRole('button', { name: 'settings.back_to_settings' }),
-      ).toBeNull()
+      expect(Boolean(within(settings).queryByRole('navigation'))).toBe(!narrow)
+      const back = within(settings).queryByRole('button', { name: 'settings.back_to_settings' })
+      expect(Boolean(back)).toBe(narrow)
 
-      pressEscape(category)
+      pressEscape(back ?? category)
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       await waitFor(() => expect(document.activeElement).toBe(draft))
     },
   )
+
+  it('preserves the settings query and restores result focus when returning in a narrow window', async () => {
+    narrowViewport = true
+    render(
+      <MemoryRouter>
+        <AppProbe />
+      </MemoryRouter>,
+    )
+    const settings = await openSettings()
+    expect(within(settings).queryByRole('main')).toBeNull()
+    const query = 'settings.display.theme.dark_theme.label'
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: query } })
+    const result = await screen.findByRole('button', { name: /settings.display.theme.dark_theme.label/ })
+    fireEvent.click(result)
+    await waitFor(() => expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Change dark theme' }),
+    ))
+    expect(within(settings).queryByRole('navigation')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'settings.back_to_settings' }))
+    await waitFor(() => expect(document.activeElement).toBe(result))
+    expect(screen.getByDisplayValue(query)).toBeTruthy()
+  })
+
+  it('honors snippet leave guards on back and shows a targeted detail directly in a narrow window', async () => {
+    narrowViewport = true
+    render(
+      <MemoryRouter>
+        <AppProbe />
+      </MemoryRouter>,
+    )
+    const settings = await openSettings()
+    const snippets = within(settings).getByRole('button', { name: 'Snippets' })
+    fireEvent.click(snippets)
+    const back = screen.getByRole('button', { name: 'settings.back_to_settings' })
+    state.leaveSnippets.mockResolvedValueOnce(false)
+    await act(async () => { back.click() })
+    expect(screen.getByLabelText('Snippet category')).toBeTruthy()
+    expect(state.leaveSnippets).toHaveBeenCalledOnce()
+    await act(async () => { back.click() })
+    await waitFor(() => expect(document.activeElement).toBe(snippets))
+    await act(async () => state.handler?.({ category: 'snippets', snippetKind: 'code' }))
+    expect(screen.getByLabelText('Snippet category').textContent).toBe('code')
+    expect(within(settings).queryByRole('navigation')).toBeNull()
+  })
 
   it('updates targeted navigation without remounting the dialog or repeating the update check', async () => {
     render(

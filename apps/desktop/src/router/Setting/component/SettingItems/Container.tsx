@@ -50,6 +50,19 @@ export const SettingItemContainer = styled.div.attrs<SettingItemContainerProps>(
     max-width: 45%;
   }
 
+  @container settings (width < 32rem) {
+    &:has(> .setting-item__control) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .setting-item__control {
+      width: 100%;
+      max-width: 100%;
+    }
+  }
+
   .setting-item__slider {
     flex: 1;
     width: auto;

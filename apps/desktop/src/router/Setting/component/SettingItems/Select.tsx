@@ -47,7 +47,11 @@ const SelectSettingItem: React.FC<SettingItemProps<Setting.SelectSettingItem>> =
           }
         }}
       >
-        <SelectTrigger size='sm' aria-label={t(item.title.i18nKey)} className='setting-item__control'>
+        <SelectTrigger
+          size='sm'
+          aria-label={t(item.title.i18nKey)}
+          className='setting-item__control h-auto min-h-7 py-1 text-start [&>[data-slot=select-value]]:whitespace-normal'
+        >
           <SelectValue placeholder={t('settings.select_placeholder')} />
         </SelectTrigger>
         <SelectContent>

@@ -14,8 +14,9 @@ import useLayoutStore from '@/stores/useLayoutStore'
 import useUpdaterStore from '@/stores/useUpdaterStore'
 import { invoke } from '@tauri-apps/api/core'
 import classNames from 'classnames'
-import { Search } from 'lucide-react'
+import { ArrowLeft, Search } from 'lucide-react'
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useMedia } from 'react-use'
 import { toast } from 'zens'
 import { SettingDialog } from './component/SettingDialog'
 import SettingGroup from './component/SettingGroup'
@@ -74,6 +75,10 @@ function Setting({ navigationRequest }: SettingProps) {
 
   const update = useUpdaterStore((state) => state.update)
   const isInstalling = useUpdaterStore((state) => state.isInstalling)
+  const compact = useMedia('(max-width: 719px)')
+  const [showDetail, setShowDetail] = useState(!compact || Boolean(navigationRequest?.target))
+  const navigationOnly = compact && !showDetail
+  const returnFocus = useRef(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [curGroupKey, setCurGroupKey] = useState<SettingCategoryKey>(initialCategory)
   const [activeChildId, setActiveChildId] = useState<string | undefined>(
@@ -140,6 +145,7 @@ function Setting({ navigationRequest }: SettingProps) {
     let canceled = false
     void requestLeave().then((allowed) => {
       if (!allowed || canceled) return
+      setShowDetail(true)
       setAcceptedNavigation(navigationRequest)
       setSearchQuery('')
       setSelectedSearchEntryId(undefined)
@@ -199,8 +205,28 @@ function Setting({ navigationRequest }: SettingProps) {
     }
   }
 
+  useEffect(() => {
+    if (!compact) setShowDetail(true)
+    if (!navigationOnly || !returnFocus.current) return
+    returnFocus.current = false
+    const id = selectedSearchEntryId
+      ? getNavigationItemId('setting-search-result', selectedSearchEntryId)
+      : `setting-category-${curGroupKey}`
+    const target = document.getElementById(id) ?? document.getElementById('setting-search')
+    target?.focus({ preventScroll: true })
+  }, [compact, curGroupKey, navigationOnly, selectedSearchEntryId])
+
+  const handleBack = async () => {
+    if (!(await requestLeave())) return
+    returnFocus.current = true
+    setPendingFocusTarget(undefined)
+    setShowDetail(false)
+  }
+
   const handleCategorySelect = async (groupKey: SettingCategoryKey) => {
     if (groupKey !== curGroupKey && leaveGuardRef.current && !(await requestLeave())) return
+    setShowDetail(true)
+    if (compact) setPendingFocusTarget({ categoryKey: groupKey })
     setCurGroupKey(groupKey)
     setThemeSelection(undefined)
     setActiveChildId(undefined)
@@ -210,6 +236,7 @@ function Setting({ navigationRequest }: SettingProps) {
   const handleSearchResultSelect = async (entry: SettingSearchEntry) => {
     if (entry.categoryKey !== curGroupKey && leaveGuardRef.current && !(await requestLeave()))
       return
+    setShowDetail(true)
     setCurGroupKey(entry.categoryKey)
     setThemeSelection(undefined)
     setActiveChildId(entry.childId)
@@ -293,7 +320,12 @@ function Setting({ navigationRequest }: SettingProps) {
   const renderAction = () => {
     if (curGroupKey === 'general') {
       return (
-        <Button size='sm' variant='destructive' onClick={handleResetConfiguration}>
+        <Button
+          className='h-auto min-h-7 max-w-full whitespace-normal'
+          size='sm'
+          variant='destructive'
+          onClick={handleResetConfiguration}
+        >
           <i aria-hidden className='ri-restart-line' />
           {t('settings.resetAppConf.label')}
         </Button>
@@ -304,7 +336,14 @@ function Setting({ navigationRequest }: SettingProps) {
   return (
     <SettingDialog beforeClose={requestLeave} onEscapeKeyDown={handleEscapeKeyDown}>
       <div className='box-border flex h-full w-full min-w-0 overflow-hidden bg-background text-foreground'>
-        <aside className='box-border flex w-[13.5rem] shrink-0 flex-col border-r border-border bg-muted/50'>
+        <aside
+          hidden={compact && showDetail}
+          className={classNames(
+            'box-border min-w-0 shrink-0 flex-col bg-muted/50',
+            compact ? 'w-full' : 'w-[13.5rem] border-r border-border',
+            (!compact || !showDetail) && 'flex',
+          )}
+        >
           <div className='shrink-0 px-3 pt-4 pb-2'>
             <h2 className='m-0 px-2 pr-8 text-ui-body font-semibold'>{t('settings.label')}</h2>
             <label className='sr-only' htmlFor='setting-search'>
@@ -429,30 +468,52 @@ function Setting({ navigationRequest }: SettingProps) {
             </div>
           </footer>
         </aside>
-        <main className='box-border flex min-h-0 min-w-0 flex-1 flex-col bg-background'>
-          <div className='box-border mx-auto w-full max-w-[58rem] shrink-0 px-6 pt-5'>
-            <header className='mb-4 flex items-start justify-between gap-4 pr-8'>
-              <div className='min-w-0'>
-                <h1
-                  className='m-0 text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-2'
-                  ref={categoryHeadingRef}
-                  tabIndex={-1}
-                >
-                  {t(curGroup.i18nKey)}
-                </h1>
-                <p className='mt-1 mb-0 text-ui-control text-muted-foreground'>
-                  {t(curGroup.desc?.i18nKey)}
-                </p>
+        {!navigationOnly && (
+          <main className='@container/settings box-border flex min-h-0 min-w-0 flex-1 flex-col bg-background'>
+            {compact && (
+              <div className='shrink-0 border-b border-border px-2 py-1.5 pr-10'>
+                <Button size='sm' variant='ghost' onClick={handleBack}>
+                  <ArrowLeft aria-hidden className='size-4' />
+                  {t('settings.back_to_settings')}
+                </Button>
               </div>
-              <div className='flex shrink-0 items-center gap-2'>{renderAction()}</div>
-            </header>
-          </div>
-          <div className='min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain'>
-            <div className='box-border mx-auto w-full max-w-[58rem] px-6 pb-8'>
-              {renderCurrentSettingData()}
+            )}
+            <div
+              className={classNames(
+                'min-h-0 flex-1',
+                compact ? 'overflow-y-auto overscroll-contain' : 'flex flex-col',
+              )}
+            >
+              <div className='box-border mx-auto w-full max-w-[58rem] shrink-0 px-3 pt-4 @min-[32rem]/settings:px-6 @min-[32rem]/settings:pt-5'>
+                <header
+                  className={classNames(
+                    'mb-4 flex flex-col items-start justify-between gap-3 @min-[34rem]/settings:flex-row',
+                    !compact && 'pr-8',
+                  )}
+                >
+                  <div className='min-w-0'>
+                    <h1
+                      className='m-0 text-lg font-semibold text-foreground first-letter:uppercase focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-2'
+                      ref={categoryHeadingRef}
+                      tabIndex={-1}
+                    >
+                      {t(curGroup.i18nKey)}
+                    </h1>
+                    <p className='mt-1 mb-0 text-ui-control text-muted-foreground'>
+                      {t(curGroup.desc?.i18nKey)}
+                    </p>
+                  </div>
+                  {renderAction()}
+                </header>
+              </div>
+              <div className={compact ? undefined : 'min-h-0 flex-1 overflow-y-auto overscroll-contain'}>
+                <div className='box-border mx-auto w-full max-w-[58rem] px-3 pb-8 @min-[32rem]/settings:px-6'>
+                  {renderCurrentSettingData()}
+                </div>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        )}
       </div>
     </SettingDialog>
   )
