@@ -61,6 +61,14 @@ export function openDocumentSearch(): boolean {
   return true
 }
 
+// A preview may mount a new editor after the key event that opened it.
+// Let the focused result keep receiving navigation keys until the tab is pinned.
+export function searchPreviewOwnsFocus(fileId: string, groupId?: string) {
+  if (!document.activeElement?.hasAttribute('data-search-row-index')) return false
+  const group = useEditorStore.getState().getActiveGroup()
+  return group?.id === groupId && group?.previewId === fileId
+}
+
 export function requestSearchNavigation(
   target: Omit<SearchNavigationRequest, 'requestId' | 'groupId' | 'mode'>,
 ) {

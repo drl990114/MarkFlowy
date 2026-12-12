@@ -22,7 +22,11 @@ import { editorAutomationRegistry, type EditorAutomationHandle } from './editorA
 import { exportHtmlDocument } from './exportHtmlDocument'
 import { paragraphIndentationStyle } from './paragraphIndentation'
 import { setSourceCodeEditor, sourceCodeViewRegistry } from './sourceCodeEditorRegistry'
-import { reportEditorSearchLoadFailure, useEditorSearchStore } from './editorSearchStore'
+import {
+  reportEditorSearchLoadFailure,
+  searchPreviewOwnsFocus,
+  useEditorSearchStore,
+} from './editorSearchStore'
 import { commandRegistry } from '@/commands'
 import { capricornClipboard, handleCapricornClipboardResult } from './capricornClipboard'
 import { AppEditorThemeProvider } from '@/AppThemeProvider'
@@ -3188,7 +3192,7 @@ function TextEditor(props: TextEditorProps) {
         ) : isCapricornView(currentViewType) ? (
           <CapricornEditor
             active={active}
-            autoFocus={modeTargetRef.current !== currentViewType}
+            autoFocus={modeTargetRef.current !== currentViewType && !searchPreviewOwnsFocus(id, groupId)}
             contentRevision={fileSaveCoordinator.getRevision(id)}
             visible={visible}
             editorId={id}

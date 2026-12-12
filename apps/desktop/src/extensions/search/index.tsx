@@ -315,7 +315,6 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
           match: NormalizedSearchMatch
           matchIndexInLine: number
           globalIndex: number
-          isActive: boolean
           id: string
         }
     )[] = []
@@ -328,7 +327,6 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
       })
 
       if (searchMode === 'content' && expandIdMap[searchInfo.path]) {
-        const isCurrentFileActive = getFileObjectByPath(searchInfo.path)?.id === activeId
         let fileIndexRef = 0
         searchInfo.matches.forEach((match) => {
           for (let i = 0; i < match.matchCount; i++) {
@@ -339,10 +337,6 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
               match,
               matchIndexInLine: i,
               globalIndex: currentIndex,
-              isActive:
-                isCurrentFileActive &&
-                currentIndex === activeIndex &&
-                (!activeMatch || activeMatch.path === searchInfo.path),
               id: `match-${match.id}-${i}`,
             })
           }
@@ -352,7 +346,7 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
     })
 
     return data
-  }, [normalizedResultList, expandIdMap, activeId, activeIndex, activeMatch, searchMode])
+  }, [normalizedResultList, expandIdMap, searchMode])
 
   const rowVirtualizer = useVirtualizer({
     count: flattenedData.length,
@@ -431,7 +425,10 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
     [flattenedData.length, focusSearchRow],
   )
 
-  const isAllExpand = resultList.length > 0 && resultList.every((item) => expandIdMap[item.path])
+  const isAllExpand = useMemo(
+    () => resultList.length > 0 && resultList.every((item) => expandIdMap[item.path]),
+    [expandIdMap, resultList],
+  )
   const trimmedKeyword = searchKeyword.trim()
   const resultFileCount = resultList.length
   const resultMatchCount = useMemo(
@@ -499,10 +496,9 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
         const previousMatch = restore && searchMode === 'content'
           ? useSearchStore.getState().activeMatch
           : undefined
-        const restoredFile = previousMatch
-          ? normalizeSearchResults(files, queryText, caseSensitive).find(
-              (item) => item.path === previousMatch.path,
-            )
+        const previousFile = previousMatch && files.find((item) => item.path === previousMatch.path)
+        const restoredFile = previousFile
+          ? normalizeSearchResults([previousFile], queryText, caseSensitive)[0]
           : undefined
         const restoredIndex = restoredFile
           ? restoredFile.matches
@@ -607,11 +603,25 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return
+      if (event.key === 'Enter') {
         void handleSearch()
+      } else if (
+        event.key === 'ArrowDown' &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        !isSearching &&
+        !searchError &&
+        flattenedData.length > 0
+      ) {
+        event.preventDefault()
+        // Start on a hit, or on the file itself when its matches are collapsed.
+        focusSearchRow(flattenedData[1]?.type === 'match' ? 1 : 0)
       }
     },
-    [handleSearch],
+    [flattenedData, focusSearchRow, handleSearch, isSearching, searchError],
   )
 
   const handleFileInfoClick = useCallback(
@@ -889,8 +899,8 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
                     onDoubleClick={filenameResult ? () => handleFilenameClick(item.searchInfo, 'permanent') : undefined}
                     onFocus={() => setFocusedRowIndex(virtualItem.index)}
                     onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing || event.keyCode === 229) return
                       if (filenameResult && (event.key === 'Enter' || event.key === ' ')) {
-                        if (event.nativeEvent.isComposing || event.keyCode === 229) return
                         event.preventDefault()
                         handleFilenameClick(item.searchInfo, event.key === 'Enter' ? 'permanent' : 'preview')
                         return
@@ -930,19 +940,25 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
                     </span>
                     {!filenameResult ? (
                       <span className='shrink-0 text-ui-caption font-normal text-content-muted tabular-nums'>
-                        {item.searchInfo.matches.length}
+                        {item.searchInfo.matchCount}
                       </span>
                     ) : null}
                   </Button>
                 )
               }
 
+              const isActive =
+                Boolean(activeId) &&
+                item.globalIndex === activeIndex &&
+                (!activeMatch || activeMatch.path === item.searchInfo.path) &&
+                getFileObjectByPath(item.searchInfo.path)?.id === activeId
+
               return (
                 <Button
-                  aria-current={item.isActive ? 'true' : undefined}
+                  aria-current={isActive ? 'true' : undefined}
                   className={cn(
                     'search-info absolute top-0 left-0 w-full justify-start gap-2 overflow-hidden rounded-none py-0 pr-2 pl-12 text-left font-normal text-content-primary transition-none',
-                    item.isActive && 'active bg-control-selected hover:bg-control-selected',
+                    isActive && 'active bg-control-selected hover:bg-control-selected',
                   )}
                   data-search-row-index={virtualItem.index}
                   data-slot='search-match'
@@ -966,6 +982,7 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
                   }
                   onFocus={() => setFocusedRowIndex(virtualItem.index)}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
                       handleFileInfoClick(
@@ -991,7 +1008,7 @@ const WorkspaceSearchView = memo(({ workspace }: { workspace: string }) => {
                   <span className='search-info__content min-w-0 flex-1'>
                     <SearchMatchSnippet
                       content={item.match.content}
-                      isActive={item.isActive}
+                      isActive={isActive}
                       matchIndexInLine={item.matchIndexInLine}
                       positions={item.match.positions}
                     />

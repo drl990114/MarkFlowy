@@ -12,7 +12,7 @@ import useEditorViewTypeStore from '@/stores/useEditorViewTypeStore'
 import { EditorViewType } from '@/constants/editorViewType'
 import useFileCacheStore, { getFileObject, getFileObjectByPath } from '@/helper/files'
 import { createFile, hydrateDirectoryEntries } from '@/helper/filesys'
-import { closeEditorSearch, useEditorSearchStore } from '@/components/EditorArea/editorSearchStore'
+import { closeEditorSearch, searchPreviewOwnsFocus, useEditorSearchStore } from '@/components/EditorArea/editorSearchStore'
 import { FindReplace } from '@/components/EditorArea/editorToolBar/FindReplace'
 import { setSourceCodeEditor } from '@/components/EditorArea/sourceCodeEditorRegistry'
 import { Search } from '.'
@@ -104,6 +104,42 @@ describe('global search result coordinates', () => {
     await waitFor(() => expect(document.querySelectorAll('button.search-info')).toHaveLength(2))
     return document.querySelectorAll<HTMLButtonElement>('button.search-info')
   }
+
+  it('enters the first hit with ArrowDown without opening it or stealing IME keys', async () => {
+    const rows = await renderTwoFileResults()
+    const input = screen.getByRole('textbox', { name: 'search.text' })
+    input.focus()
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true })).toBe(true)
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 })).toBe(true)
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown', shiftKey: true })).toBe(true)
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false)
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]))
+    expect(useEditorStore.getState().getGroup('main')?.opened).toEqual([])
+    fireEvent.keyDown(rows[0], { key: ' ' })
+    expect(rows[0].getAttribute('aria-current')).toBe('true')
+    const fileId = getFileObjectByPath('/workspace/one.md')!.id
+    expect(searchPreviewOwnsFocus(fileId, 'main')).toBe(true)
+    expect(searchPreviewOwnsFocus(fileId, 'other')).toBe(false)
+    fireEvent.keyDown(rows[0], { key: 'Enter' })
+    expect(searchPreviewOwnsFocus(fileId, 'main')).toBe(false)
+    fireEvent.keyDown(rows[0], { key: 'End' })
+    await waitFor(() => expect(document.activeElement).toBe(rows[1]))
+    fireEvent.keyDown(rows[1], { key: 'Enter' })
+    expect(rows[0].hasAttribute('aria-current')).toBe(false)
+    expect(rows[1].getAttribute('aria-current')).toBe('true')
+  })
+
+  it('focuses the file header if the first result is collapsed', async () => {
+    await renderTwoFileResults()
+    const header = document.querySelector<HTMLButtonElement>('[data-slot="search-file"]')!
+    fireEvent.click(header)
+    const input = screen.getByRole('textbox', { name: 'search.text' })
+    input.focus()
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    await waitFor(() => expect(document.activeElement).toBe(header))
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+    expect(useEditorStore.getState().getGroup('main')?.opened).toEqual([])
+  })
 
   it('reuses a preview for click/Space and keeps results on double click/Enter', async () => {
     const rows = await renderTwoFileResults()
@@ -264,6 +300,7 @@ describe('global search result coordinates', () => {
     render(<TooltipProvider>{Search.components}</TooltipProvider>)
     fireEvent.click(screen.getByRole('button', { name: 'search.text' }))
     await waitFor(() => expect(document.querySelectorAll('button.search-info')).toHaveLength(2))
+    expect(document.querySelector('[data-slot="search-file"]')?.textContent).toContain('2')
     expect(vi.mocked(invoke).mock.calls[0][1]).toMatchObject({
       query: { contents_text: 'a\\.b' },
       options: { content_case_sensitive: true },
@@ -407,6 +444,12 @@ describe('workspace filename search #1277', () => {
     expect(document.querySelectorAll('[data-slot="search-filename"][aria-current="true"]')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'search.toggleExpandAll' })).toBeNull()
     expect(screen.getByText('search.filenameSummary')).toBeTruthy()
+    const input = screen.getByRole('textbox', { name: 'search.filename' })
+    input.focus()
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector('[data-slot="search-filename"]')),
+    )
   })
 
   it('uses preview and permanent opens without content coordinates, preserving unsaved files', async () => {
