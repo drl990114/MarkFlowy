@@ -6,6 +6,7 @@ import type { checkUnsavedFiles } from '@/services/checkUnsavedFiles'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { showContextMenu } from '../ui-v2/ContextMenu'
 import EditorAreaTabs from './EditorAreaTabs'
+import { closeEditorTab } from './closeEditorTab'
 
 const state = vi.hoisted(() => ({
   dirty: true,
@@ -37,6 +38,7 @@ vi.mock('@tauri-apps/plugin-opener', () => ({ revealItemInDir: state.reveal }))
 vi.mock('@/stores', async () => {
   const { useSyncExternalStore } = await import('react')
   const editor = {
+    activeGroupId: 'group',
     getGroup: () => state.group,
     closeFileInGroup: state.close,
     closeAllFilesInGroup: state.closeAll,
@@ -207,6 +209,50 @@ describe('editor tab keyboard boundaries', () => {
   afterEach(() => {
     state.group = { id: 'group', activeId: 'file', opened: ['file'], previewId: undefined }
   })
+
+  it.each([false, true])(
+    'only focuses the document selected by the close command (switched again: %s)',
+    async (switched) => {
+      state.close.mockImplementationOnce(() => {
+        state.group = { ...state.group, activeId: 'other', opened: ['other', 'third'] }
+      })
+      closeEditorTab('group', 'file')
+      if (switched) state.group = { ...state.group, activeId: 'third' }
+      render(
+        <div data-editor-active='true' data-editor-id={state.group.activeId}>
+          <textarea aria-label='Current document' />
+        </div>,
+      )
+      await new Promise(requestAnimationFrame)
+      expect(document.activeElement).toBe(switched ? document.body : screen.getByRole('textbox'))
+    },
+  )
+
+  it.each([false, true])(
+    'restores lost focus when the last tab bar disappears (focus moved elsewhere: %s)',
+    async (moved) => {
+      const view = render(tabs())
+      state.close.mockImplementationOnce(() => {
+        state.group = { ...state.group, activeId: 'other', opened: ['other'] }
+      })
+      const close = screen.getAllByRole('button', { name: 'contextmenu.editor_tab.close' })[0]
+      close.focus()
+      fireEvent.click(close)
+      view.rerender(
+        <>
+          <input aria-label='Search' />
+          <div data-editor-active='true' data-editor-id='other'>
+            <textarea aria-label='Remaining document' />
+          </div>
+        </>,
+      )
+      const search = screen.getByRole('textbox', { name: 'Search' })
+      const editor = screen.getByRole('textbox', { name: 'Remaining document' })
+      if (moved) search.focus()
+      await new Promise(requestAnimationFrame)
+      expect(document.activeElement).toBe(moved ? search : editor)
+    },
+  )
 
   it.each([
     { ctrlKey: true },

@@ -12,6 +12,7 @@ import { useEditorStore } from '@/stores'
 import useEditorViewTypeStore from '@/stores/useEditorViewTypeStore'
 import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
 import { loadEditorAreaContent } from './editorAreaLoader'
+import { closeEditorTab } from './closeEditorTab'
 import { SelectionQuoteContainer } from './SelectionQuoteToAi'
 import { lazy, memo, Suspense, useEffect, useState } from 'react'
 
@@ -54,9 +55,7 @@ function EditorArea() {
         if (activeGroupId && activeId) {
           guardUnsavedFiles({
             fileIds: [activeId],
-            onContinue: () => {
-              useEditorStore.getState().closeFileInGroup(activeGroupId, activeId)
-            },
+            onContinue: () => closeEditorTab(activeGroupId, activeId),
           })
         }
       },

@@ -19,6 +19,7 @@ import {
 } from './editorDragData'
 import { Dot, TabItem } from './styles'
 import { getEditorTabId } from './editorTabIds'
+import { closeEditorTab } from './closeEditorTab'
 
 const Container = styled.div<{ $compact: boolean }>`
   display: flex;
@@ -634,11 +635,7 @@ const EditorAreaTabs = memo((props: EditorAreaTabsProps) => {
   const close = useCallback(
     (ev: React.MouseEvent<HTMLElement, MouseEvent> | undefined, id: string) => {
       ev?.stopPropagation()
-      useEditorStore.getState().closeFileInGroup(groupId, id)
-      window.requestAnimationFrame(() => {
-        const nextActiveId = useEditorStore.getState().getGroup(groupId)?.activeId
-        if (!nextActiveId) return
-
+      closeEditorTab(groupId, id, (nextActiveId) => {
         const nextTab = getTabButton(htmlRef.current, nextActiveId)
         nextTab?.focus({ preventScroll: true })
         revealTab(htmlRef.current, nextTab)
