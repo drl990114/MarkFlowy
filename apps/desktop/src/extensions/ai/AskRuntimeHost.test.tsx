@@ -6,10 +6,12 @@ import {
   type ChatModelRunOptions,
   type ChatModelRunResult,
 } from '@assistant-ui/react'
+import { PlusIcon } from 'lucide-react'
 import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskRuntimeHost, useAskRuntimeSession } from './AskRuntimeHost'
+import { AskSessionHistoryBar } from './AskSessionHistory'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
 import { TauriAskThreadHistoryAdapter } from './askHistory'
 
@@ -22,15 +24,33 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/stores/useEditorStore', () => ({
-  default: (select: (state: { folderData: { path: string }[] }) => unknown) =>
-    select({ folderData: [{ path: mocks.workspace }] }),
+  default: Object.assign(
+    (select: (state: { folderData: { path: string }[] }) => unknown) =>
+      select({ folderData: [{ path: mocks.workspace }] }),
+    { getState: () => ({ activeId: 'note-a', opened: ['note-a', 'note-b'] }) },
+  ),
 }))
 vi.mock('@/commands', () => ({ commandRegistry: { execute: vi.fn() } }))
-vi.mock('@/helper/files', () => ({ getFileObject: vi.fn() }))
-vi.mock('@/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/helper/files', () => ({
+  getFileObject: (id: string) => ({
+    id,
+    kind: 'file',
+    name: `${id}.md`,
+    path: `${mocks.workspace}/${id}.md`,
+  }),
+}))
+vi.mock('@/i18n', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { count: number }) =>
+      key === 'ai.clear_group_confirm_desc' ? String(options?.count) : key,
+  }),
+}))
 vi.mock('@/services/dialog', () => ({ dialog: { confirm: mocks.confirm, info: vi.fn() } }))
 vi.mock('@/services/editor-file', () => ({ addNewMarkdownFileEdit: vi.fn() }))
-vi.mock('./aiModelPreference', () => ({ setPreferredAIModelKey: vi.fn() }))
+vi.mock('./aiModelPreference', () => ({
+  setPreferredAIModelKey: vi.fn(),
+  getPreferredAIReasoningEffort: () => 'default',
+}))
 vi.mock('./askModelAdapter', () => ({
   createAskModelAdapter: () => {
     mocks.createModel()
@@ -45,9 +65,27 @@ vi.mock('./useAskModelCatalog', () => ({
 }))
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
-    async get(key: string) { return mocks.store.get(key) }
-    async set(key: string, value: unknown) { mocks.store.set(key, structuredClone(value)) }
-    async save() {}
+    async get(key: string) {
+      return mocks.store.get(key)
+    }
+  },
+}))
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: async (
+    command: string,
+    {
+      key,
+      state,
+      expectedRevision,
+    }: {
+      key: string
+      state: object
+      expectedRevision: number
+    },
+  ) => {
+    expect(command).toBe('save_ask_history')
+    mocks.store.set(key, structuredClone({ ...state, revision: expectedRevision + 1 }))
+    return true
   },
 }))
 
@@ -81,6 +119,7 @@ describe('Ask runtime ownership', () => {
     if (!current) return null
     return (
       <AuiProvider value={current.aui}>
+        <AskSessionHistoryBar disabled={current.isMutatingHistory} session={current} />
         <ThreadPrimitive.ViewportProvider>
           <ComposerPrimitive.Root onSubmit={current.handleComposerSubmit}>
             <ComposerPrimitive.Input data-testid='draft' />
@@ -144,6 +183,64 @@ describe('Ask runtime ownership', () => {
     vi.restoreAllMocks()
   })
 
+  it('keeps an explicitly chosen general conversation unassigned after its first send', async () => {
+    const first = await open()
+    await act(async () => {
+      first.handleRightNavItemClick({ key: 'newChat', icon: PlusIcon })
+    })
+    expect(session!.pendingNewChatDocs?.map(({ name }) => name)).toEqual(['note-a.md', 'note-b.md'])
+    await act(async () => session!.confirmNewChatForDocument(undefined))
+    const { activeSessionId } = session!.getSessionsSnapshot()
+    await act(async () => {
+      session!.runtime.thread.composer.setText('general question')
+      container
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await act(async () => finishRun.resolve())
+    expect(mocks.run).toHaveBeenCalledOnce()
+    const current = session!.getSessionsSnapshot().sessions.find(({ id }) => id === activeSessionId)
+    expect(current?.title).toBe('general question')
+    expect(current?.document).toBeUndefined()
+  })
+
+  it('confirms the full group count even when search hides a session', async () => {
+    const first = await open()
+    const doc = { id: 'note-a', name: 'note-a.md', path: '/workspace/a/note-a.md' }
+    finishRun.resolve()
+    for (const title of ['alpha', 'beta']) {
+      await act(async () => first.confirmNewChatForDocument(doc))
+      await act(async () =>
+        first.runtime.thread.append({
+          role: 'user',
+          content: [{ type: 'text', text: title }],
+        }),
+      )
+    }
+    expect(first.getSessionsSnapshot().sessions).toHaveLength(2)
+    await act(async () => container.querySelector('button')!.click())
+    const search = document.querySelector<HTMLInputElement>(
+      'input[aria-label="ai.search_history"]',
+    )!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        search,
+        'alpha',
+      )
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const results = document.querySelector('[data-slot=popover-content]')!
+    expect(results.textContent).toContain('alpha')
+    expect(results.textContent).not.toContain('beta')
+    const clear = results.querySelector<HTMLButtonElement>('button[aria-label="ai.clear_group"]')!
+    mocks.confirm.mockResolvedValueOnce('cancel').mockResolvedValueOnce('confirm')
+    await act(async () => clear.click())
+    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ content: '2' }))
+    expect(first.getSessionsSnapshot().sessions).toHaveLength(2)
+    await act(async () => clear.click())
+    expect(first.getSessionsSnapshot().sessions.filter((item) => item.document)).toHaveLength(0)
+  })
+
   it('starts lazily and retains the draft and editor attachments when the view moves or hides', async () => {
     await render()
     expect(mocks.createModel).not.toHaveBeenCalled()
@@ -198,6 +295,7 @@ describe('Ask runtime ownership', () => {
     expect(session!.isPreparing).toBe(false)
     expect(mocks.run).toHaveBeenCalledTimes(1)
     expect(session!.runtime.thread.getState().messages[0].content).toEqual([{ type: 'text', text: 'send after preparing' }])
+    expect(session!.getSessionsSnapshot().sessions[0].document?.name).toBe('note-a.md')
   })
 
   it('finishes an in-flight history mutation after the view moves', async () => {

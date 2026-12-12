@@ -46,6 +46,7 @@ export interface AskRuntimeSession {
   attachmentErrors: Record<string, string>
   readyToSend: boolean
   getSessionsSnapshot: () => AskSessionsSnapshot
+  refreshSessions: () => Promise<AskSessionsSnapshot>
   subscribeSessions: (listener: () => void) => () => void
   pendingNewChatDocs: EditorContextReference[] | null
   closeNewChatPicker: () => void
@@ -54,7 +55,7 @@ export interface AskRuntimeSession {
   deleteSession: (sessionId: string) => Promise<void>
   renameSession: (sessionId: string, title: string) => Promise<void>
   moveSessionToDocument: (sessionId: string, document?: AskSessionDocument) => Promise<void>
-  clearDocumentGroupSessions: (documentKey?: string) => Promise<void>
+  clearDocumentGroupSessions: (documentKey: string | undefined, ids: readonly string[]) => Promise<void>
   handleComposerSubmit: (event: FormEvent<HTMLFormElement>) => void
   handleDeleteTurn: (messageId: string) => void
   handleRightNavItemClick: (item: RightNavItem) => void
@@ -137,13 +138,22 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
       await ensureMigration()
       return adapter.renameSession(sessionId, title)
     },
-    deleteSessionsByDocumentKey: async (documentKey?: string) => {
+    deleteSessionsByDocumentKey: async (
+      documentKey: string | undefined,
+      ids: readonly string[],
+    ) => {
       await ensureMigration()
-      return adapter.deleteSessionsByDocumentKey(documentKey)
+      return adapter.deleteSessionsByDocumentKey(documentKey, ids)
     },
     subscribe: (listener: () => void) => adapter.subscribe(listener),
     getSnapshot: () => adapter.getSnapshot(),
-    append: (item) => adapter.append(item),
+    append: (item) =>
+      adapter.append(
+        item,
+        item.message.role === 'user'
+          ? toSessionDocument(getActiveEditorContextReference())
+          : undefined,
+      ),
     delete: (items) => adapter.delete(items),
     clear: () => adapter.clear(),
     setHead: (headId: string | null | undefined) => adapter.setHead(headId),
@@ -223,7 +233,6 @@ function AskSessionController({
 
   useEffect(() => {
     mountedRef.current = true
-    void history.listSessions().catch(() => undefined)
     return () => {
       mountedRef.current = false
       submissionEpochRef.current += 1
@@ -232,7 +241,7 @@ function AskSessionController({
       attachmentAdapter.reset()
       runtime.thread.cancelRun()
     }
-  }, [attachmentAdapter, history, runtime.thread])
+  }, [attachmentAdapter, runtime.thread])
 
   useEffect(() => {
     const getHeadId = () => runtime.thread.getState().messages.at(-1)?.id
@@ -304,24 +313,6 @@ function AskSessionController({
             return
           }
 
-          const activeDoc = getActiveEditorContextReference()
-          const snapshot = history.getSnapshot()
-          const currentSession = snapshot.sessions.find(
-            (item) => item.id === snapshot.activeSessionId,
-          )
-          if (
-            snapshot.activeSessionId &&
-            currentSession &&
-            !currentSession.document &&
-            currentSession.messageCount === 0 &&
-            activeDoc
-          ) {
-            void history.assignSessionDocument(
-              snapshot.activeSessionId,
-              toSessionDocument(activeDoc),
-            )
-          }
-
           composer.setRunConfig({
             custom: {
               modelKey: modelState.selectedModelKey,
@@ -337,7 +328,7 @@ function AskSessionController({
           setIsPreparing(false)
         })
     },
-    [api, attachmentAdapter, history, modelState.selectedModelKey, readyToSend, t],
+    [api, attachmentAdapter, modelState.selectedModelKey, readyToSend, t],
   )
 
   const handleDeleteTurn = useCallback(
@@ -508,7 +499,7 @@ function AskSessionController({
   )
 
   const clearDocumentGroupSessions = useCallback(
-    async (documentKey?: string) => {
+    async (documentKey: string | undefined, ids: readonly string[]) => {
       if (historyMutationRef.current) return
       const clearEpoch = ++submissionEpochRef.current
       preparingRef.current = false
@@ -517,17 +508,12 @@ function AskSessionController({
       setIsMutatingHistory(true)
       try {
         const snapshot = history.getSnapshot()
-        const activeBelongsToGroup = snapshot.sessions.some(
-          (item) =>
-            item.id === snapshot.activeSessionId &&
-            (documentKey ? item.document?.key === documentKey : !item.document),
-        )
-        if (activeBelongsToGroup) {
+        if (ids.includes(snapshot.activeSessionId)) {
           runtime.thread.cancelRun()
           await waitForThreadIdle(runtime)
           if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
         }
-        const result = await history.deleteSessionsByDocumentKey(documentKey)
+        const result = await history.deleteSessionsByDocumentKey(documentKey, ids)
         if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
         if (result.switchedActive) {
           api.composer().reset()
@@ -581,6 +567,7 @@ function AskSessionController({
     attachmentErrors,
     readyToSend,
     getSessionsSnapshot: history.getSnapshot,
+    refreshSessions: history.listSessions,
     subscribeSessions: history.subscribe,
     pendingNewChatDocs,
     closeNewChatPicker,

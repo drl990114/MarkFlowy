@@ -2,6 +2,7 @@ import type { ExportedMessageRepository, ThreadMessageLike } from '@assistant-ui
 import { ExportedMessageRepository as MessageRepository } from '@assistant-ui/react'
 import { describe, expect, it, vi } from 'vitest'
 import {
+  ASK_HISTORY_MAX_SESSIONS,
   LEGACY_AI_STORAGE_KEY,
   TauriAskThreadHistoryAdapter,
   exportAskHistoryMarkdown,
@@ -10,13 +11,18 @@ import {
   parseLegacyAskStorage,
   pruneAskHistory,
   type AskHistoryStore,
+  type AskWorkspaceSessionsState,
 } from './askHistory'
 
 class MemoryStore implements AskHistoryStore {
   data = new Map<string, unknown>()
-  async get<T>(key: string) { return this.data.get(key) as T | undefined }
-  async set(key: string, value: unknown) { this.data.set(key, structuredClone(value)) }
-  async save() {}
+  async get(key: string) { return structuredClone(this.data.get(key)) }
+  async compareAndSet(key: string, expected: number, state: AskWorkspaceSessionsState) {
+    const previous = this.data.get(key) as { revision?: number } | undefined
+    if ((previous?.revision ?? 0) !== expected) return false
+    this.data.set(key, structuredClone({ ...state, revision: expected + 1 }))
+    return true
+  }
 }
 
 const makeRepository = (count: number) => {
@@ -27,6 +33,12 @@ const makeRepository = (count: number) => {
     createdAt: new Date(index),
   }))
   return MessageRepository.fromArray(messages)
+}
+
+function userMessage(id: string) {
+  return MessageRepository.fromArray([
+    { id, role: 'user', content: id, createdAt: new Date(Date.now() + 10) },
+  ]).messages[0]
 }
 
 describe('Ask thread history', () => {
@@ -56,6 +68,106 @@ describe('Ask thread history', () => {
     await history.clear()
     await history.append(oldItem)
     expect((await history.load()).messages).toEqual([])
+  })
+
+  it('writes to each window’s selected session without overwriting another window’s history', async () => {
+    const store = new MemoryStore()
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const second = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await first.append(userMessage('original'))
+    await second.load()
+    const original = second.getSnapshot().activeSessionId
+    const { session } = await first.createSession()
+    await first.append(userMessage('new chat'))
+    await second.append(userMessage('old chat follow-up'))
+
+    expect(second.getSnapshot().activeSessionId).toBe(original)
+    expect((await first.listSessions()).activeSessionId).toBe(session.id)
+    const reopened = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect(
+      (await reopened.switchSession(original))?.repository.messages.map(
+        ({ message }) => message.id,
+      ),
+    ).toEqual(['original', 'old chat follow-up'])
+    expect(
+      (await reopened.switchSession(session.id))?.repository.messages.map(
+        ({ message }) => message.id,
+      ),
+    ).toEqual(['new chat'])
+  })
+
+  it('serializes overlapping updates and keeps both new drafts across windows', async () => {
+    const store = new MemoryStore()
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const second = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await Promise.all([first.load(), second.load()])
+    await Promise.all([first.createSession(), second.createSession()])
+    await Promise.all([first.append(userMessage('one')), second.append(userMessage('two'))])
+    const reopened = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect((await reopened.listSessions()).sessions.map(({ title }) => title).sort()).toEqual([
+      'one',
+      'two',
+    ])
+  })
+
+  it('does not revive a remotely deleted conversation or redirect a new message to its neighbor', async () => {
+    const store = new MemoryStore()
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const second = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await first.append(userMessage('removed'))
+    await second.load()
+    const removed = second.getSnapshot().activeSessionId
+    await first.createSession()
+    await first.append(userMessage('neighbor'))
+    await first.deleteSession(removed)
+    await second.append(userMessage('next question'))
+    const reopened = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const { sessions } = await reopened.listSessions()
+    expect(sessions.map(({ title }) => title).sort()).toEqual(['neighbor', 'next question'])
+    expect(sessions.every((session) => session.messageCount === 1 && session.id !== removed)).toBe(
+      true,
+    )
+  })
+
+  it('only removes confirmed sessions still belonging to the group', async () => {
+    const history = new TauriAskThreadHistoryAdapter('/workspace', new MemoryStore())
+    const doc = { key: 'path:/note.md', name: 'note.md' }
+    const first = await history.createSession(doc)
+    await history.append(userMessage('confirmed'))
+    const moved = await history.createSession(doc)
+    await history.append(userMessage('moved out'))
+    const confirmed = [first.session.id, moved.session.id]
+    await history.assignSessionDocument(moved.session.id, undefined)
+    await history.createSession(doc)
+    await history.append(userMessage('added later'))
+    const cleared = await history.deleteSessionsByDocumentKey(doc.key, confirmed)
+    expect(cleared.sessions.map(({ title }) => title).sort()).toEqual(['added later', 'moved out'])
+    expect(cleared.switchedActive).toBe(false)
+  })
+
+  it('does not evict another chat when a stale window edits a full workspace', async () => {
+    const store = new MemoryStore()
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const stale = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await first.append(userMessage('oldest'))
+    const original = first.getSnapshot().activeSessionId
+    await first.createSession()
+    await first.append(userMessage('kept'))
+    const target = first.getSnapshot().activeSessionId
+    await first.createSession()
+    await first.append(userMessage('removed'))
+    await stale.load()
+    const removed = stale.getSnapshot().activeSessionId
+    await first.deleteSession(removed)
+    for (let i = 2; i < ASK_HISTORY_MAX_SESSIONS; i += 1) {
+      await first.createSession()
+      await first.append(userMessage(`question-${i}`))
+    }
+    await stale.renameSession(target, 'renamed')
+    const reopened = await new TauriAskThreadHistoryAdapter('/workspace', store).listSessions()
+    expect(reopened.sessions).toHaveLength(ASK_HISTORY_MAX_SESSIONS)
+    expect(reopened.sessions.find((item) => item.id === target)?.title).toBe('renamed')
+    expect(reopened.sessions.find((item) => item.id === original)?.title).toBe('oldest')
   })
 
   it('persists branch selection even when no new message is appended', async () => {
@@ -157,7 +269,7 @@ describe('Ask thread history', () => {
     expect(updated.sessions.find((s) => s.id === s1.session.id)?.title).toBe('Renamed Chat')
     expect(updated.sessions.find((s) => s.id === s2.session.id)?.document).toEqual(docB)
 
-    const cleared = await history.deleteSessionsByDocumentKey(docA.key)
+    const cleared = await history.deleteSessionsByDocumentKey(docA.key, [s1.session.id])
     expect(cleared.sessions).toHaveLength(1)
     expect(cleared.sessions[0].id).toBe(s2.session.id)
     expect(cleared.switchedActive).toBe(false)
@@ -212,13 +324,7 @@ describe('Ask thread history', () => {
       },
     })
     const store = new MemoryStore()
-    let shouldFail = true
-    store.save = vi.fn(async () => {
-      if (shouldFail) {
-        shouldFail = false
-        throw new Error('disk full')
-      }
-    })
+    vi.spyOn(store, 'compareAndSet').mockRejectedValueOnce(new Error('disk full'))
     const removeItem = vi.fn()
     const options = {
       workspaceKey: '/workspace',

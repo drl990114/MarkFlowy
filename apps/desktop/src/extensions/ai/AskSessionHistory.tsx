@@ -111,7 +111,13 @@ export function AskSessionHistoryBar({
   return (
     <>
       <div className='flex shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background px-3 py-1.5'>
-        <Popover onOpenChange={setOpen} open={open}>
+        <Popover
+          onOpenChange={(nextOpen) => {
+            setOpen(nextOpen)
+            if (nextOpen) void session.refreshSessions().catch(() => undefined)
+          }}
+          open={open}
+        >
           <PopoverTrigger asChild>
             <Button
               className='h-6 max-w-full min-w-0 justify-start gap-1.5 px-1.5 text-ui-caption font-normal text-muted-foreground hover:text-foreground'
@@ -204,11 +210,15 @@ function AskSessionHistoryPopoverBody({
   }
 
   const handleClearGroup = async (group: SessionFileGroup) => {
+    // Search filters the list, not the scope of "Clear group". Freeze the exact
+    // selection before opening the dialog so later additions are never deleted.
+    const documentKey = group.key === GENERAL_GROUP_KEY ? undefined : group.key
+    const ids = sessions.filter((item) => item.document?.key === documentKey).map((item) => item.id)
     const action = await dialog.confirm({
       title: t('ai.clear_group_confirm_title'),
       content: t('ai.clear_group_confirm_desc', {
         name: group.label,
-        count: group.sessions.length,
+        count: ids.length,
       }),
       actions: [
         { id: 'cancel', label: t('ai.cancel') },
@@ -216,9 +226,7 @@ function AskSessionHistoryPopoverBody({
       ],
     })
     if (action !== 'confirm') return
-    await session.clearDocumentGroupSessions(
-      group.key === GENERAL_GROUP_KEY ? undefined : group.key,
-    )
+    await session.clearDocumentGroupSessions(documentKey, ids)
   }
 
   return (
