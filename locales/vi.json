@@ -861,7 +861,18 @@
           "desc": "Danh sách mô hình, phân tách bằng dấu phẩy. Giá trị mặc định là \"\""
         }
       },
-      "desc": "Cấu hình mô hình AI. Khi baseUrl để trống, địa chỉ chính thức sẽ được dùng theo mặc định. Có thể dùng header của yêu cầu để cấu hình các thông tin như khóa; vui lòng tham khảo tài liệu của nhà cung cấp dịch vụ."
+      "desc": "Cấu hình mô hình AI. Khi baseUrl để trống, địa chỉ chính thức sẽ được dùng theo mặc định. Có thể dùng header của yêu cầu để cấu hình các thông tin như khóa; vui lòng tham khảo tài liệu của nhà cung cấp dịch vụ.",
+      "chat": {
+        "label": "Trò chuyện",
+        "send_shortcut": {
+          "label": "Phím tắt gửi tin nhắn",
+          "desc": "Chọn tổ hợp phím để gửi tin nhắn trong khung trò chuyện AI.",
+          "options": {
+            "enter": "Enter để gửi, Shift+Enter để xuống dòng",
+            "shift_enter": "Shift+Enter để gửi, Enter để xuống dòng"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Đặt lại cấu hình ứng dụng",
@@ -1299,7 +1310,35 @@
     "new_chat_confirm_description": "Thao tác này sẽ xóa cuộc trò chuyện trong không gian làm việc hiện tại.",
     "new_chat_confirm": "Bắt đầu cuộc trò chuyện mới",
     "cancel": "Hủy",
-    "export_empty": "Không có cuộc trò chuyện nào để xuất"
+    "export_empty": "Không có cuộc trò chuyện nào để xuất",
+    "reasoning_effort": "Mức độ suy luận",
+    "reasoning_default": "Tự động",
+    "reasoning_low": "Thấp",
+    "reasoning_medium": "Vừa",
+    "reasoning_high": "Cao",
+    "thinking": "Đang suy nghĩ…",
+    "thought_process": "Quá trình suy luận",
+    "reasoning_minimal": "Tối thiểu",
+    "reasoning_max": "Tối đa",
+    "history": "Lịch sử trò chuyện",
+    "general_chats": "Chung",
+    "untitled_chat": "Cuộc trò chuyện mới",
+    "no_history": "Chưa có lịch sử trò chuyện",
+    "delete_session": "Xóa cuộc trò chuyện",
+    "new_chat_select_document_title": "Chọn tài liệu cho cuộc trò chuyện mới",
+    "new_chat_select_document_desc": "Đang mở nhiều tài liệu. Hãy chọn tài liệu để phân loại cuộc trò chuyện này.",
+    "new_chat_general_option": "Chung (không gắn với tài liệu)",
+    "current_badge": "Hiện tại",
+    "search_history": "Tìm cuộc trò chuyện hoặc tệp…",
+    "no_matching_history": "Không tìm thấy cuộc trò chuyện phù hợp",
+    "rename_session": "Đổi tên cuộc trò chuyện",
+    "move_session": "Đổi tài liệu",
+    "move_session_title": "Chuyển cuộc trò chuyện sang tài liệu",
+    "move_session_desc": "Chọn tài liệu mà cuộc trò chuyện này thuộc về.",
+    "clear_group": "Xóa nhóm",
+    "clear_group_confirm_title": "Xóa tất cả cuộc trò chuyện trong nhóm này?",
+    "clear_group_confirm_desc": "Thao tác này sẽ xóa {{count}} cuộc trò chuyện trong \"{{name}}\".",
+    "quote_to_ai": "Trích dẫn vào AI"
   },
   "capricorn": {
     "heading": {

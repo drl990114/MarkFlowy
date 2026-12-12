@@ -604,6 +604,30 @@ export const getSettingMap = (
       desc: {
         i18nKey: 'settings.ai.desc',
       },
+      chat: {
+        i18nKey: 'settings.ai.chat.label',
+        sendShortcut: {
+          key: 'ai_chat_send_shortcut',
+          type: 'select',
+          defaultValue: 'enter',
+          title: {
+            i18nKey: 'settings.ai.chat.send_shortcut.label',
+          },
+          desc: {
+            i18nKey: 'settings.ai.chat.send_shortcut.desc',
+          },
+          options: [
+            {
+              value: 'enter',
+              title: translate('settings.ai.chat.send_shortcut.options.enter'),
+            },
+            {
+              value: 'shift_enter',
+              title: translate('settings.ai.chat.send_shortcut.options.shift_enter'),
+            },
+          ],
+        },
+      },
       model: {
         i18nKey: 'settings.ai.model.label',
         children: [

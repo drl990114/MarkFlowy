@@ -6,10 +6,12 @@ import { DockPanelMenu } from '@/components/SideBar/DockPanelMenu'
 import { Button } from '@/components/ui/button'
 import { EVENT, RIGHTBARITEMKEYS } from '@/constants'
 import { useTranslation } from '@/i18n'
+import useAppSettingStore from '@/stores/useAppSettingStore'
 import { AuiProvider, ThreadPrimitive } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { AskComposerTools, AskComposerTriggers } from './AskComposerTools'
+import { AskSessionHistoryBar, NewChatDocumentDialog } from './AskSessionHistory'
 import { AskSuggestions, AskWelcome } from './AskWelcome'
 import { useAskRuntimeSession } from './AskRuntimeHost'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
@@ -51,6 +53,9 @@ function AskPanel() {
 
 function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
   const { t } = useTranslation()
+  const composerSendShortcut = useAppSettingStore((state) =>
+    state.settingData.ai_chat_send_shortcut === 'shift_enter' ? 'shift_enter' : 'enter',
+  )
   const {
     attachmentAdapter,
     modelState,
@@ -117,12 +122,15 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
           },
         ]}
       />
+      <AskSessionHistoryBar disabled={interactionDisabled} session={session} />
+      <NewChatDocumentDialog session={session} />
       <div className='content'>
         <AsyncSurface retryLabel={t('ai.ollama_retry')} state={modelSurfaceState}>
           {() => (
             <Thread
               attachmentErrors={attachmentErrors}
               composerDisabled={!readyToSend || interactionDisabled}
+              composerSendShortcut={composerSendShortcut}
               composerTriggers={
                 <AskComposerTriggers
                   attachmentAdapter={attachmentAdapter}
@@ -139,6 +147,8 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
                 send: t('ai.send'),
                 stop: t('ai.stop'),
                 working: t('ai.working'),
+                thinking: t('ai.thinking'),
+                thoughtProcess: t('ai.thought_process'),
                 copy: t('ai.copy'),
                 copied: t('ai.copied'),
                 regenerate: t('ai.regenerate'),

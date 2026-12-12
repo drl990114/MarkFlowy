@@ -1,4 +1,5 @@
 pub(crate) mod application_session;
+pub(crate) mod ask_history;
 pub mod bookmarks;
 pub mod clipboard;
 pub mod conf;

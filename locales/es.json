@@ -782,7 +782,18 @@
           "desc": "Lista de modelos, divida el nombre del modelo con comas, el valor predeterminado es \"\""
         }
       },
-      "desc": "Para la configuración del modelo AI, el baseUrl solicitará la dirección oficial de forma predeterminada cuando esté vacío. El encabezado de solicitud se puede utilizar para configurar la clave y otra información. Para obtener más información, consulte la documentación del proveedor de servicios."
+      "desc": "Para la configuración del modelo AI, el baseUrl solicitará la dirección oficial de forma predeterminada cuando esté vacío. El encabezado de solicitud se puede utilizar para configurar la clave y otra información. Para obtener más información, consulte la documentación del proveedor de servicios.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Atajo para enviar mensaje",
+          "desc": "Elige qué combinación de teclas envía un mensaje en el chat de IA.",
+          "options": {
+            "enter": "Enter para enviar, Shift+Enter para nueva línea",
+            "shift_enter": "Shift+Enter para enviar, Enter para nueva línea"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Restablecer la configuración de la aplicación",
@@ -1272,7 +1283,35 @@
     "new_chat_confirm_description": "Esto borrará la conversación del espacio de trabajo actual.",
     "new_chat_confirm": "Iniciar nueva conversación",
     "cancel": "Cancelar",
-    "export_empty": "No hay ninguna conversación para exportar"
+    "export_empty": "No hay ninguna conversación para exportar",
+    "reasoning_effort": "Nivel de razonamiento",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Bajo",
+    "reasoning_medium": "Medio",
+    "reasoning_high": "Alto",
+    "thinking": "Pensando…",
+    "thought_process": "Proceso de pensamiento",
+    "reasoning_minimal": "Mín.",
+    "reasoning_max": "Máx.",
+    "history": "Historial de chats",
+    "general_chats": "General",
+    "untitled_chat": "Nuevo chat",
+    "no_history": "Aún no hay historial de conversaciones",
+    "delete_session": "Eliminar conversación",
+    "new_chat_select_document_title": "Elige un documento para el nuevo chat",
+    "new_chat_select_document_desc": "Hay varios documentos abiertos. Selecciona bajo qué documento agrupar esta conversación.",
+    "new_chat_general_option": "General (sin vincular a un documento)",
+    "current_badge": "Actual",
+    "search_history": "Buscar chats o archivos…",
+    "no_matching_history": "No hay conversaciones coincidentes",
+    "rename_session": "Renombrar conversación",
+    "move_session": "Cambiar documento",
+    "move_session_title": "Mover conversación a un documento",
+    "move_session_desc": "Elige a qué documento pertenece esta conversación.",
+    "clear_group": "Vaciar grupo",
+    "clear_group_confirm_title": "¿Vaciar las conversaciones de este grupo?",
+    "clear_group_confirm_desc": "Se eliminarán {{count}} conversación(es) en \"{{name}}\".",
+    "quote_to_ai": "Citar a la IA"
   },
   "welcome": {
     "title": "Bienvenido de nuevo a {{appName}}",

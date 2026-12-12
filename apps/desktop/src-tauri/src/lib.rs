@@ -1926,6 +1926,7 @@ pub fn run() {
             },
         ))
         .invoke_handler(tauri::generate_handler![
+            app::ask_history::save_ask_history,
             document_preview::read_html_preview_resource,
             fc::cmd::open_folder_async,
             fc::cmd::get_file_content,

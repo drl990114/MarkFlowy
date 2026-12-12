@@ -6,6 +6,7 @@ import {
   type AIModelKey,
   type AIStreamTextParams,
 } from './aiProvidersService'
+import { buildReasoningProviderOptions, type AIReasoningEffort } from './aiReasoning'
 
 export async function aiGenerateTextRequest(params: AIGenerateTextParams) {
   const runtime = await aiProviderRegistry[params.sdkProvider].runtimeFactory()
@@ -40,12 +41,25 @@ export type StreamAITextParams = Omit<
 > & {
   modelKey: AIModelKey
   settings: Record<string, unknown>
+  reasoningEffort?: AIReasoningEffort
 }
 
 /** Preferred model-key API for streaming Ask requests. */
 export async function streamAIText(params: StreamAITextParams) {
-  const { modelKey, settings, ...request } = params
+  const { modelKey, settings, reasoningEffort, providerOptions, ...request } = params
   const config = resolveAIModelConfig(modelKey, settings)
+  const reasoningProviderOptions = buildReasoningProviderOptions(
+    config.providerId,
+    config.modelId,
+    reasoningEffort,
+  )
+  const mergedProviderOptions =
+    reasoningProviderOptions || providerOptions
+      ? {
+          ...reasoningProviderOptions,
+          ...providerOptions,
+        }
+      : undefined
   return aiStreamTextRequest({
     ...request,
     sdkProvider: config.providerId,
@@ -53,6 +67,7 @@ export async function streamAIText(params: StreamAITextParams) {
     apiKey: config.apiKey,
     model: config.modelId,
     headers: config.headers,
+    ...(mergedProviderOptions ? { providerOptions: mergedProviderOptions } : {}),
   })
 }
 

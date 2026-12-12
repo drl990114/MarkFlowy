@@ -861,7 +861,18 @@
           "desc": "Model list, separated by commas. The default value is \"\""
         }
       },
-      "desc": "AI the model configuration, when the baseUrl is empty, the official address will be requested by default, and the request header can be used to configure information such as keys, please refer to the documentation of the service provider."
+      "desc": "AI the model configuration, when the baseUrl is empty, the official address will be requested by default, and the request header can be used to configure information such as keys, please refer to the documentation of the service provider.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Send Message Shortcut",
+          "desc": "Choose which key combination sends a message in the AI chat input.",
+          "options": {
+            "enter": "Enter to send, Shift+Enter for new line",
+            "shift_enter": "Shift+Enter to send, Enter for new line"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Reset Application Configuration",
@@ -1299,7 +1310,35 @@
     "new_chat_confirm_description": "This clears the conversation in the current workspace.",
     "new_chat_confirm": "Start new conversation",
     "cancel": "Cancel",
-    "export_empty": "There is no conversation to export"
+    "export_empty": "There is no conversation to export",
+    "reasoning_effort": "Reasoning Effort",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Low",
+    "reasoning_medium": "Medium",
+    "reasoning_high": "High",
+    "thinking": "Thinking…",
+    "thought_process": "Thought process",
+    "reasoning_minimal": "Minimal",
+    "reasoning_max": "Max",
+    "history": "Chat History",
+    "general_chats": "General",
+    "untitled_chat": "New chat",
+    "no_history": "No conversation history yet",
+    "delete_session": "Delete conversation",
+    "new_chat_select_document_title": "Choose a document for the new chat",
+    "new_chat_select_document_desc": "Multiple documents are open. Select which document this conversation should be grouped under.",
+    "new_chat_general_option": "General (not bound to a document)",
+    "current_badge": "Current",
+    "search_history": "Search chats or files…",
+    "no_matching_history": "No matching conversations",
+    "rename_session": "Rename conversation",
+    "move_session": "Change document",
+    "move_session_title": "Move conversation to document",
+    "move_session_desc": "Choose which document category this conversation belongs to.",
+    "clear_group": "Clear group",
+    "clear_group_confirm_title": "Clear conversations in this group?",
+    "clear_group_confirm_desc": "This will delete {{count}} conversation(s) under \"{{name}}\".",
+    "quote_to_ai": "Quote to AI"
   },
   "capricorn": {
     "heading": {

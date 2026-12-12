@@ -861,7 +861,18 @@
           "desc": "Lista de modelos separados por vírgulas. O valor padrão é \"\"."
         }
       },
-      "desc": "Configuração dos modelos de IA. Quando baseUrl está vazio, o endereço oficial será usado por padrão. O cabeçalho da solicitação pode ser usado para configurar informações como chaves; consulte a documentação do provedor de serviços."
+      "desc": "Configuração dos modelos de IA. Quando baseUrl está vazio, o endereço oficial será usado por padrão. O cabeçalho da solicitação pode ser usado para configurar informações como chaves; consulte a documentação do provedor de serviços.",
+      "chat": {
+        "label": "Chat",
+        "send_shortcut": {
+          "label": "Atalho para enviar mensagem",
+          "desc": "Escolha qual combinação de teclas envia uma mensagem no chat de IA.",
+          "options": {
+            "enter": "Enter para enviar, Shift+Enter para nova linha",
+            "shift_enter": "Shift+Enter para enviar, Enter para nova linha"
+          }
+        }
+      }
     },
     "resetAppConf": {
       "label": "Redefinir configuração do aplicativo",
@@ -1299,7 +1310,35 @@
     "new_chat_confirm_description": "Isso apagará a conversa no espaço de trabalho atual.",
     "new_chat_confirm": "Iniciar nova conversa",
     "cancel": "Cancelar",
-    "export_empty": "Não há conversa para exportar"
+    "export_empty": "Não há conversa para exportar",
+    "reasoning_effort": "Nível de raciocínio",
+    "reasoning_default": "Auto",
+    "reasoning_low": "Baixo",
+    "reasoning_medium": "Médio",
+    "reasoning_high": "Alto",
+    "thinking": "Pensando…",
+    "thought_process": "Processo de pensamento",
+    "reasoning_minimal": "Mín.",
+    "reasoning_max": "Máx.",
+    "history": "Histórico de conversas",
+    "general_chats": "Geral",
+    "untitled_chat": "Nova conversa",
+    "no_history": "Nenhum histórico de conversa ainda",
+    "delete_session": "Excluir conversa",
+    "new_chat_select_document_title": "Escolha um documento para a nova conversa",
+    "new_chat_select_document_desc": "Vários documentos estão abertos. Selecione em qual documento agrupar esta conversa.",
+    "new_chat_general_option": "Geral (sem vincular a um documento)",
+    "current_badge": "Atual",
+    "search_history": "Pesquisar conversas ou arquivos…",
+    "no_matching_history": "Nenhuma conversa encontrada",
+    "rename_session": "Renomear conversa",
+    "move_session": "Alterar documento",
+    "move_session_title": "Mover conversa para documento",
+    "move_session_desc": "Escolha a qual documento esta conversa pertence.",
+    "clear_group": "Limpar grupo",
+    "clear_group_confirm_title": "Limpar conversas deste grupo?",
+    "clear_group_confirm_desc": "Isso excluirá {{count}} conversa(s) em \"{{name}}\".",
+    "quote_to_ai": "Citar na IA"
   },
   "capricorn": {
     "heading": {

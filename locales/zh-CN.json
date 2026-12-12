@@ -1161,6 +1161,17 @@
           "label": "模型列表",
           "desc": "模型列表, 用逗号分割模型名称, 默认为\"\""
         }
+      },
+      "chat": {
+        "label": "对话",
+        "send_shortcut": {
+          "label": "发送消息快捷键",
+          "desc": "选择在 AI 对话框中发送消息和换行的快捷键组合。",
+          "options": {
+            "enter": "Enter 发送，Shift+Enter 换行",
+            "shift_enter": "Shift+Enter 发送，Enter 换行"
+          }
+        }
       }
     }
   },
@@ -1299,7 +1310,35 @@
     "new_chat_confirm_description": "这会清空当前工作区中的对话。",
     "new_chat_confirm": "开始新对话",
     "cancel": "取消",
-    "export_empty": "当前没有可导出的对话"
+    "export_empty": "当前没有可导出的对话",
+    "reasoning_effort": "推理强度",
+    "reasoning_default": "自动",
+    "reasoning_low": "低",
+    "reasoning_medium": "中",
+    "reasoning_high": "高",
+    "thinking": "思考中…",
+    "thought_process": "思考过程",
+    "reasoning_minimal": "极低",
+    "reasoning_max": "最高",
+    "history": "历史会话",
+    "general_chats": "通用对话",
+    "untitled_chat": "新对话",
+    "no_history": "暂无历史会话",
+    "delete_session": "删除会话",
+    "new_chat_select_document_title": "选择新会话所属文档",
+    "new_chat_select_document_desc": "当前打开了多个文档，请选择本次新开会话归类到哪一个文档下。",
+    "new_chat_general_option": "通用对话（不绑定文档）",
+    "current_badge": "当前",
+    "search_history": "搜索会话或文件名…",
+    "no_matching_history": "未找到匹配的会话",
+    "rename_session": "重命名会话",
+    "move_session": "修改归属文档",
+    "move_session_title": "移动会话所属文档",
+    "move_session_desc": "选择将该会话重新归类到哪一个文档下。",
+    "clear_group": "清空该分组",
+    "clear_group_confirm_title": "清空该文档分组下的会话？",
+    "clear_group_confirm_desc": "将删除「{{name}}」下的 {{count}} 条会话，此操作不可撤销。",
+    "quote_to_ai": "引用到 AI"
   },
   "capricorn": {
     "heading": {
