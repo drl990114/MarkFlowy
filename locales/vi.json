@@ -316,6 +316,11 @@
     "openFolderInNewWindow": "Mở thư mục trong cửa sổ mới",
     "closeFolder": "Đóng thư mục",
     "closeDocument": "Đóng tài liệu",
+    "location": "Vị trí tệp",
+    "copyPath": "Sao chép đường dẫn tệp",
+    "pathCopied": "Đã sao chép đường dẫn",
+    "copyPathFailed": "Không thể sao chép đường dẫn. Vui lòng thử lại.",
+    "showInFolderFailed": "Không thể hiển thị tệp trong thư mục. Hãy kiểm tra xem tệp còn tồn tại không.",
     "renameErrors": {
       "empty": "Nhập tên tệp.",
       "invalid": "Dùng tên tệp hợp lệ, không chứa dấu phân cách đường dẫn hoặc ký tự dành riêng.",

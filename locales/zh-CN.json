@@ -314,6 +314,11 @@
     "openFolderInNewWindow": "在新窗口打开文件夹",
     "closeFolder": "关闭文件夹",
     "closeDocument": "关闭文档",
+    "location": "文件位置",
+    "copyPath": "复制文件路径",
+    "pathCopied": "已复制路径",
+    "copyPathFailed": "无法复制路径，请重试。",
+    "showInFolderFailed": "无法打开文件所在位置，请确认文件仍然存在。",
     "renameErrors": {
       "empty": "请输入文件名。",
       "invalid": "文件名不能包含路径分隔符或保留字符。",

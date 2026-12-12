@@ -7,21 +7,28 @@ const normalizePath = (path: string) => {
   return normalized.length > 1 ? normalized.replace(/\/+$/, '') : normalized
 }
 
+/** Preserve the display case of a descendant, even when Windows roots differ in case. */
+export function getRelativeFilePath(path: string, rootPath: string): string | undefined {
+  const key = getPathIdentityKey(path)
+  const rootKey = getPathIdentityKey(rootPath)
+  if (key === rootKey) return ''
+  const prefix = rootKey.endsWith('/') ? rootKey : `${rootKey}/`
+  if (!key.startsWith(prefix)) return undefined
+  return normalizePath(path).split('/').slice(prefix.split('/').length - 1).join('/')
+}
+
 /** Rebase a file or descendant without confusing siblings or Windows path aliases. */
 export function rebaseFilePath(
   path: string,
   oldRootPath: string,
   newRootPath: string,
 ): string | undefined {
-  const key = getPathIdentityKey(path)
-  const rootKey = getPathIdentityKey(oldRootPath)
-  if (key === rootKey) return newRootPath
-  const prefix = rootKey.endsWith('/') ? rootKey : `${rootKey}/`
-  if (!key.startsWith(prefix)) return undefined
+  const suffix = getRelativeFilePath(path, oldRootPath)
+  if (suffix === undefined) return undefined
+  if (suffix === '') return newRootPath
   const windows = WINDOWS_ABSOLUTE_PATH.test(newRootPath) || WINDOWS_UNC_PATH.test(newRootPath)
   const separator = windows && newRootPath.includes('\\') ? '\\' : '/'
   const root = newRootPath.replace(windows ? /[\\/]+$/ : /\/+$/, '')
-  const suffix = normalizePath(path).slice(prefix.length)
   return `${root}${separator}${separator === '\\' ? suffix.replace(/\//g, '\\') : suffix}`
 }
 
@@ -31,12 +38,6 @@ export function rebaseFilePath(
  */
 export function getPathIdentityKey(path: string): string {
   const isWindowsPath = WINDOWS_ABSOLUTE_PATH.test(path) || WINDOWS_UNC_PATH.test(path)
-  const separatorNormalized = isWindowsPath ? path.replace(/\\/g, '/') : path
-  const duplicateSeparatorsRemoved = separatorNormalized.replace(/\/{2,}/g, '/')
-  const trailingSeparatorRemoved =
-    duplicateSeparatorsRemoved.length > 1
-      ? duplicateSeparatorsRemoved.replace(/\/+$/, '')
-      : duplicateSeparatorsRemoved
-
-  return isWindowsPath ? trailingSeparatorRemoved.toLowerCase() : trailingSeparatorRemoved
+  const normalized = normalizePath(path)
+  return isWindowsPath ? normalized.toLowerCase() : normalized
 }

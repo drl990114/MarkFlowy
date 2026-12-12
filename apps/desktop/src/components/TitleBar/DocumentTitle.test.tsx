@@ -1,7 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { enableMapSet } from 'immer'
 import type * as InterfaceModule from '@markflowy/interface'
 import type * as RenameDocumentModule from '@/services/rename-document'
+import type * as Zens from 'zens'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createFile, updateFile } from '@/helper/filesys'
@@ -12,6 +15,12 @@ import useEditorStore from '@/stores/useEditorStore'
 import { DocumentTitle } from './DocumentTitle'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }))
+vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ writeText: vi.fn() }))
+vi.mock('@tauri-apps/plugin-opener', () => ({ revealItemInDir: vi.fn() }))
+vi.mock('zens', async (importOriginal) => ({
+  ...(await importOriginal<typeof Zens>()),
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
 vi.mock('@markflowy/interface', async (importOriginal) => ({
   ...(await importOriginal<typeof InterfaceModule>()),
   useFileSystem: () => ({}),
@@ -62,12 +71,122 @@ describe('DocumentTitle', () => {
   it('groups rename and close beside the dirty title without making controls draggable', () => {
     useEditorStateStore.getState().setIdStateMap('document', { hasUnsavedChanges: true })
     renderTitle()
-    const title = screen.getByTitle('/notes/My note.md')
+    const title = screen.getByRole('group', { name: 'My note.md' })
     expect(within(title).getByText('•')).toBeTruthy()
     expect(within(title).getByRole('button', { name: /contextmenu.explorer.rename/ })).toBeTruthy()
     expect(within(title).getByRole('button', { name: 'file.closeDocument' })).toBeTruthy()
     expect(title.querySelector('[data-tauri-drag-region]')).toBeNull()
     expect(title.hasAttribute('data-tauri-drag-region')).toBe(false)
+  })
+
+  it('shows the full path on hover and copies it from the title dropdown', async () => {
+    renderTitle()
+    const name = screen.getByRole('button', { name: /contextmenu.explorer.rename/ })
+    const trigger = screen.getByRole('button', { name: 'file.location' })
+    fireEvent.pointerMove(name, { pointerType: 'mouse' })
+    const hint = await screen.findByRole('tooltip')
+    expect(hint.textContent).toContain('/notes/My note.md')
+    fireEvent.pointerLeave(name, { relatedTarget: trigger })
+    expect(hint.isConnected).toBe(false)
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+    const menu = await screen.findByRole('menu')
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull()
+    expect(within(menu).getByText('/notes/My note.md')).toBeTruthy()
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(2)
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'file.copyPath' }))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('/notes/My note.md')
+    expect(revealItemInDir).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('opens the same location menu on right-click without entering rename mode', async () => {
+    renderTitle()
+    const name = screen.getByRole('button', { name: /contextmenu.explorer.rename/ })
+    fireEvent.pointerMove(name, { pointerType: 'mouse' })
+    const hint = await screen.findByRole('tooltip')
+    expect(fireEvent.contextMenu(name)).toBe(false)
+    const reveal = await screen.findByRole('menuitem', {
+      name: 'contextmenu.explorer.show_in_folder',
+    })
+    expect(hint.isConnected).toBe(false)
+    expect(name.hasAttribute('aria-describedby')).toBe(false)
+    fireEvent.click(reveal)
+    expect(revealItemInDir).toHaveBeenCalledExactlyOnceWith('/notes/My note.md')
+    expect(writeText).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('keeps a delayed location button hint from appearing over the open menu', async () => {
+    vi.useFakeTimers()
+    try {
+      renderTitle()
+      const trigger = screen.getByRole('button', { name: 'file.location' })
+      fireEvent.pointerMove(trigger, { pointerType: 'mouse' })
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      expect(screen.getByRole('menu')).toBeTruthy()
+      expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull()
+      expect(trigger.hasAttribute('aria-describedby')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('hides the location button hint while its menu is open', async () => {
+    renderTitle()
+    const trigger = screen.getByRole('button', { name: 'file.location' })
+    fireEvent.pointerMove(trigger, { pointerType: 'mouse' })
+    const hint = await screen.findByRole('tooltip')
+    expect(hint.textContent).toContain('file.location')
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+    await screen.findByRole('menu')
+    expect(hint.isConnected).toBe(false)
+  })
+
+  it('displays and copies the exact new path after renaming in a deep folder', async () => {
+    const folder = '/notes/' + '项目资料/'.repeat(32)
+    const name = 'Q4  recap.md'
+    const path = folder + name
+    updateFile({ id: 'document', path: folder + 'My note.md' })
+    vi.mocked(renameDocument).mockImplementationOnce(async (target, nextName) => {
+      updateFile({ id: target.id, name: nextName, path: folder + nextName })
+      return 'renamed'
+    })
+    renderTitle()
+    const input = startRename()
+    fireEvent.change(input, { target: { value: name } })
+    await act(async () => fireEvent.keyDown(input, { key: 'Enter' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'file.location' }), { key: 'ArrowDown' })
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText(path, { collapseWhitespace: false }).textContent).toBe(path)
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'file.copyPath' }))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(path)
+  })
+
+  it('supports keyboard access and restores focus to the location trigger on Escape', async () => {
+    renderTitle()
+    const trigger = screen.getByRole('button', { name: 'file.location' })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('menu'), { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(writeText).not.toHaveBeenCalled()
+    expect(revealItemInDir).not.toHaveBeenCalled()
+  })
+
+  it('keeps path actions out of untitled documents and the rename input', () => {
+    updateFile({ id: 'document', path: '' })
+    renderTitle()
+    expect(screen.queryByRole('button', { name: 'file.location' })).toBeNull()
+    fireEvent.contextMenu(screen.getByRole('button', { name: /contextmenu.explorer.rename/ }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    act(() => {
+      updateFile({ id: 'document', path: '/notes/My note.md' })
+    })
+    expect(screen.getByRole('button', { name: 'file.location' })).toBeTruthy()
+    const input = startRename()
+    expect(fireEvent.contextMenu(input)).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('selects the basename, commits on Enter and restores keyboard focus to the new title', async () => {

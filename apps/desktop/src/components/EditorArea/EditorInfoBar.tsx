@@ -4,7 +4,6 @@ import { useBookmarkStore } from '@/extensions/bookmarks/store'
 import bus from '@/helper/eventBus'
 import { getFileObject } from '@/helper/files'
 import { FileResultCode } from '@/helper/filesys'
-import { dialog } from '@/services/dialog'
 import { isEmptyEditor } from '@/services/editor-file'
 import { useEditorStateStore, useEditorStore } from '@/stores'
 import useEditorViewTypeStore from '@/stores/useEditorViewTypeStore'
@@ -25,14 +24,11 @@ import styled from 'styled-components'
 import { Space, toast } from 'zens'
 import { showContextMenu } from '../ui-v2/ContextMenu'
 import { EditorAreaActionButton } from './EditorAreaAction'
+import { openFileInfoDialog, type FileNormalInfo } from './FileInfoDialog'
 import { createPdfPrintMenuItem } from './pdf-print/pdfPrintMenuItem'
 import { createPdfExportMenuItem } from './pdf-export/pdfExportMenuItem'
 import { createPandocExportMenuItem } from './pandoc-export/pandocExportMenuItem'
 
-type FileNormalInfo = {
-  size: string
-  last_modified: string
-}
 const EMPTY_FILE_NORMAL_INFO: FileNormalInfo = {
   size: '',
   last_modified: '',
@@ -52,33 +48,27 @@ export const EditorInfoBar = memo(() => {
     activeId ? state.idStateMap.get(activeId)?.hasUnsavedChanges : undefined,
   )
 
-  const getFileNormalInfo = useCallback(
-    debounce(async () => {
-      if (!curFile?.path) {
-        setFileNormalInfo(EMPTY_FILE_NORMAL_INFO)
-        return
-      }
-
-      try {
-        const res = await invoke<FileNormalInfo>('get_file_normal_info', {
-          path: curFile.path,
-        })
-
-        setFileNormalInfo(res)
-      } catch (error: unknown) {
-        toast.error((error as Error).message)
-      }
-    }, 500),
-    [curFile],
-  )
-
+  const filePath = curFile?.path
   useEffect(() => {
-    getFileNormalInfo()
-
-    return () => {
-      getFileNormalInfo.cancel()
+    if (!filePath) {
+      setFileNormalInfo(EMPTY_FILE_NORMAL_INFO)
+      return
     }
-  }, [hasUnsavedChanges, getFileNormalInfo])
+    let cancelled = false
+    const refresh = debounce(async () => {
+      try {
+        const info = await invoke<FileNormalInfo>('get_file_normal_info', { path: filePath })
+        if (!cancelled) setFileNormalInfo(info)
+      } catch (error) {
+        if (!cancelled) toast.error(error instanceof Error ? error.message : String(error))
+      }
+    }, 500)
+    refresh()
+    return () => {
+      cancelled = true
+      refresh.cancel()
+    }
+  }, [filePath, hasUnsavedChanges])
 
   const convertText = useCallback(
     async (variant: string) => {
@@ -234,25 +224,7 @@ export const EditorInfoBar = memo(() => {
           <EditorAreaActionButton
             icon={FileTextIcon}
             label={t('file.info')}
-            onClick={() => {
-              dialog.info({
-                title: t('file.info'),
-                width: '600px',
-                content: (
-                  <Space direction='vertical'>
-                    <span>
-                      {t('file.lastModified')}: {fileNormalInfo.last_modified}
-                    </span>
-                    <span>
-                      {t('file.size')}: {fileNormalInfo.size}
-                    </span>
-                    <span>
-                      {t('file.path')}: {curFile.path}
-                    </span>
-                  </Space>
-                ),
-              })
-            }}
+            onClick={() => openFileInfoDialog(t('file.info'), filePath)}
           />
         </Space>
       ) : (

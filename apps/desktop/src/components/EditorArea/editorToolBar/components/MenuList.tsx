@@ -8,8 +8,7 @@ import useFileCacheStore, { getFileObject } from '@/helper/files'
 import { isTextfileType } from '@/helper/fileTypeHandler'
 import { FileResultCode } from '@/helper/filesys'
 import { writeSettingData } from '@/services/app-setting'
-import { dialog } from '@/services/dialog'
-import { useEditorStateStore, useEditorStore } from '@/stores'
+import { useEditorStore } from '@/stores'
 import useAppSettingStore from '@/stores/useAppSettingStore'
 import type { DesktopMenuItemData } from '@/stores/useContextMenuStore'
 import useEditorViewTypeStore, { selectEditorViewType } from '@/stores/useEditorViewTypeStore'
@@ -19,8 +18,7 @@ import useFileTextDirectionStore, {
   type EditorTextDirection,
 } from '@/stores/useFileTextDirectionStore'
 import { invoke } from '@tauri-apps/api/core'
-import { debounce } from 'lodash'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { useTranslation } from '@/i18n'
 import {
   ArrowLeftRightIcon,
@@ -33,23 +31,14 @@ import {
   LanguagesIcon,
   SlidersHorizontalIcon,
 } from 'lucide-react'
-import { isDivider, Space, toast } from 'zens'
+import { isDivider, toast } from 'zens'
 import { EditorAreaActionButton } from '../../EditorAreaAction'
+import { openFileInfoDialog } from '../../FileInfoDialog'
 import { createPdfPrintMenuItem } from '../../pdf-print/pdfPrintMenuItem'
 import { createPdfExportMenuItem } from '../../pdf-export/pdfExportMenuItem'
 import { createPandocExportMenuItem } from '../../pandoc-export/pandocExportMenuItem'
 import { fileSaveCoordinator } from '../../fileSaveCoordinator'
 import { TextEncodingDialog } from '../../text-encoding/TextEncodingDialog'
-
-type FileNormalInfo = {
-  size: string
-  last_modified: string
-}
-
-const EMPTY_FILE_NORMAL_INFO: FileNormalInfo = {
-  size: '',
-  last_modified: '',
-}
 
 export interface MenuListProps {
   /** 目标 editor，默认使用当前全局 active editor */
@@ -112,40 +101,7 @@ export const MenuList = memo((props: MenuListProps) => {
   const { t } = useTranslation()
   const ref = useRef<HTMLButtonElement>(null)
 
-  const [fileNormalInfo, setFileNormalInfo] = useState<FileNormalInfo>(EMPTY_FILE_NORMAL_INFO)
   const [encodingFileId, setEncodingFileId] = useState<string>()
-
-  const hasUnsavedChanges = useEditorStateStore((state) =>
-    targetEditorId ? state.idStateMap.get(targetEditorId)?.hasUnsavedChanges : undefined,
-  )
-
-  const getFileNormalInfo = useCallback(
-    debounce(async () => {
-      if (!filePath) {
-        setFileNormalInfo(EMPTY_FILE_NORMAL_INFO)
-        return
-      }
-
-      try {
-        const res = await invoke<FileNormalInfo>('get_file_normal_info', {
-          path: filePath,
-        })
-
-        setFileNormalInfo(res)
-      } catch (error: unknown) {
-        toast.error((error as Error).message)
-      }
-    }, 500),
-    [filePath],
-  )
-
-  useEffect(() => {
-    getFileNormalInfo()
-
-    return () => {
-      getFileNormalInfo.cancel()
-    }
-  }, [hasUnsavedChanges, getFileNormalInfo])
 
   const convertText = useCallback(
     async (variant: string) => {
@@ -314,40 +270,9 @@ export const MenuList = memo((props: MenuListProps) => {
           label: t('file.info'),
           value: 'file_info',
           icon: InfoIcon,
-          handler: async () => {
-            let latestFileNormalInfo = fileNormalInfo
-            const infoFilePath = targetEditorId
-              ? getFileObject(targetEditorId)?.path
-              : latestFilePath
-
-            if (infoFilePath) {
-              try {
-                latestFileNormalInfo = await invoke<FileNormalInfo>('get_file_normal_info', {
-                  path: infoFilePath,
-                })
-                setFileNormalInfo(latestFileNormalInfo)
-              } catch (error: unknown) {
-                toast.error((error as Error).message)
-              }
-            }
-
-            dialog.info({
-              title: t('file.info'),
-              width: '600px',
-              content: (
-                <Space direction='vertical'>
-                  <span>
-                    {t('file.lastModified')}: {latestFileNormalInfo.last_modified}
-                  </span>
-                  <span>
-                    {t('file.size')}: {latestFileNormalInfo.size}
-                  </span>
-                  <span>
-                    {t('file.path')}: {infoFilePath}
-                  </span>
-                </Space>
-              ),
-            })
+          handler: () => {
+            const path = targetEditorId ? getFileObject(targetEditorId)?.path : latestFilePath
+            return openFileInfoDialog(t('file.info'), path)
           },
         })
       }
@@ -502,7 +427,6 @@ export const MenuList = memo((props: MenuListProps) => {
     fileName,
     filePath,
     editorViewType,
-    fileNormalInfo,
     editorTypewriterScroll,
     editorFocusMode,
     editorPlaceholder,

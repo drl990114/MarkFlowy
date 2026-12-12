@@ -7,6 +7,7 @@ import {
   type TooltipContentProps,
 } from '@/components/ui/tooltip'
 import type { LucideIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
 
 export type EditorAreaActionButtonProps = Omit<
   ButtonProps,
@@ -14,6 +15,10 @@ export type EditorAreaActionButtonProps = Omit<
 > & {
   icon: LucideIcon
   label: string
+  tooltipProps?: Pick<
+    ComponentProps<typeof Tooltip>,
+    'open' | 'onOpenChange' | 'disableHoverableContent'
+  >
   tooltipSide?: TooltipContentProps['side']
 }
 
@@ -21,13 +26,14 @@ export function EditorAreaActionButton({
   className,
   icon,
   label,
+  tooltipProps,
   tooltipSide,
   ...props
 }: EditorAreaActionButtonProps) {
   const Icon = icon
 
   return (
-    <Tooltip>
+    <Tooltip {...tooltipProps}>
       <TooltipTrigger asChild>
         <Button
           aria-label={label}

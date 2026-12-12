@@ -316,6 +316,11 @@
     "openFolderInNewWindow": "Open Folder in New Window",
     "closeFolder": "Close Folder",
     "closeDocument": "Close document",
+    "location": "File location",
+    "copyPath": "Copy file path",
+    "pathCopied": "Path copied",
+    "copyPathFailed": "Could not copy the path. Try again.",
+    "showInFolderFailed": "Could not show the file in its folder. Check that the file still exists.",
     "renameErrors": {
       "empty": "Enter a file name.",
       "invalid": "Use a valid file name without path separators or reserved characters.",

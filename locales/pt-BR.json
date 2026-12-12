@@ -316,6 +316,11 @@
     "openFolderInNewWindow": "Abrir pasta em nova janela",
     "closeFolder": "Fechar pasta",
     "closeDocument": "Fechar documento",
+    "location": "Local do arquivo",
+    "copyPath": "Copiar caminho do arquivo",
+    "pathCopied": "Caminho copiado",
+    "copyPathFailed": "Não foi possível copiar o caminho. Tente novamente.",
+    "showInFolderFailed": "Não foi possível mostrar o arquivo na pasta. Verifique se o arquivo ainda existe.",
     "renameErrors": {
       "empty": "Digite um nome de arquivo.",
       "invalid": "Use um nome de arquivo válido, sem separadores de caminho ou caracteres reservados.",

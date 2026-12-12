@@ -77,7 +77,7 @@ it('keeps the live editor, selection and scroll when its folder is attached and 
   editor.focus()
   editor.setSelectionRange(3, 8)
   editor.scrollTop = 120
-  const title = screen.getByTitle('/notes/My note.md')
+  const title = screen.getByRole('group', { name: 'My note.md' })
   expect(within(title).getByText('My note.md')).toBeTruthy()
   expect(within(title).queryByText('•')).toBeNull()
   act(() => useEditorStateStore.getState().setIdStateMap('document', { hasUnsavedChanges: true }))
@@ -103,7 +103,8 @@ it('keeps the live editor, selection and scroll when its folder is attached and 
 it('keeps named actions when tabs are hidden and reveals tabs for the second document', async () => {
   renderDocument()
   expect(screen.getByRole('button', { name: 'Draft protection retry' })).toBeTruthy()
-  const title = screen.getByTitle('/notes/My note.md')
+  const title = screen.getByRole('group', { name: 'My note.md' })
+  expect(within(title).getByRole('button', { name: 'file.location' })).toBeTruthy()
   expect(within(title).getByRole('button', { name: 'file.closeDocument' })).toBeTruthy()
   expect(screen.getAllByRole('button', { name: 'file.closeDocument' })).toHaveLength(1)
   const newDocument = screen.getByRole('button', { name: 'file.newTab' })

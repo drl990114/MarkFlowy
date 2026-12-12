@@ -1,7 +1,17 @@
-import { XIcon } from 'lucide-react'
+import { ChevronDownIcon, XIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useFileSystem, type IFile } from '@markflowy/interface'
+import { createDocumentLocationActions } from '@/components/documentLocation'
+import { EditorAreaActionButton } from '@/components/EditorArea/EditorAreaAction'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenuContent,
+  DropdownMenuItemPrimitive,
+  DropdownMenuLabel,
+  DropdownMenuRoot,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import useFileCacheStore from '@/helper/files'
@@ -21,9 +31,12 @@ export function DocumentTitle() {
   return file ? <DocumentTitleActions key={file.id} file={file} dirty={dirty} /> : null
 }
 
+type TitleHint = 'nameHint' | 'locationHint'
+
 function DocumentTitleActions({ file, dirty }: { file: IFile; dirty: boolean }) {
   const { t } = useTranslation()
   const [renaming, setRenaming] = useState(false)
+  const [popup, setPopup] = useState<TitleHint | 'menu' | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(false)
   const name =
@@ -41,17 +54,38 @@ function DocumentTitleActions({ file, dirty }: { file: IFile; dirty: boolean }) 
     setRenaming(false)
   }
 
+  const hintProps = (hint: TitleHint) => ({
+    disableHoverableContent: true,
+    open: popup === hint,
+    onOpenChange: (open: boolean) => {
+      // A delayed hover can finish after the location menu has opened.
+      setPopup((current) => {
+        if (current === 'menu') return current
+        if (open) return hint
+        return current === hint ? null : current
+      })
+    },
+  })
+
+  const openLocation = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (!file.path) return
+    event.preventDefault()
+    event.stopPropagation()
+    setPopup('menu')
+  }
+
   // Balance the dirty indicator (8px), close button (22px), and two gaps (8px).
   return (
     <div
+      role='group'
+      aria-label={name}
       className='group/document-title flex min-w-0 items-center gap-1 pl-[38px] text-ui-control font-medium text-content-primary'
       data-slot='document-title'
-      title={file.path}
     >
       {renaming ? (
         <DocumentNameInput file={file} onFinish={finishRename} />
       ) : (
-        <Tooltip>
+        <Tooltip {...hintProps('nameHint')}>
           <TooltipTrigger asChild>
             <Button
               ref={triggerRef}
@@ -61,12 +95,53 @@ function DocumentTitleActions({ file, dirty }: { file: IFile; dirty: boolean }) 
               size='sm'
               variant='ghost'
               onClick={() => setRenaming(true)}
+              onContextMenu={openLocation}
             >
               <span className='truncate'>{name}</span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{t('contextmenu.explorer.rename')}</TooltipContent>
+          <TooltipContent className='max-w-[min(32rem,90vw)] wrap-anywhere' side='bottom'>
+            {file.path && <div dir='ltr' className='whitespace-pre-wrap'>{file.path}</div>}
+            {t('contextmenu.explorer.rename')}
+          </TooltipContent>
         </Tooltip>
+      )}
+      {!renaming && file.path && (
+        <DropdownMenuRoot
+          open={popup === 'menu'}
+          onOpenChange={(open) => setPopup(open ? 'menu' : null)}
+        >
+          <DropdownMenuTrigger asChild>
+            <EditorAreaActionButton
+              icon={ChevronDownIcon}
+              label={t('file.location')}
+              onContextMenu={openLocation}
+              tooltipProps={hintProps('locationHint')}
+              tooltipSide='bottom'
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            aria-label={t('file.location')}
+            className='max-w-[min(24rem,90vw)]'
+            sideOffset={4}
+          >
+            <DropdownMenuLabel
+              dir='ltr'
+              className='max-h-[min(10rem,40vh)] overflow-y-auto select-text whitespace-pre-wrap wrap-anywhere'
+            >
+              {file.path}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {createDocumentLocationActions(file.path, t).map(
+              ({ value, label, icon: Icon, handler }) => (
+                <DropdownMenuItemPrimitive key={value} onSelect={handler}>
+                  <Icon aria-hidden='true' size={14} strokeWidth={1.75} />
+                  {label}
+                </DropdownMenuItemPrimitive>
+              ),
+            )}
+          </DropdownMenuContent>
+        </DropdownMenuRoot>
       )}
       <span className='w-2 shrink-0 text-ui-caption text-warning'>{dirty ? '•' : null}</span>
       <Tooltip>

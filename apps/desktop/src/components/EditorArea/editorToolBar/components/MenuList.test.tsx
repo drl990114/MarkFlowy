@@ -8,6 +8,11 @@ import { DEFAULT_TEXT_METADATA } from '../../textFileFormat'
 import { MenuList } from './MenuList'
 import useFileTextDirectionStore, { getFileTextDirectionKey } from '@/stores/useFileTextDirectionStore'
 import { writeSettingData } from '@/services/app-setting'
+import { dialog } from '@/services/dialog'
+import { invoke } from '@tauri-apps/api/core'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import type * as Zens from 'zens'
 import { commandRegistry } from '@/commands'
 import bus from '@/helper/eventBus'
 import type * as EditorViewTypeStore from '@/stores/useEditorViewTypeStore'
@@ -68,6 +73,12 @@ vi.mock('@/extensions/bookmarks/store', () => ({
 }))
 vi.mock('@/services/app-setting', () => ({ writeSettingData: vi.fn() }))
 vi.mock('@/services/dialog', () => ({ dialog: { info: vi.fn() } }))
+vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ writeText: vi.fn() }))
+vi.mock('@tauri-apps/plugin-opener', () => ({ revealItemInDir: vi.fn() }))
+vi.mock('zens', async (importOriginal) => ({
+  ...(await importOriginal<typeof Zens>()),
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
 vi.mock('@/services/text-file-format', () => ({
   previewFileEncoding: vi.fn(),
   applyEncodingPreview: vi.fn(),
@@ -103,6 +114,45 @@ function openMenu(editorId: string, value = 'text_encoding', showWritingOptions 
     (item) => 'value' in item && item.value === value,
   )
 }
+
+describe('file information', () => {
+  async function showInfo(editorId: string) {
+    const item = openMenu(editorId, 'file_info')
+    if (!item || !('handler' in item)) throw new Error('File information action missing')
+    await act(async () => {
+      await item.handler?.()
+    })
+    const options = vi.mocked(dialog.info).mock.calls[0][0]
+    render(<TooltipProvider>{options.content}</TooltipProvider>)
+  }
+
+  it('copies and reveals the displayed path for the originating pane', async () => {
+    await showInfo('pane')
+    expect(invoke).toHaveBeenCalledWith('get_file_normal_info', { path: '/pane.md' })
+    expect(screen.getByText('/pane.md')).toBeTruthy()
+    expect(screen.getByText(/1 KB/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'file.copyPath' }))
+    fireEvent.click(screen.getByRole('button', { name: 'contextmenu.explorer.show_in_folder' }))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('/pane.md')
+    expect(revealItemInDir).toHaveBeenCalledExactlyOnceWith('/pane.md')
+  })
+
+  it('hides the location controls for a document without a disk path', async () => {
+    await showInfo('draft')
+    expect(invoke).not.toHaveBeenCalledWith('get_file_normal_info', expect.anything())
+    expect(screen.queryByRole('button', { name: 'file.copyPath' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'contextmenu.explorer.show_in_folder' })).toBeNull()
+  })
+
+  it('keeps the path available when file metadata cannot be read', async () => {
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('File unavailable'))
+    await showInfo('pane')
+    expect(screen.getByText('/pane.md')).toBeTruthy()
+    expect(screen.getByText(/file.size/).textContent).toContain('—')
+    fireEvent.click(screen.getByRole('button', { name: 'file.copyPath' }))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('/pane.md')
+  })
+})
 
 describe('toolbar bookmarks', () => {
   it('edits the bookmark belonging to this pane using the new target model', () => {

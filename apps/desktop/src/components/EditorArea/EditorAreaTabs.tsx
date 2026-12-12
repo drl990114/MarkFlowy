@@ -1,14 +1,13 @@
 import { EVENT } from '@/constants'
 import useFileCacheStore from '@/helper/files'
-import { logger } from '@/helper/logger'
 import { checkUnsavedFiles, getUnsavedFileIds, saveUnsavedFiles } from '@/services/checkUnsavedFiles'
 import { useEditorStateStore, useEditorStore } from '@/stores'
-import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { memo, type DragEvent, useCallback, useEffect, useRef } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon, XIcon } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 import styled from 'styled-components'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { createDocumentLocationActions } from '../documentLocation'
 import { showContextMenu } from '../ui-v2/ContextMenu'
 import { EditorAreaHeader } from './EditorAreaHeader'
 import { EditorAreaActionButton } from './EditorAreaAction'
@@ -232,19 +231,15 @@ const EditorAreaTab = memo((props: EditorAreaTabProps) => {
   const handleContextMenu = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
     e.stopPropagation()
     e.preventDefault()
+    const locationActions = filePath
+      ? createDocumentLocationActions(filePath, t, useEditorStore.getState().getRootPath())
+      : []
     showContextMenu({
       x: e.clientX,
       y: e.clientY,
       items: [
-        ...(filePath ? [{
-          label: t('contextmenu.explorer.show_in_folder'),
-          value: 'show_in_folder',
-          handler: () => {
-            void revealItemInDir(filePath).catch((error) => {
-              logger.error('Failed to reveal editor tab file:', error)
-            })
-          },
-        }] : []),
+        ...locationActions,
+        ...(locationActions.length ? [{ type: 'divider' as const }] : []),
         ...(preview ? [{
           label: t('contextmenu.editor_tab.keep_open'),
           value: 'keep_open',
@@ -339,8 +334,14 @@ const EditorAreaTab = memo((props: EditorAreaTabProps) => {
       onDrop={handleDrop}
       onMouseDown={handleMiddleClick}
     >
-      <Tooltip>
-        <TooltipTrigger asChild>
+      <Tooltip disableHoverableContent>
+        <TooltipTrigger
+          asChild
+          onFocus={(event) => {
+            // Radix restores focus after a mouse menu action even when the pointer left the tab.
+            if (!event.currentTarget.matches(':focus-visible')) event.preventDefault()
+          }}
+        >
           <button
             aria-label={[
               fileName,
@@ -378,8 +379,8 @@ const EditorAreaTab = memo((props: EditorAreaTabProps) => {
             ) : null}
           </button>
         </TooltipTrigger>
-        <TooltipContent>
-          {fileName}
+        <TooltipContent className='max-w-[min(32rem,90vw)] wrap-anywhere'>
+          <div dir='ltr' className='whitespace-pre-wrap'>{filePath || fileName}</div>
           {preview ? <div>{t('contextmenu.editor_tab.preview_hint')}</div> : null}
         </TooltipContent>
       </Tooltip>

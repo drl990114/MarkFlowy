@@ -281,6 +281,11 @@
     "openFolderInNewWindow": "Abrir carpeta en una ventana nueva",
     "closeFolder": "Cerrar carpeta",
     "closeDocument": "Cerrar documento",
+    "location": "Ubicación del archivo",
+    "copyPath": "Copiar ruta del archivo",
+    "pathCopied": "Ruta copiada",
+    "copyPathFailed": "No se pudo copiar la ruta. Vuelve a intentarlo.",
+    "showInFolderFailed": "No se pudo mostrar el archivo en su carpeta. Comprueba que el archivo siga existiendo.",
     "renameErrors": {
       "empty": "Introduce un nombre de archivo.",
       "invalid": "Usa un nombre de archivo válido sin separadores de ruta ni caracteres reservados.",

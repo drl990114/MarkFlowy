@@ -281,6 +281,11 @@
     "openFolderInNewWindow": "Ouvrir le dossier dans une nouvelle fenêtre",
     "closeFolder": "Fermer le dossier",
     "closeDocument": "Fermer le document",
+    "location": "Emplacement du fichier",
+    "copyPath": "Copier le chemin du fichier",
+    "pathCopied": "Chemin copié",
+    "copyPathFailed": "Impossible de copier le chemin. Réessayez.",
+    "showInFolderFailed": "Impossible d’afficher le fichier dans son dossier. Vérifiez que le fichier existe toujours.",
     "renameErrors": {
       "empty": "Saisissez un nom de fichier.",
       "invalid": "Utilisez un nom de fichier valide sans séparateurs de chemin ni caractères réservés.",

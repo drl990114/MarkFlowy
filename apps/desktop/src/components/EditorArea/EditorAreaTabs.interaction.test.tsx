@@ -11,6 +11,10 @@ import { closeEditorTab } from './closeEditorTab'
 const state = vi.hoisted(() => ({
   dirty: true,
   path: 'C:\\Notes\\Document.md' as string | undefined,
+  root: undefined as string | undefined,
+  copy: vi.fn(),
+  success: vi.fn(),
+  error: vi.fn(),
   close: vi.fn(),
   closeAll: vi.fn(),
   closeOthers: vi.fn(),
@@ -35,10 +39,13 @@ vi.mock('@/helper/files', () => ({
     selector({ entries: { file: { name: 'Document.md', path: state.path }, other: { name: 'Other.md' } } }),
 }))
 vi.mock('@tauri-apps/plugin-opener', () => ({ revealItemInDir: state.reveal }))
+vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ writeText: state.copy }))
+vi.mock('zens', () => ({ toast: { success: state.success, error: state.error } }))
 vi.mock('@/stores', async () => {
   const { useSyncExternalStore } = await import('react')
   const editor = {
     activeGroupId: 'group',
+    getRootPath: () => state.root,
     getGroup: () => state.group,
     closeFileInGroup: state.close,
     closeAllFilesInGroup: state.closeAll,
@@ -87,8 +94,10 @@ function tabs() {
 beforeEach(() => {
   state.dirty = true
   state.path = 'C:\\Notes\\Document.md'
-  state.group.previewId = undefined
+  state.root = undefined
+  state.group = { id: 'group', activeId: 'file', opened: ['file'], previewId: undefined }
   vi.clearAllMocks()
+  state.copy.mockResolvedValue(undefined)
   state.reveal.mockResolvedValue(undefined)
   state.check.mockImplementation(() => (state.dirty ? 1 : 0))
   state.save.mockResolvedValue(true)
@@ -101,6 +110,95 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('editor tab file location', () => {
+  function locationMenu() {
+    render(tabs())
+    const tab = screen.getByRole('tab', { name: /^Document\.md/ })
+    fireEvent.contextMenu(tab)
+    return (state.menu.mock.calls[0][0] as Parameters<typeof showContextMenu>[0]).items
+  }
+
+  it('shows the saved path and preview hint only until the pointer leaves the tab', async () => {
+    state.group.previewId = 'file'
+    render(tabs())
+    const tab = screen.getByRole('tab')
+    fireEvent.pointerMove(tab, { pointerType: 'mouse' })
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip.textContent).toContain(state.path)
+    expect(tooltip.textContent).toContain('contextmenu.editor_tab.preview_hint')
+    fireEvent.pointerLeave(tab, { relatedTarget: tooltip })
+    expect(tooltip.isConnected).toBe(false)
+  })
+
+  it('keeps focus after a mouse menu action without reopening the path over the toolbar', () => {
+    render(tabs())
+    const tab = screen.getByRole('tab')
+    const matches = tab.matches.bind(tab)
+    const pointerFocus = vi.spyOn(tab, 'matches').mockImplementation(
+      (selector) => selector !== ':focus-visible' && matches(selector),
+    )
+    act(() => tab.focus())
+    expect(document.activeElement).toBe(tab)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    pointerFocus.mockRestore()
+    act(() => {
+      tab.blur()
+      tab.focus()
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain(state.path)
+  })
+
+  it('copies the clicked background tab path without selecting or closing it', async () => {
+    state.group = { id: 'group', activeId: 'other', opened: ['file', 'other'], previewId: undefined }
+    const menu = locationMenu()
+    expect(menu.slice(0, 3)).toMatchObject([
+      { value: 'show_in_folder' },
+      { value: 'copy_path', label: 'file.copyPath' },
+      { type: 'divider' },
+    ])
+    const copy = menu[1]
+    if ('handler' in copy) await copy.handler?.()
+    expect(state.copy).toHaveBeenCalledExactlyOnceWith('C:\\Notes\\Document.md')
+    expect(state.success).toHaveBeenCalledWith('file.pathCopied')
+    expect(state.open).not.toHaveBeenCalled()
+    expect(state.close).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['/notes/', '/notes/docs/笔记 1.md', 'docs/笔记 1.md'],
+    ['/', '/notes/Hello.md', 'notes/Hello.md'],
+    ['c:/notes', 'C:\\Notes\\Work\\Plan.md', 'Work/Plan.md'],
+    ['\\\\server\\Notes', '\\\\server\\Notes\\Plan.md', 'Plan.md'],
+  ])('offers a workspace-relative path under %s', async (root, path, relative) => {
+    state.root = root
+    state.path = path
+    const copy = locationMenu().find((item) => 'value' in item && item.value === 'copy_relative_path')
+    expect(copy).toMatchObject({ label: 'contextmenu.explorer.copy_relative_path' })
+    if (copy && 'handler' in copy) await copy.handler?.()
+    expect(state.copy).toHaveBeenCalledExactlyOnceWith(relative)
+  })
+
+  it.each(['/notes-backup/a.md', '/Notes/a.md', '/notes/../outside.md', '/notes'])(
+    'omits relative copy outside the workspace or for its root: %s',
+    (path) => {
+      state.root = '/notes'
+      state.path = path
+      const menu = locationMenu()
+      expect(menu.some((item) => 'value' in item && item.value === 'copy_path')).toBe(true)
+      expect(menu.some((item) => 'value' in item && item.value === 'copy_relative_path')).toBe(false)
+    },
+  )
+
+  it('reports failed clipboard and file manager operations without claiming success', async () => {
+    state.copy.mockRejectedValueOnce(new Error('Clipboard busy'))
+    state.reveal.mockRejectedValueOnce(new Error('File missing'))
+    const [reveal, copy] = locationMenu()
+    if ('handler' in copy) await copy.handler?.()
+    if ('handler' in reveal) await reveal.handler?.()
+    expect(state.error).toHaveBeenCalledWith('file.copyPathFailed')
+    expect(state.error).toHaveBeenCalledWith('file.showInFolderFailed')
+    expect(state.success).not.toHaveBeenCalled()
+  })
+
   it('reveals the right-clicked file in the system file manager without closing the tab', async () => {
     render(tabs())
     fireEvent.contextMenu(screen.getByRole('tab'))
@@ -119,7 +217,12 @@ describe('editor tab file location', () => {
     fireEvent.contextMenu(screen.getByRole('tab'))
     const menu = state.menu.mock.calls[0][0] as Parameters<typeof showContextMenu>[0]
 
-    expect(menu.items.some((item) => 'value' in item && item.value === 'show_in_folder')).toBe(false)
+    expect(menu.items[0]).toMatchObject({ value: 'close' })
+    expect(
+      menu.items.some(
+        (item) => 'value' in item && ['show_in_folder', 'copy_path', 'copy_relative_path'].includes(item.value),
+      ),
+    ).toBe(false)
   })
 })
 

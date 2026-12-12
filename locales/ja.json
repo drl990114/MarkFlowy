@@ -289,6 +289,11 @@
     "openFolderInNewWindow": "新しいウィンドウでフォルダーを開く",
     "closeFolder": "フォルダーを閉じる",
     "closeDocument": "ドキュメントを閉じる",
+    "location": "ファイルの場所",
+    "copyPath": "ファイルパスをコピー",
+    "pathCopied": "パスをコピーしました",
+    "copyPathFailed": "パスをコピーできませんでした。もう一度お試しください。",
+    "showInFolderFailed": "ファイルの場所を開けませんでした。ファイルが存在するか確認してください。",
     "renameErrors": {
       "empty": "ファイル名を入力してください。",
       "invalid": "パス区切り文字や予約文字を含まない有効なファイル名を使用してください。",
