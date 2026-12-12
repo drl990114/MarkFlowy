@@ -470,6 +470,10 @@
       "editor_redo": "Refazer",
       "editor_undo": "Desfazer",
       "editor_paste": "Colar texto selecionado no editor",
+      "editor_foldSection": "Recolher a seção atual",
+      "editor_unfoldSection": "Expandir a seção atual",
+      "editor_foldAllSections": "Recolher todas as seções",
+      "editor_unfoldAllSections": "Expandir todas as seções",
       "editor_insertTableRowAbove": "Inserir linha da tabela acima",
       "editor_insertTableRowBelow": "Inserir linha da tabela abaixo",
       "editor_toggleStrong": "Alternar para negrito",
@@ -657,6 +661,10 @@
         "typewriter_scroll": {
           "label": "Rolagem de máquina de escrever",
           "desc": "Quando ativada, o cursor fica centralizado na área de visualização durante a edição."
+        },
+        "focus_mode": {
+          "label": "Modo de foco",
+          "desc": "No modo WYSIWYG, esmaece os outros parágrafos para destacar o atual."
         },
         "caret_animation": {
           "label": "Cursor suave",

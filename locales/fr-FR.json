@@ -579,6 +579,10 @@
           "label": "Défilement de la machine à écrire",
           "desc": "Une fois activé, le curseur s'affiche au center de la vue lors de l'édition."
         },
+        "focus_mode": {
+          "label": "Mode concentration",
+          "desc": "En mode WYSIWYG, estomper les autres paragraphes pour mettre en évidence le paragraphe actif."
+        },
         "caret_animation": {
           "label": "Curseur fluide",
           "desc": "Anime le curseur du texte en mode WYSIWYG. Respecte la préférence du système de réduire les animations."
@@ -1186,6 +1190,10 @@
       "editor_redo": "Refaire",
       "editor_undo": "Annuler",
       "editor_paste": "Coller le texte sélectionné dans l'éditeur",
+      "editor_foldSection": "Replier la section active",
+      "editor_unfoldSection": "Déplier la section active",
+      "editor_foldAllSections": "Replier toutes les sections",
+      "editor_unfoldAllSections": "Déplier toutes les sections",
       "editor_insertTableRowAbove": "Insérer une ligne de tableau au-dessus",
       "editor_insertTableRowBelow": "Insérer une ligne de tableau en dessous",
       "editor_toggleStrong": "Basculer vers la marque audacieuse",

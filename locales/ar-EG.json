@@ -470,6 +470,10 @@
       "editor_redo": "إعادة",
       "editor_undo": "تراجع",
       "editor_paste": "لصق النص المحدد في المحرر",
+      "editor_foldSection": "طيّ القسم الحالي",
+      "editor_unfoldSection": "توسيع القسم الحالي",
+      "editor_foldAllSections": "طيّ كل الأقسام",
+      "editor_unfoldAllSections": "توسيع كل الأقسام",
       "editor_insertTableRowAbove": "إدراج صف في الجدول أعلاه",
       "editor_insertTableRowBelow": "إدراج صف في الجدول أسفله",
       "editor_toggleStrong": "تبديل إلى الخط العريض",
@@ -657,6 +661,10 @@
         "typewriter_scroll": {
           "label": "تمرير الآلة الكاتبة",
           "desc": "عند التفعيل، يتوسّط مؤشر الكتابة منطقة العرض أثناء التحرير."
+        },
+        "focus_mode": {
+          "label": "وضع التركيز",
+          "desc": "في وضع WYSIWYG، خفّف سطوع الفقرات الأخرى لإبراز الفقرة الحالية."
         },
         "caret_animation": {
           "label": "المؤشر السلس",

@@ -30,8 +30,8 @@ export const EditorWrapper = styled.div.attrs<EditorWrapperProps>(({ $contentWid
   grid-template-columns: 1fr;
   --rme-editor-content-width: var(--mf-reader-content-width);
   --rme-editor-inline-padding: clamp(20px, 5vw, 48px);
-  /* Match both sides to the block controls: 36px handle + 6px gap + 22px fold + 4px hit area. */
-  --mf-capricorn-inline-padding: 68px;
+  /* Match both sides to the block controls: 36px handle + 6px gap + 24px fold + 4px hit area. */
+  --mf-capricorn-inline-padding: 70px;
   --rme-editor-line-height: ${(props) => props.$rootLineHeight};
   ${(props) => props.$codeFontSize && css`--rme-code-font-size: ${props.$codeFontSize};`}
   ${(props) => props.$codeLineHeight && css`--rme-code-line-height: ${props.$codeLineHeight};`}

@@ -46,6 +46,7 @@ const names = new Set([
   'themeFontSize',
   'wysiwygRootLineHeight',
   'editorCaretAnimation',
+  'editorFocusMode',
   'linkEditMode',
   'globalTextDirection',
   'textDirectionKey',
@@ -135,6 +136,7 @@ const Harness = runInNewContext(compiled, {
     editor_source_font_size?: number
     editor_source_line_height?: string
     editor_caret_animation?: unknown
+    editor_focus_mode?: unknown
     editor_link_edit_mode?: 'popover' | 'markdown'
     editor_text_direction?: unknown
     editor_placeholder?: boolean
@@ -185,6 +187,16 @@ describe('TextEditor Capricorn typography settings', () => {
     for (const saved of [true, false, true, undefined, null, 'true']) {
       rerender(<Harness settings={{ editor_caret_animation: saved }} onOptions={onOptions} />)
       expect(onOptions.mock.lastCall?.[0].caretAnimation).toBe(saved === true)
+    }
+  })
+
+  it('only enables focus mode for an explicit true preference and updates it live', () => {
+    const onOptions = vi.fn()
+    const { rerender } = render(<Harness settings={{}} onOptions={onOptions} />)
+    expect(onOptions.mock.lastCall?.[0].focusMode).toBe(false)
+    for (const saved of [true, false, true, undefined, null, 'true']) {
+      rerender(<Harness settings={{ editor_focus_mode: saved }} onOptions={onOptions} />)
+      expect(onOptions.mock.lastCall?.[0].focusMode).toBe(saved === true)
     }
   })
 
@@ -322,9 +334,10 @@ describe('TextEditor Capricorn typography settings', () => {
   it('subscribes to shortcut changes and includes them in the memoized runtime options', () => {
     const onOptions = vi.fn()
     const { rerender } = render(<Harness settings={{}} onOptions={onOptions} />)
-    expect(onOptions.mock.lastCall?.[0].keybindingConfiguration.customizations).toEqual([
-      { type: 'disable', targetRuleId: 'editor.find.open.default' },
-    ])
+    expect(onOptions.mock.lastCall?.[0].keybindingConfiguration.customizations).toContainEqual({
+      type: 'disable',
+      targetRuleId: 'editor.find.open.default',
+    })
     rerender(<Harness settings={{}} keymap={{ toggleStrong: 'mod-Alt-b' }} onOptions={onOptions} />)
     expect(onOptions.mock.lastCall?.[0].keybindingConfiguration.customizations).toContainEqual({
       type: 'replace',

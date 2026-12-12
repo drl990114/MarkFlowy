@@ -579,6 +579,10 @@
           "label": "Desplazamiento de la máquina de escribir",
           "desc": "Una vez habilitado, el cursor se mostrará en la ventana de visualización en el momento de la edición."
         },
+        "focus_mode": {
+          "label": "Modo de concentración",
+          "desc": "En el modo WYSIWYG, atenúa los demás párrafos para resaltar el actual."
+        },
         "caret_animation": {
           "label": "Cursor suave",
           "desc": "Anima el cursor del texto en modo WYSIWYG. Respeta la preferencia del sistema de reducir el movimiento."
@@ -1186,6 +1190,10 @@
       "editor_redo": "Rehacer",
       "editor_undo": "Deshacer",
       "editor_paste": "Pegar texto seleccionado en el editor",
+      "editor_foldSection": "Contraer la sección actual",
+      "editor_unfoldSection": "Expandir la sección actual",
+      "editor_foldAllSections": "Contraer todas las secciones",
+      "editor_unfoldAllSections": "Expandir todas las secciones",
       "editor_insertTableRowAbove": "Insertar fila de tabla arriba",
       "editor_insertTableRowBelow": "Insertar fila de tabla abajo",
       "editor_toggleStrong": "Alternar a marca en negrita",

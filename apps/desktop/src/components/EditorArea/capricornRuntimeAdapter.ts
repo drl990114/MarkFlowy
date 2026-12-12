@@ -167,6 +167,7 @@ export type CapricornThemeStyle =
 export interface CapricornEditorSettings {
   /** Opt-in body caret animation. Respects reduced motion and defaults to false. */
   caretAnimation?: boolean
+  focusMode?: boolean
   /** Paragraph direction, independent of interface localization and Markdown. */
   textDirection?: 'auto' | 'ltr' | 'rtl'
   snippets?: false | CapricornSnippetsOptions

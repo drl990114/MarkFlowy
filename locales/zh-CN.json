@@ -679,6 +679,10 @@
           "label": "打字机滚动",
           "desc": "启用后，光标将在编辑时居中显示在视口中。"
         },
+        "focus_mode": {
+          "label": "专注模式",
+          "desc": "在所见即所得模式下突出当前段落，淡化其他段落。"
+        },
         "caret_animation": {
           "label": "丝滑光标",
           "desc": "为所见即所得模式的正文光标启用平滑动画，遵循系统的减少动态效果设置。"
@@ -1219,6 +1223,10 @@
       "editor_redo": "重做",
       "editor_undo": "撤销",
       "editor_paste": "在编辑器中粘贴所选文本",
+      "editor_foldSection": "折叠当前章节",
+      "editor_unfoldSection": "展开当前章节",
+      "editor_foldAllSections": "折叠全部章节",
+      "editor_unfoldAllSections": "展开全部章节",
       "editor_insertTableRowAbove": "在上方插入表格行",
       "editor_insertTableRowBelow": "在下方插入表格行",
       "editor_toggleStrong": "切换到粗体标记",

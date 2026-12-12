@@ -16,6 +16,7 @@ import type { Bookmark } from '@/extensions/bookmarks/types'
 const mocks = vi.hoisted(() => ({
   showMenu: vi.fn<(params: IShowContextMenuParams) => void>(),
   save: vi.fn(),
+  settings: {} as Record<string, unknown>,
   findBookmark: vi.fn<(path: string) => Bookmark | undefined>(),
   files: {
     pane: { id: 'pane', name: 'pane.md', path: '/pane.md', kind: 'file', ext: 'md' },
@@ -45,7 +46,7 @@ vi.mock('@/stores', () => ({
 }))
 vi.mock('@/stores/useAppSettingStore', () => ({
   default: (selector: (state: { settingData: Record<string, unknown> }) => unknown) =>
-    selector({ settingData: {} }),
+    selector({ settingData: mocks.settings }),
 }))
 vi.mock('@/stores/useEditorViewTypeStore', async (importOriginal) => ({
   ...(await importOriginal<typeof EditorViewTypeStore>()),
@@ -78,6 +79,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.settings = {}
   useFileTextDirectionStore.setState({ directions: {} })
   mocks.save.mockResolvedValue(true)
   mocks.findBookmark.mockReset()
@@ -90,10 +92,10 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-function openMenu(editorId: string, value = 'text_encoding') {
+function openMenu(editorId: string, value = 'text_encoding', showWritingOptions = false) {
   render(
     <TooltipProvider>
-      <MenuList editorId={editorId} />
+      <MenuList editorId={editorId} showWritingOptions={showWritingOptions} />
     </TooltipProvider>,
   )
   fireEvent.click(screen.getByRole('button', { name: 'action.more' }))
@@ -212,9 +214,27 @@ it('retains the originating pane when a More-menu view command is selected', () 
   })
 })
 
+it.each([false, true])(
+  'toggles focus mode from the writing toolbar when enabled is %s',
+  (enabled) => {
+    mocks.settings = { editor_focus_mode: enabled }
+    const menu = openMenu('pane', 'view_switcher', true)
+    if (!menu || !('children' in menu)) throw new Error('View menu missing')
+    const item = menu.children?.find((entry) => 'value' in entry && entry.value === 'focus_mode')
+    expect(item).toMatchObject({
+      checked: enabled,
+      label: 'settings.editor.behavior.focus_mode.label',
+    })
+    if (!item || !('handler' in item)) throw new Error('Focus mode action missing')
+    act(() => item.handler?.())
+    expect(writeSettingData).toHaveBeenCalledWith({ key: 'editor_focus_mode' }, !enabled)
+  },
+)
+
 it('offers window zoom commands in the existing View submenu', async () => {
   const viewMenu = openMenu('pane', 'view_switcher')
   if (!viewMenu || !('children' in viewMenu)) throw new Error('View menu missing')
+  expect(viewMenu.children).not.toContainEqual(expect.objectContaining({ value: 'focus_mode' }))
   vi.mocked(commandRegistry.execute).mockResolvedValue(undefined)
   for (const command of ['app_zoomIn', 'app_zoomOut', 'app_zoomReset']) {
     const item = viewMenu.children?.find((entry) => 'value' in entry && entry.value === command)

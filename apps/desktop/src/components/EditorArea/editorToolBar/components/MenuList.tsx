@@ -58,7 +58,7 @@ export interface MenuListProps {
   /** 是否显示视图切换选项 */
   showViewSwitcher?: boolean
   /** 是否显示打字机滚动选项 */
-  showTypewriterScroll?: boolean
+  showWritingOptions?: boolean
   /** 是否显示文件信息 */
   showFileInfo?: boolean
   /** 是否显示书签 */
@@ -80,7 +80,7 @@ export const MenuList = memo((props: MenuListProps) => {
     editorId,
     groupId,
     showViewSwitcher = true,
-    showTypewriterScroll = false,
+    showWritingOptions = false,
     showFileInfo = true,
     showBookmark = true,
     showExport = true,
@@ -104,6 +104,9 @@ export const MenuList = memo((props: MenuListProps) => {
   )
   const editorTypewriterScroll = useAppSettingStore(
     (state) => state.settingData.editor_typewriter_scroll,
+  )
+  const editorFocusMode = useAppSettingStore(
+    (state) => state.settingData.editor_focus_mode === true,
   )
   const editorPlaceholder = useAppSettingStore((state) => state.settingData.editor_placeholder)
   const { t } = useTranslation()
@@ -229,13 +232,21 @@ export const MenuList = memo((props: MenuListProps) => {
         },
       })), { type: 'divider' })
 
-      if (showTypewriterScroll) {
+      if (showWritingOptions) {
         viewItems.push({
           label: t('settings.editor.behavior.typewriter_scroll.label'),
           value: 'typewriter_scroll',
           checked: editorTypewriterScroll,
           handler: () => {
             writeSettingData({ key: 'editor_typewriter_scroll' }, !editorTypewriterScroll)
+          },
+        })
+        viewItems.push({
+          label: t('settings.editor.behavior.focus_mode.label'),
+          value: 'focus_mode',
+          checked: editorFocusMode,
+          handler: () => {
+            writeSettingData({ key: 'editor_focus_mode' }, !editorFocusMode)
           },
         })
       }
@@ -493,11 +504,12 @@ export const MenuList = memo((props: MenuListProps) => {
     editorViewType,
     fileNormalInfo,
     editorTypewriterScroll,
+    editorFocusMode,
     editorPlaceholder,
     t,
     convertText,
     showViewSwitcher,
-    showTypewriterScroll,
+    showWritingOptions,
     showFileInfo,
     showBookmark,
     showExport,

@@ -742,6 +742,9 @@ function TextEditor(props: TextEditorProps) {
   const editorCaretAnimation = useAppSettingStore(
     (state) => state.settingData.editor_caret_animation === true,
   )
+  const editorFocusMode = useAppSettingStore(
+    (state) => state.settingData.editor_focus_mode === true,
+  )
   const linkEditMode = useAppSettingStore((state) =>
     state.settingData.editor_link_edit_mode === 'markdown' ? 'markdown' : 'popover',
   )
@@ -2571,6 +2574,7 @@ function TextEditor(props: TextEditorProps) {
 
     return {
       caretAnimation: editorCaretAnimation,
+      focusMode: editorFocusMode,
       snippets: snippetOptions,
       clipboard: capricornClipboard,
       commands: capricornClipboardCommands,
@@ -2635,6 +2639,7 @@ function TextEditor(props: TextEditorProps) {
     }
   }, [
     editorCaretAnimation,
+    editorFocusMode,
     editorFirstLineIndent,
     snippetOptions,
     delegateOptions,

@@ -27,6 +27,28 @@ describe('command and binding contracts', () => {
     })
   })
 
+  it.each(['mac', 'windows', 'linux'] as const)(
+    'keeps section folding configurable without conflicts on %s',
+    (platform) => {
+      const bindings = getDefaultKeybindings(platform)
+      for (const command of [
+        'editor_foldSection',
+        'editor_unfoldSection',
+        'editor_foldAllSections',
+        'editor_unfoldAllSections',
+      ]) {
+        const binding = bindings.find((rule) => rule.command === command)!
+        expect(binding).toMatchObject({
+          configurable: true,
+          target: 'editor',
+          when: 'editor_focus',
+        })
+        expect(binding.keys.length).toBeGreaterThan(0)
+        expect(keybindingProblem(bindings, binding.id, binding.keys)).toBeUndefined()
+      }
+    },
+  )
+
   it('defines unique rules with known commands and explicit editor adapters', () => {
     expect(new Set(keybindingCommands.map((command) => command.id)).size).toBe(
       keybindingCommands.length,
@@ -38,7 +60,9 @@ describe('command and binding contracts', () => {
       expect(getKeybindingCommand(rule.command)).toBeDefined()
     for (const command of keybindingCommands) {
       if (command.target === 'editor')
-        expect(command.editor?.rme ?? command.editor?.capricornCommand).toBeTruthy()
+        expect(
+          command.editor?.rme ?? command.editor?.capricornCommand ?? command.editor?.capricornRule,
+        ).toBeTruthy()
     }
   })
 

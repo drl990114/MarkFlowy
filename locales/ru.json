@@ -470,6 +470,10 @@
       "editor_redo": "Повтор",
       "editor_undo": "Отмена",
       "editor_paste": "Вставить текст из буфера обмена",
+      "editor_foldSection": "Свернуть текущий раздел",
+      "editor_unfoldSection": "Развернуть текущий раздел",
+      "editor_foldAllSections": "Свернуть все разделы",
+      "editor_unfoldAllSections": "Развернуть все разделы",
       "editor_insertTableRowAbove": "Вставить строку таблицы выше",
       "editor_insertTableRowBelow": "Вставить строку таблицы ниже",
       "editor_toggleStrong": "Включить или отключить полужирное начертание",
@@ -657,6 +661,10 @@
         "typewriter_scroll": {
           "label": "Прокрутка как на пишущей машинке",
           "desc": "При редактировании курсор остаётся в центре области просмотра."
+        },
+        "focus_mode": {
+          "label": "Режим концентрации",
+          "desc": "В режиме WYSIWYG приглушать остальные абзацы, чтобы выделить текущий."
         },
         "caret_animation": {
           "label": "Плавное движение курсора",

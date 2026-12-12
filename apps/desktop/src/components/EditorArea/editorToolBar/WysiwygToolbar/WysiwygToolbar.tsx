@@ -282,7 +282,12 @@ export const WysiwygToolbar: FC<WysiwygToolbarProps> = (props) => {
       <ToolbarSection id='common' registerWidth={registerItemWidth} hidden={false}>
         <ViewSwitcher editorId={targetEditorId} groupId={groupId} />
         <InsertBlockMenu editorId={targetEditorId} groupId={groupId} />
-        <MenuList editorId={targetEditorId} groupId={groupId} prependItems={overflowMenuItems} showTypewriterScroll />
+        <MenuList
+          editorId={targetEditorId}
+          groupId={groupId}
+          prependItems={overflowMenuItems}
+          showWritingOptions
+        />
       </ToolbarSection>
 
       {TOOLBAR_GROUPS.map((group) => (

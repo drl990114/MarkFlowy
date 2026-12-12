@@ -352,6 +352,13 @@ export const getSettingMap = (
           title: { i18nKey: 'settings.editor.behavior.caret_animation.label' },
           desc: { i18nKey: 'settings.editor.behavior.caret_animation.desc' },
         },
+        focusMode: {
+          key: 'editor_focus_mode',
+          type: 'switch',
+          defaultValue: false,
+          title: { i18nKey: 'settings.editor.behavior.focus_mode.label' },
+          desc: { i18nKey: 'settings.editor.behavior.focus_mode.desc' },
+        },
         linkEditMode: {
           key: 'editor_link_edit_mode',
           type: 'select',

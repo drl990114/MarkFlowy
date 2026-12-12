@@ -177,6 +177,7 @@ export function CapricornEditor({
   optionsRef.current = {
     ...options,
     caretAnimation: options.caretAnimation ?? false,
+    focusMode: options.focusMode ?? false,
     style: runtimeStyle,
   }
 
@@ -305,6 +306,7 @@ export function CapricornEditor({
         const changedSettings = (
           [
             'caretAnimation',
+            'focusMode',
             'className',
             'codeEditor',
             'codeBlockLineWrapping',
@@ -596,8 +598,11 @@ export function CapricornEditor({
   }, [active, attempt, reportUnavailable, state])
 
   useEffect(() => {
+    const adapter = adapterRef.current
+    if (!adapter) return
     const settings: CapricornEditorSettings = {
       caretAnimation: options.caretAnimation ?? false,
+      focusMode: options.focusMode ?? false,
       snippets: options.snippets,
       codeBlockLineWrapping: options.codeBlockLineWrapping,
       codeEditor: options.codeEditor,
@@ -613,9 +618,22 @@ export function CapricornEditor({
       textDirection: options.textDirection,
       typewriter: options.typewriter,
     }
-    adapterRef.current?.updateSettings(settings)
+    // Like setMode, live settings flush the runtime's own root. Wait for the host commit.
+    let canceled = false
+    queueMicrotask(() => {
+      if (canceled || adapterRef.current !== adapter) return
+      try {
+        adapter.updateSettings(settings)
+      } catch (error) {
+        onErrorRef.current(error)
+      }
+    })
+    return () => {
+      canceled = true
+    }
   }, [
     options.caretAnimation,
+    options.focusMode,
     options.snippets,
     options.className,
     options.codeBlockLineWrapping,

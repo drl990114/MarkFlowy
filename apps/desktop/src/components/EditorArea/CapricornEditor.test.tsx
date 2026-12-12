@@ -223,6 +223,35 @@ describe('CapricornEditor typography', () => {
     report?.({ stage: 'ready', elapsedMs: 9 })
     expect(onOpenProgress).toHaveBeenCalledTimes(calls)
   })
+  it('applies only the last committed focus preference and drops pending updates on unmount', async () => {
+    const adapter = createMountAdapter()
+    vi.mocked(loadCapricornRuntimeFactory).mockResolvedValue(vi.fn())
+    vi.mocked(createCapricornRuntimeAdapter).mockReturnValue(adapter)
+    const props = {
+      active: true,
+      initialMarkdown: '# Markdown',
+      onChange: vi.fn(),
+      onError: vi.fn(),
+      onUnavailable: vi.fn(),
+    }
+    const view = (focusMode: boolean) => <CapricornEditor {...props} options={{ focusMode }} />
+    const { rerender, unmount } = render(view(false))
+    await waitFor(() => expect(createCapricornRuntimeAdapter).toHaveBeenCalledOnce())
+    vi.mocked(adapter.updateSettings).mockClear()
+    rerender(view(true))
+    rerender(view(false))
+    expect(adapter.updateSettings).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(adapter.updateSettings).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ focusMode: false }),
+    )
+    rerender(view(true))
+    unmount()
+    await Promise.resolve()
+    expect(adapter.updateSettings).toHaveBeenCalledOnce()
+    expect(adapter.destroy).toHaveBeenCalledOnce()
+  })
+
   it('updates placeholder settings on the mounted editor without publishing content', async () => {
     const adapter = createMountAdapter('Unsaved text')
     vi.mocked(loadCapricornRuntimeFactory).mockResolvedValue(vi.fn())
@@ -243,6 +272,7 @@ describe('CapricornEditor typography', () => {
     )
     for (const placeholder of [{ enabled: true, placeholder: 'Write here' }, false, 'New hint']) {
       rerender(<CapricornEditor {...props} options={{ placeholder }} />)
+      await Promise.resolve()
       expect(adapter.updateSettings).toHaveBeenLastCalledWith(
         expect.objectContaining({ placeholder }),
       )
@@ -295,6 +325,7 @@ describe('CapricornEditor typography', () => {
           <CapricornEditor {...props} />
         </ThemeProvider>,
       )
+      await Promise.resolve()
       expect(adapter.updateSettings).toHaveBeenLastCalledWith(
         expect.objectContaining({
           style: expect.objectContaining({
@@ -308,6 +339,7 @@ describe('CapricornEditor typography', () => {
           <CapricornEditor {...props} options={{ style: { fontSize: 24, lineHeight: '2' } }} />
         </ThemeProvider>,
       )
+      await Promise.resolve()
       expect(adapter.updateSettings).toHaveBeenLastCalledWith(
         expect.objectContaining({
           style: expect.objectContaining({ fontFamily: 'serif', fontSize: 24, lineHeight: '2' }),
@@ -422,6 +454,7 @@ describe('CapricornEditor background preparation', () => {
       rerender(
         <CapricornEditor {...props} onEditorChange={onEditorChange} options={{ textDirection }} />,
       )
+      await Promise.resolve()
       expect(adapter.updateSettings).toHaveBeenLastCalledWith(
         expect.objectContaining({ textDirection }),
       )
@@ -445,15 +478,21 @@ describe('CapricornEditor background preparation', () => {
       codeEditor: { lineNumbers: 'off', indentSize: 8 },
     }))
     rerender(<CapricornEditor {...props} options={{ codeEditor: {} }} />)
+    await Promise.resolve()
     expect(adapter.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ codeEditor: {} }))
     expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce()
     expect(adapter.destroy).not.toHaveBeenCalled()
     expect(props.onChange).not.toHaveBeenCalled()
   })
 
-  it.each([false, true])(
-    'reconciles caret animation changed from %s during preparation and resets omitted settings in place',
-    async (initialCaretAnimation) => {
+  it.each([
+    ['caretAnimation', false],
+    ['caretAnimation', true],
+    ['focusMode', false],
+    ['focusMode', true],
+  ] as const)(
+    'reconciles %s changed from %s during preparation and resets omitted settings in place',
+    async (setting, initialValue) => {
       const adapter = createMountAdapter(largeMarkdown)
       let complete!: (adapter: CapricornRuntimeAdapter) => void
       vi.mocked(loadCapricornRuntimeAsyncFactory).mockResolvedValue(vi.fn())
@@ -463,18 +502,18 @@ describe('CapricornEditor background preparation', () => {
         }),
       )
       const props = baseProps()
-      const nextCaretAnimation = initialCaretAnimation ? undefined : true
+      const nextValue = initialValue ? undefined : true
       const onEditorChange = vi.fn((editor: CapricornRuntimeAdapter | null) => {
         if (editor)
           expect(adapter.updateSettings).toHaveBeenLastCalledWith(
-            expect.objectContaining({ caretAnimation: nextCaretAnimation ?? false }),
+            expect.objectContaining({ [setting]: nextValue ?? false }),
           )
       })
       const { rerender } = render(
         <CapricornEditor
           {...props}
           onEditorChange={onEditorChange}
-          options={{ caretAnimation: initialCaretAnimation }}
+          options={{ [setting]: initialValue }}
         />,
       )
       await waitFor(() => expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce())
@@ -482,17 +521,22 @@ describe('CapricornEditor background preparation', () => {
         <CapricornEditor
           {...props}
           onEditorChange={onEditorChange}
-          options={{ caretAnimation: nextCaretAnimation }}
+          options={{ [setting]: nextValue }}
         />,
       )
       await act(async () => complete(adapter))
       expect(onEditorChange).toHaveBeenCalledWith(adapter)
-      for (const caretAnimation of [false, true, undefined]) {
+      for (const value of [false, true, undefined]) {
         rerender(
-          <CapricornEditor {...props} onEditorChange={onEditorChange} options={{ caretAnimation }} />,
+          <CapricornEditor
+            {...props}
+            onEditorChange={onEditorChange}
+            options={{ [setting]: value }}
+          />,
         )
+        await Promise.resolve()
         expect(adapter.updateSettings).toHaveBeenLastCalledWith(
-          expect.objectContaining({ caretAnimation: caretAnimation ?? false }),
+          expect.objectContaining({ [setting]: value ?? false }),
         )
       }
       expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce()
@@ -524,6 +568,7 @@ describe('CapricornEditor background preparation', () => {
     )
     const cleared = createCapricornKeybindingConfiguration({}, true)
     rerender(<CapricornEditor {...props} options={{ keybindingConfiguration: cleared }} />)
+    await Promise.resolve()
     expect(adapter.updateSettings).toHaveBeenLastCalledWith(
       expect.objectContaining({ keybindingConfiguration: cleared }),
     )

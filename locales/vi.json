@@ -470,6 +470,10 @@
       "editor_redo": "Làm lại",
       "editor_undo": "Hoàn tác",
       "editor_paste": "Dán văn bản trong trình soạn thảo",
+      "editor_foldSection": "Thu gọn phần hiện tại",
+      "editor_unfoldSection": "Mở rộng phần hiện tại",
+      "editor_foldAllSections": "Thu gọn tất cả các phần",
+      "editor_unfoldAllSections": "Mở rộng tất cả các phần",
       "editor_insertTableRowAbove": "Chèn hàng bảng phía trên",
       "editor_insertTableRowBelow": "Chèn hàng bảng phía dưới",
       "editor_toggleStrong": "Bật/tắt in đậm",
@@ -657,6 +661,10 @@
         "typewriter_scroll": {
           "label": "Cuộn kiểu máy đánh chữ",
           "desc": "Khi bật, con trỏ sẽ luôn nằm giữa khung nhìn trong khi chỉnh sửa."
+        },
+        "focus_mode": {
+          "label": "Chế độ tập trung",
+          "desc": "Trong chế độ WYSIWYG, làm mờ các đoạn văn khác để làm nổi bật đoạn hiện tại."
         },
         "caret_animation": {
           "label": "Con trỏ mượt",

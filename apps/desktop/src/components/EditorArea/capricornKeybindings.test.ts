@@ -17,14 +17,40 @@ describe('host keybinding translation', () => {
   })
 
   it('retains startup defaults and disables cleared bindings after settings load', () => {
-    expect(createCapricornKeybindingConfiguration({}, false).customizations).toEqual([
-      { type: 'disable', targetRuleId: 'editor.find.open.default' },
-    ])
+    const startup = createCapricornKeybindingConfiguration({}, false)
+    expect(startup.customizations).toContainEqual({
+      type: 'disable',
+      targetRuleId: 'editor.find.open.default',
+    })
+    expect(startup.customizations).toContainEqual({
+      type: 'replace',
+      targetRuleId: 'editor.heading.fold.default',
+      keys: ['Ctrl+Shift+[BracketLeft]'],
+    })
+    expect(startup.customizations).not.toContainEqual(
+      expect.objectContaining({ targetRuleId: 'editor.format.bold.default' }),
+    )
     const configuration = createCapricornKeybindingConfiguration({}, true)
     expect(configuration.inheritDefaults).toBe(true)
     expect(configuration.customizations).toContainEqual({
       type: 'disable',
       targetRuleId: 'editor.format.bold.default',
+    })
+  })
+
+  it('replaces and clears section bindings without restoring the outline shortcuts', () => {
+    const configuration = createCapricornKeybindingConfiguration(
+      { editor_foldSection: 'Alt-[KeyS]', editor_unfoldSection: [] },
+      true,
+    )
+    expect(configuration.customizations).toContainEqual({
+      type: 'replace',
+      targetRuleId: 'editor.heading.fold.default',
+      keys: ['Alt+[KeyS]'],
+    })
+    expect(configuration.customizations).toContainEqual({
+      type: 'disable',
+      targetRuleId: 'editor.heading.unfold.default',
     })
   })
 

@@ -1,9 +1,11 @@
 import {
+  getDefaultKeybindings,
   keybindingCommands,
   shortcutAlternatives,
   type EditorShortcutMap,
 } from '@/commands/keybindingCatalog'
 import { canonicalKeyMap, keybindingPlatform, normalizeKeyMap } from '@/commands/keybindingKeys'
+import { editorKeymap } from '@/commands/keybindingValidation'
 import type {
   CapricornKeybindingConfiguration,
   CapricornRuntimeOptions,
@@ -35,13 +37,14 @@ export function createCapricornKeybindingConfiguration(
     inheritDefaults: true,
     customizations: [{ type: 'disable', targetRuleId: 'editor.find.open.default' }],
   }
-  if (!loaded) return configuration
+  // Reserve the outline shortcuts even while the saved keymap is loading.
+  const shortcuts = loaded ? keymap : editorKeymap(getDefaultKeybindings(keybindingPlatform()))
   const customizations = keybindingCommands.flatMap<
     CapricornKeybindingConfiguration['customizations'][number]
   >((command) => {
     const editor = command.editor
-    if (!editor) return []
-    const keys = shortcutAlternatives(keymap[editor.rme ?? command.id] ?? [])
+    if (!editor || (!loaded && !editor.capricornRule?.startsWith('editor.heading.'))) return []
+    const keys = shortcutAlternatives(shortcuts[editor.rme ?? command.id] ?? [])
       .map(toCapricornShortcut)
       .filter(Boolean)
     if (editor.capricornCommand && keys.length) {
@@ -67,7 +70,7 @@ export function createCapricornKeybindingConfiguration(
   customizations.push(...configuration.customizations)
 
   // Copy and paste are native-only. Cut may have additional application aliases.
-  const cutKeys = shortcutAlternatives(keymap.cut ?? [])
+  const cutKeys = shortcutAlternatives(shortcuts.cut ?? [])
     .filter(
       (keys) => canonicalKeyMap(keys.split(/-(?!$)/)) !== canonicalKeyMap(['CommandOrCtrl', 'x']),
     )

@@ -470,6 +470,10 @@
       "editor_redo": "Redo",
       "editor_undo": "Undo",
       "editor_paste": "Paste selected text in editor",
+      "editor_foldSection": "Fold current section",
+      "editor_unfoldSection": "Expand current section",
+      "editor_foldAllSections": "Fold all sections",
+      "editor_unfoldAllSections": "Expand all sections",
       "editor_insertTableRowAbove": "Insert table row above",
       "editor_insertTableRowBelow": "Insert table row below",
       "editor_toggleStrong": "toggle to bold mark",
@@ -657,6 +661,10 @@
         "typewriter_scroll": {
           "label": "Typewriter Scroll",
           "desc": "When enabled, the caret will be centered in the viewport during editing."
+        },
+        "focus_mode": {
+          "label": "Focus Mode",
+          "desc": "In WYSIWYG mode, dim other paragraphs to highlight the current one."
         },
         "caret_animation": {
           "label": "Smooth cursor",

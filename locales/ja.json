@@ -587,6 +587,10 @@
           "label": "タイプライターのスクロール",
           "desc": "オンにすると、カーソルは編集時にビューポートに中央表示されます。"
         },
+        "focus_mode": {
+          "label": "集中モード",
+          "desc": "WYSIWYG モードで現在の段落以外を薄く表示します。"
+        },
         "caret_animation": {
           "label": "滑らかなカーソル",
           "desc": "WYSIWYG モードの本文カーソルに滑らかなアニメーションを適用します。システムの動きを減らす設定に従います。"
@@ -1186,6 +1190,10 @@
       "editor_redo": "やり直す",
       "editor_undo": "元に戻す",
       "editor_paste": "選択したテキストをエディタに貼り付ける",
+      "editor_foldSection": "現在のセクションを折りたたむ",
+      "editor_unfoldSection": "現在のセクションを展開する",
+      "editor_foldAllSections": "すべてのセクションを折りたたむ",
+      "editor_unfoldAllSections": "すべてのセクションを展開する",
       "editor_insertTableRowAbove": "表の行を上に挿入",
       "editor_insertTableRowBelow": "表の行を下に挿入",
       "editor_toggleStrong": "太字マークに切り替える",

@@ -44,7 +44,7 @@ describe('EditorWrapper reading layout', () => {
       expect(css).toContain('--mf-reader-content-width:760px')
       expect(css).toContain('--rme-editor-content-width:var(--mf-reader-content-width)')
       expect(css).toContain('--rme-editor-inline-padding:clamp(20px,5vw,48px)')
-      expect(css).toContain('--mf-capricorn-inline-padding:68px')
+      expect(css).toContain('--mf-capricorn-inline-padding:70px')
       expect(css).toContain('--cap-editor-inline-padding:var(--mf-capricorn-inline-padding)')
       expect(css).toContain('--cap-editor-block-padding-start:24px')
       expect(css).toContain('--rme-editor-line-height:1.7')

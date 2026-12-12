@@ -139,7 +139,7 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
       getComputedStyle(surface).getPropertyValue('--cap-editor-inline-padding'),
     )
     const inlinePaddingEnd = Number.parseFloat(getComputedStyle(root).paddingRight)
-    expect(inlinePaddingEnd).toBe(68)
+    expect(inlinePaddingEnd).toBe(70)
     expect(Number.parseFloat(getComputedStyle(root).paddingLeft)).toBe(inlinePaddingEnd)
     expect(getComputedStyle(root).paddingTop).toBe('24px')
     const foldControl = blocks[0].querySelector<HTMLElement>('[data-cap-block-gutter]')!
@@ -165,7 +165,10 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
       expect(button?.getAttribute('data-cap-block-handle')).toBe(blocks[0].dataset.capKey)
       return button!
     })
-    const handleLeft = Number.parseFloat(control.style.left)
+    // The handle now scrolls with the surface. Convert its local offset to viewport coordinates.
+    expect(control.parentElement).toBe(surface)
+    expect(getComputedStyle(control).position).toBe('absolute')
+    const handleLeft = surface.getBoundingClientRect().left + Number.parseFloat(control.style.left)
     const handleWidth = Number.parseFloat(getComputedStyle(control).width)
     expect(handleLeft - 4).toBeGreaterThanOrEqual(surface.getBoundingClientRect().left)
     expect(handleLeft + handleWidth + 6).toBeLessThanOrEqual(
@@ -274,6 +277,54 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
     await waitFor(() => expect(getComputedStyle(heading).marginTop).toBe('0px'))
     expect(adapter.getMarkdown()).toBe('## Heading\n\nBody\n\n## Later')
     expect(container.querySelector('h2')).toBe(heading)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('updates focus mode without remounting and keeps find results readable', async () => {
+    const onEditorChange = vi.fn()
+    const onError = vi.fn()
+    const props = {
+      active: true,
+      autoFocus: true,
+      initialMarkdown: 'First\n\nSecond',
+      onChange: vi.fn(),
+      onError,
+      onUnavailable: onError,
+      onEditorChange,
+    }
+    const { container, rerender } = render(<CapricornEditor {...props} options={{}} />)
+    const adapter = await waitFor(() => {
+      const runtime = onEditorChange.mock.calls.find(([value]) => value)?.[0]
+      expect(runtime).toBeTruthy()
+      return runtime as CapricornRuntimeAdapter
+    })
+    await act(async () => adapter.focus())
+    const root = container.querySelector('[data-cap-content]')!
+    const focused = () => container.querySelector('[data-cap-focus-current]')?.textContent
+    expect(root.hasAttribute('data-cap-focus-mode')).toBe(false)
+    rerender(<CapricornEditor {...props} options={{ focusMode: true }} />)
+    await waitFor(() => expect(focused()).toBe('First'))
+    await act(async () => {
+      adapter.find.open()
+      await adapter.find.searchAsync!({ query: 'Second' })
+      await adapter.find.navigateTo!(0)
+    })
+    expect(focused()).toBeUndefined()
+    expect(container.querySelector('[data-cap-find-match]')?.textContent).toBe('Second')
+    await act(async () => {
+      adapter.find.close()
+      adapter.focus()
+    })
+    await waitFor(() => expect(focused()).toBe('Second'))
+    rerender(<CapricornEditor {...props} options={{}} />)
+    await waitFor(() => expect(root.hasAttribute('data-cap-focus-mode')).toBe(false))
+    expect(container.querySelector('[data-cap-content]')).toBe(root)
+    expect(onEditorChange.mock.calls.filter(([value]) => value)).toHaveLength(1)
+    expect(adapter.getMarkdown()).toBe(props.initialMarkdown)
+    expect(adapter.getUiState().canUndo).toBe(false)
+    expect(props.onChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ documentChanged: true }),
+    )
     expect(onError).not.toHaveBeenCalled()
   })
 
@@ -925,7 +976,7 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
       const padding =
         Number.parseFloat(getComputedStyle(root).paddingLeft) +
         Number.parseFloat(getComputedStyle(root).paddingRight)
-      expect(padding).toBe(136)
+      expect(padding).toBe(2 * 70)
       expect(Number.parseFloat(rows[0].style.getPropertyValue('--cap-table-width'))).toBeCloseTo(
         hostWidth - padding,
       )
