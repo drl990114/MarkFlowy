@@ -489,7 +489,7 @@ export function CapricornEditor({
         onEditorChangeRef.current?.(null)
         adapterRef.current = null
       }
-      ownedAdapter.destroy()
+      ownedAdapter.destroy({ deferUnmount: true })
       ownedAdapter = null
       if (
         attachedIdentityRef.current &&
@@ -501,9 +501,9 @@ export function CapricornEditor({
       attachedIdentityRef.current = null
     }
 
-    // Queue the small preloaded path outside this commit. Large preparation
-    // starts only from the passive effect, never from the layout effect.
-    if (!requiresAsyncCapricornOpen(latestMarkdownRef.current)) start()
+    // On a reused host, let passive cleanup queue the old root's unmount
+    // before the next factory runs. Large preparations also start passively.
+    if (!adapterRef.current && !requiresAsyncCapricornOpen(latestMarkdownRef.current)) start()
 
     return () => {
       disposed = true

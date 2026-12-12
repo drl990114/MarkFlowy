@@ -281,7 +281,7 @@ function PreviewEditor({ theme, labels }: { theme: ResolvedTheme; labels: ThemeP
       })
     return () => {
       cancelled = true
-      adapter.current?.destroy()
+      adapter.current?.destroy({ deferUnmount: true })
       adapter.current = null
     }
   }, [attempt])

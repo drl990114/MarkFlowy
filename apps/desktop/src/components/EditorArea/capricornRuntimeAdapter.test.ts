@@ -504,6 +504,51 @@ describe('createCapricornRuntimeAdapter', () => {
     expect(harness.session.setMarkdown).not.toHaveBeenCalled()
   })
 
+  it('detaches immediately but unmounts the runtime once after the host commit', async () => {
+    const harness = createRuntimeHarness('# Initial', true)
+    const onChange = vi.fn()
+    const onUiState = vi.fn()
+    const adapter = createCapricornRuntimeAdapter({
+      container: document.createElement('div'),
+      createRuntime: harness.createRuntime,
+      onChange,
+      options: { markdown: '# Initial' },
+    })
+    adapter.subscribeUiState(onUiState)
+    adapter.destroy({ deferUnmount: true })
+    adapter.destroy()
+    harness.emitChange('late change')
+    harness.emitUiState(harness.session.getUiState())
+    adapter.focus()
+    expect(adapter.getMarkdown()).toBe('')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(onUiState).not.toHaveBeenCalled()
+    expect(harness.session.focus).not.toHaveBeenCalled()
+    expect(harness.session.destroy).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(harness.session.destroy).toHaveBeenCalledOnce()
+  })
+
+  it('reports a deferred runtime teardown failure to the host once', async () => {
+    const harness = createRuntimeHarness()
+    const error = new Error('teardown failed')
+    const onError = vi.fn()
+    vi.mocked(harness.session.destroy).mockImplementation(() => {
+      throw error
+    })
+    const adapter = createCapricornRuntimeAdapter({
+      container: document.createElement('div'),
+      createRuntime: harness.createRuntime,
+      onChange: vi.fn(),
+      options: { onError },
+    })
+    adapter.destroy({ deferUnmount: true })
+    await Promise.resolve()
+    adapter.destroy()
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error)
+    expect(harness.session.destroy).toHaveBeenCalledOnce()
+  })
+
   it('skips identical content and releases the subscription before destroying', () => {
     const harness = createRuntimeHarness()
     const onChange = vi.fn()

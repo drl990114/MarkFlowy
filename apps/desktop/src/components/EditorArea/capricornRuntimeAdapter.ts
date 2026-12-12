@@ -426,7 +426,7 @@ export interface CapricornRuntimeAdapter {
   readonly commands: CapricornCommandApi
   readonly find: CapricornFindApi
   readonly headings: CapricornHeadingsApi
-  destroy: () => void
+  destroy: (options?: { deferUnmount?: boolean }) => void
   export: (format?: 'html' | 'json' | 'markdown' | 'text') => Promise<string>
   focus: () => void
   getMarkdown: () => string
@@ -509,7 +509,16 @@ export function createCapricornRuntimeAdapter({
       session.updateSettings(settings)
     }
   }
-  const destroySession = () => {
+  const unmountAfterCommit = () => {
+    try {
+      session.destroy()
+    } catch (error) {
+      if (!options.onError) throw error
+      options.onError(error)
+    }
+  }
+
+  const destroySession: CapricornRuntimeAdapter['destroy'] = ({ deferUnmount } = {}) => {
     if (destroyed) return
     destroyed = true
     currentMarkdown = ''
@@ -527,7 +536,10 @@ export function createCapricornRuntimeAdapter({
         unsubscribeUiState?.()
       } finally {
         unsubscribeUiState = undefined
-        session.destroy()
+        // The session unmounts its own React root with flushSync. Drop all host
+        // subscriptions now, but never unmount that root inside a React commit.
+        if (deferUnmount) queueMicrotask(unmountAfterCommit)
+        else session.destroy()
       }
     }
   }

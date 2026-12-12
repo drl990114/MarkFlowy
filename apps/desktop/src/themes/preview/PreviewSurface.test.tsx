@@ -81,7 +81,7 @@ describe('preview document surface', () => {
       }),
     )
     view.unmount()
-    expect(mocks.destroy).toHaveBeenCalledTimes(1)
+    expect(mocks.destroy).toHaveBeenCalledExactlyOnceWith({ deferUnmount: true })
   })
   it('applies draft CSS to the document scope without affecting preview controls or remounting', async () => {
     mocks.create.mockImplementation(({ container }: { container: HTMLElement }) => {

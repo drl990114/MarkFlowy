@@ -5,7 +5,7 @@ import { createInstance } from '@/i18n'
 import type * as I18nModule from '@/i18n'
 import { desktopLightTheme } from '@markflowy/theme'
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
-import { createRef, StrictMode, type CSSProperties } from 'react'
+import { Activity, createRef, StrictMode, type CSSProperties } from 'react'
 import { ThemeProvider } from 'styled-components'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
@@ -683,6 +683,50 @@ describe.skipIf(!isCapricornRuntimeAvailable)('CapricornEditor with the publishe
     expect(ref.current!.getMarkdown()).not.toContain('## Heading')
     expect(onError).not.toHaveBeenCalled()
     expect(onUnavailable).not.toHaveBeenCalled()
+  })
+
+  it('releases the old root before remounting into the same host', async () => {
+    const errors = vi.spyOn(console, 'error')
+    const onError = vi.fn()
+    const surface = (hidden: boolean, markdown: string) => (
+      <StrictMode>
+        <Activity mode={hidden ? 'hidden' : 'visible'}>
+          <CapricornEditor
+            active
+            editorId='reused-host'
+            initialMarkdown={markdown}
+            onChange={vi.fn()}
+            onError={onError}
+            onUnavailable={onError}
+            options={{ virtualize: { enable: false } }}
+          />
+        </Activity>
+      </StrictMode>
+    )
+    try {
+      const view = render(surface(false, 'First document'))
+      await waitFor(() => expect(view.container.textContent).toContain('First document'))
+      const host = view.container.querySelector<HTMLElement>('#reused-host')!
+      const firstInput = getCapricornRuntimeInput(host)
+      expect(firstInput).not.toBeNull()
+      view.rerender(surface(true, 'First document'))
+      view.rerender(surface(false, 'Next document'))
+      await waitFor(() => expect(view.container.textContent).toContain('Next document'))
+      expect(view.container.querySelector('#reused-host')).toBe(host)
+      expect(firstInput!.isConnected).toBe(false)
+      expect(view.container.textContent).not.toContain('First document')
+      const nextInput = getCapricornRuntimeInput(host)
+      expect(nextInput).not.toBeNull()
+      expect(document.activeElement).toBe(nextInput)
+      await act(async () => view.unmount())
+      expect(nextInput!.isConnected).toBe(false)
+      expect(onError).not.toHaveBeenCalled()
+      expect(errors.mock.calls.map(([message]) => String(message)).join('\n')).not.toMatch(
+        /synchronously unmount|flushSync was called|already been passed to createRoot/,
+      )
+    } finally {
+      errors.mockRestore()
+    }
   })
 
   it('opens directly in preview without stealing focus and accepts external content', async () => {
