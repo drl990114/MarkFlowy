@@ -9,7 +9,8 @@ export type AIReasoningEffort = (typeof AI_REASONING_EFFORTS)[number]
  * Decouples UI effort options (keys) from the actual API parameter values (values).
  * A `null` value means omit the override and let the model use its server default.
  */
-export type AIReasoningEffortMap = Partial<Record<AIReasoningEffort, string | null>>
+type ReasoningValue = Exclude<AIReasoningEffort, 'default'> | 'xhigh' | number | null
+export type AIReasoningEffortMap = Partial<Record<AIReasoningEffort, ReasoningValue>>
 
 export type AIStreamProviderOptions = Parameters<typeof streamText>[0]['providerOptions']
 
@@ -18,13 +19,12 @@ type ModelReasoningCatalogEntry = {
   reasoningEfforts: AIReasoningEffortMap
 }
 
-const OPENAI_GPT5_EFFORTS: AIReasoningEffortMap = {
+const FOUR_TIER_EFFORTS: AIReasoningEffortMap = {
   default: null,
   minimal: 'minimal',
   low: 'low',
   medium: 'medium',
   high: 'high',
-  max: 'xhigh',
 }
 
 const STANDARD_THREE_TIER_EFFORTS: AIReasoningEffortMap = {
@@ -41,12 +41,12 @@ const DEEPSEEK_REASONING_EFFORTS: AIReasoningEffortMap = {
   max: 'max',
 }
 
-const GEMINI_NEXT_EFFORTS: AIReasoningEffortMap = {
+// Token budgets within the shared range of Gemini 2.5 Pro, Flash and Flash-Lite.
+const GEMINI_25_BUDGETS: AIReasoningEffortMap = {
   default: null,
-  minimal: 'minimal',
-  low: 'low',
-  medium: 'medium',
-  high: 'high',
+  low: 1024,
+  medium: 4096,
+  high: 8192,
 }
 
 /**
@@ -57,8 +57,16 @@ const GEMINI_NEXT_EFFORTS: AIReasoningEffortMap = {
 const MODEL_REASONING_CATALOG: Record<AIProviderId, readonly ModelReasoningCatalogEntry[]> = {
   openai: [
     {
-      match: (id) => /^gpt-5(?:$|[.-])/.test(id),
-      reasoningEfforts: OPENAI_GPT5_EFFORTS,
+      match: (id) => /^gpt-5(?:-(?:mini|nano))?$/.test(id),
+      reasoningEfforts: FOUR_TIER_EFFORTS,
+    },
+    {
+      match: (id) => /^gpt-5\.[2-5](?:-(?:mini|nano|codex))?$/.test(id) || id === 'gpt-5.1-codex-max',
+      reasoningEfforts: { ...STANDARD_THREE_TIER_EFFORTS, max: 'xhigh' },
+    },
+    {
+      match: (id) => id === 'gpt-5.1' || /^gpt-5(?:\.1)?-codex(?:-mini)?$/.test(id),
+      reasoningEfforts: STANDARD_THREE_TIER_EFFORTS,
     },
     {
       match: (id) => /^o[134](?:$|[.-])/.test(id),
@@ -85,13 +93,20 @@ const MODEL_REASONING_CATALOG: Record<AIProviderId, readonly ModelReasoningCatal
   ],
   google: [
     {
-      match: (id) => /^gemini-[34](?:$|[.-])/.test(id),
-      reasoningEfforts: GEMINI_NEXT_EFFORTS,
+      match: (id) => /^gemini-3-pro(?:-preview)?$/.test(id),
+      reasoningEfforts: { default: null, low: 'low', high: 'high' },
     },
     {
-      match: (id) =>
-        /^gemini-2\.5(?:$|[.-])/.test(id) && !id.includes('image') && !id.includes('tts'),
+      match: (id) => /^gemini-3\.1-pro(?:-preview)?$/.test(id),
       reasoningEfforts: STANDARD_THREE_TIER_EFFORTS,
+    },
+    {
+      match: (id) => /^gemini-3(?:\.\d+)?-flash(?:-lite)?(?:-preview)?$/.test(id),
+      reasoningEfforts: FOUR_TIER_EFFORTS,
+    },
+    {
+      match: (id) => /^gemini-2\.5-(?:pro|flash(?:-lite)?)(?:$|-(?:preview|\d))/.test(id),
+      reasoningEfforts: GEMINI_25_BUDGETS,
     },
   ],
   ollama: [],
@@ -100,7 +115,7 @@ const MODEL_REASONING_CATALOG: Record<AIProviderId, readonly ModelReasoningCatal
 function normalizeModelIdForLookup(modelId: string): string {
   const trimmed = modelId.trim().toLowerCase()
   const slashIndex = trimmed.lastIndexOf('/')
-  return slashIndex >= 0 ? trimmed.slice(slashIndex + 1) : trimmed
+  return trimmed.slice(slashIndex + 1).replace(/-\d{4}-\d{2}-\d{2}$/, '')
 }
 
 export function normalizeAIReasoningEffort(value: unknown): AIReasoningEffort {
@@ -157,7 +172,7 @@ export function buildReasoningProviderOptions(
     case 'openai':
       return {
         openai: {
-          reasoningEffort: apiValue as 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max',
+          reasoningEffort: apiValue,
         },
       }
     case 'google':
@@ -165,14 +180,16 @@ export function buildReasoningProviderOptions(
         google: {
           thinkingConfig: {
             includeThoughts: true,
-            thinkingLevel: apiValue as 'minimal' | 'low' | 'medium' | 'high',
+            ...(typeof apiValue === 'number'
+              ? { thinkingBudget: apiValue }
+              : { thinkingLevel: apiValue }),
           },
         },
       }
     case 'deepseek':
       return {
         deepseek: {
-          reasoningEffort: apiValue as 'low' | 'high' | 'max',
+          reasoningEffort: apiValue,
         },
       }
     case 'ollama':
