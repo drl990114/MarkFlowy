@@ -457,6 +457,27 @@ fn commit_temp_output(
     Ok(())
 }
 
+fn sync_and_commit_output(
+    temp_path: tempfile::TempPath,
+    output_path: &Path,
+) -> Result<(), PandocError> {
+    // Windows FlushFileBuffers requires write access. Reopen Pandoc's output
+    // without creating or truncating it, then drop the handle before moving it.
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&temp_path)
+        .and_then(|file| file.sync_all())
+        .map_err(|error| {
+            PandocError::new(
+                PandocErrorCode::OutputCommitFailed,
+                "Failed to sync the generated export file.",
+            )
+            .with_detail(error.to_string())
+        })?;
+    commit_temp_output(temp_path, output_path)?;
+    verify_committed_output(output_path)
+}
+
 async fn export_with_timeout(
     request: PandocExportRequest,
     export_timeout: Duration,
@@ -601,17 +622,7 @@ async fn export_with_timeout(
         ));
     }
 
-    fs::File::open(&temp_path)
-        .and_then(|file| file.sync_all())
-        .map_err(|error| {
-            PandocError::new(
-                PandocErrorCode::OutputCommitFailed,
-                "Failed to sync the generated export file.",
-            )
-            .with_detail(error.to_string())
-        })?;
-    commit_temp_output(temp_path, &output_path)?;
-    verify_committed_output(&output_path)?;
+    sync_and_commit_output(temp_path, &output_path)?;
 
     Ok(PandocExportResult {
         output_path: output_path.to_string_lossy().into_owned(),
@@ -706,6 +717,37 @@ mod tests {
             serde_json::from_str::<PandocOutputFormat>("\"epub\"").unwrap(),
             PandocOutputFormat::Epub
         );
+    }
+
+    #[test]
+    fn syncs_generated_output_before_creating_or_replacing_the_target() {
+        let directory = tempfile::tempdir().unwrap();
+        let output = directory.path().join("导出.docx");
+
+        for contents in ["first export", "replacement"] {
+            let temporary = tempfile::NamedTempFile::new_in(directory.path())
+                .unwrap()
+                .into_temp_path();
+            fs::write(&temporary, contents).unwrap();
+
+            sync_and_commit_output(temporary, &output).unwrap();
+            assert_eq!(fs::read_to_string(&output).unwrap(), contents);
+        }
+    }
+
+    #[test]
+    fn missing_temporary_output_cannot_replace_an_existing_export() {
+        let directory = tempfile::tempdir().unwrap();
+        let output = directory.path().join("previous.docx");
+        fs::write(&output, "original").unwrap();
+        let temporary = tempfile::NamedTempFile::new_in(directory.path())
+            .unwrap()
+            .into_temp_path();
+        fs::remove_file(&temporary).unwrap();
+
+        let error = sync_and_commit_output(temporary, &output).unwrap_err();
+        assert_eq!(error.code, PandocErrorCode::OutputCommitFailed);
+        assert_eq!(fs::read_to_string(&output).unwrap(), "original");
     }
 
     #[test]
