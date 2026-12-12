@@ -227,6 +227,30 @@ export function ThreadScrollToBottom() {
   )
 }
 
+// Let assistant-ui's input plugins consume Enter before the form handles the shortcut.
+function useComposerSendKeyDown(composerSendShortcut: ComposerSendShortcut) {
+  const canSend = useAuiState((state) => state.composer.canSend)
+  return useCallback<KeyboardEventHandler<HTMLFormElement>>(
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        !(event.target instanceof HTMLTextAreaElement) ||
+        event.target.form !== event.currentTarget ||
+        !isComposerSendKeyDown(event, composerSendShortcut) ||
+        event.nativeEvent.isComposing ||
+        event.keyCode === 229
+      ) {
+        return
+      }
+
+      event.preventDefault()
+      if (event.repeat || !canSend) return
+      event.currentTarget.requestSubmit()
+    },
+    [canSend, composerSendShortcut],
+  )
+}
+
 export function Composer() {
   const {
     labels,
@@ -238,29 +262,13 @@ export function Composer() {
     onComposerSubmit,
     attachmentErrors,
   } = useContext(ThreadContext)
-  const canSend = useAuiState((state) => state.composer.canSend)
-  const handleComposerKeyDown = useCallback<KeyboardEventHandler<HTMLTextAreaElement>>(
-    (event) => {
-      if (
-        !isComposerSendKeyDown(event, composerSendShortcut) ||
-        event.defaultPrevented ||
-        event.nativeEvent.isComposing ||
-        event.keyCode === 229
-      ) {
-        return
-      }
-
-      event.preventDefault()
-      if (event.repeat || !canSend) return
-      event.currentTarget.form?.requestSubmit()
-    },
-    [canSend, composerSendShortcut],
-  )
+  const handleComposerKeyDown = useComposerSendKeyDown(composerSendShortcut)
 
   return (
     <ComposerPrimitive.Unstable_TriggerPopoverRoot>
       <ComposerPrimitive.Root
         className='relative flex w-full flex-col gap-1 rounded-lg border border-border bg-card p-2 has-[textarea:focus-visible]:border-control-focus'
+        onKeyDown={handleComposerKeyDown}
         onSubmit={onComposerSubmit}
       >
         {composerTriggers}
@@ -277,7 +285,6 @@ export function Composer() {
           className='max-h-32 min-h-8 w-full resize-none bg-transparent px-2 py-1 text-ui-body text-foreground outline-none placeholder:text-muted-foreground'
           disabled={composerDisabled}
           enterKeyHint={composerSendShortcut === 'enter' ? 'send' : 'enter'}
-          onKeyDown={handleComposerKeyDown}
           placeholder={labels.composerPlaceholder}
           rows={1}
           submitMode='none'
@@ -511,35 +518,20 @@ function MessageError() {
 
 export function EditComposer() {
   const { composerDisabled, composerSendShortcut, labels } = useContext(ThreadContext)
-  const canSend = useAuiState((state) => state.composer.canSend)
-  const handleEditKeyDown = useCallback<KeyboardEventHandler<HTMLTextAreaElement>>(
-    (event) => {
-      if (
-        !isComposerSendKeyDown(event, composerSendShortcut) ||
-        event.defaultPrevented ||
-        event.nativeEvent.isComposing ||
-        event.keyCode === 229
-      ) {
-        return
-      }
-
-      event.preventDefault()
-      if (event.repeat || !canSend) return
-      event.currentTarget.form?.requestSubmit()
-    },
-    [canSend, composerSendShortcut],
-  )
+  const handleEditKeyDown = useComposerSendKeyDown(composerSendShortcut)
 
   return (
     <MessagePrimitive.Root className='px-0.5'>
-      <ComposerPrimitive.Root className='ms-auto flex max-w-[90%] flex-col rounded-lg border border-border bg-card p-2 has-[textarea:focus-visible]:border-control-focus'>
+      <ComposerPrimitive.Root
+        className='ms-auto flex max-w-[90%] flex-col rounded-lg border border-border bg-card p-2 has-[textarea:focus-visible]:border-control-focus'
+        onKeyDown={handleEditKeyDown}
+      >
         <ComposerPrimitive.Input
           addAttachmentOnPaste={false}
           autoFocus
           className='min-h-12 w-full resize-none bg-transparent px-2 py-1 text-ui-body outline-none'
           disabled={composerDisabled}
           enterKeyHint={composerSendShortcut === 'enter' ? 'send' : 'enter'}
-          onKeyDown={handleEditKeyDown}
           submitMode='none'
         />
         <div className='mt-1 flex justify-end gap-1.5'>

@@ -4,11 +4,27 @@ import {
   useLocalRuntime,
   type ChatModelAdapter,
 } from '@assistant-ui/react'
-import { act } from 'react'
+import { act, useMemo } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { AskComposerTriggers } from '../../AskComposerTools'
+import { EditorContextAttachmentAdapter } from '../../editorContextAttachmentAdapter'
 import { Thread, type ComposerSendShortcut } from './thread'
+
+vi.mock('@/commands', () => ({ commandRegistry: { execute: vi.fn() } }))
+vi.mock('@/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/helper/files', () => ({
+  getFileObject: () => ({ kind: 'file', id: 'note', name: 'note.md', path: '/note.md' }),
+}))
+vi.mock('@/stores/useEditorStore', () => {
+  const state = { activeId: 'note', opened: ['note'] }
+  return {
+    default: Object.assign((select: (value: typeof state) => unknown) => select(state), {
+      getState: () => state,
+    }),
+  }
+})
 
 const reactActEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 
@@ -33,7 +49,8 @@ function TestThreadHarness({
   composerSendShortcut?: ComposerSendShortcut
   onComposerSubmit: () => void
 }) {
-  const runtime = useLocalRuntime(noopAdapter)
+  const adapter = useMemo(() => new EditorContextAttachmentAdapter(), [])
+  const runtime = useLocalRuntime(noopAdapter, { adapters: { attachments: adapter } })
 
   return (
     <TooltipProvider>
@@ -41,6 +58,7 @@ function TestThreadHarness({
         <ThreadPrimitive.ViewportProvider>
           <Thread
             composerSendShortcut={composerSendShortcut}
+            composerTriggers={<AskComposerTriggers attachmentAdapter={adapter} disabled={false} />}
             onComposerSubmit={(event) => {
               event.preventDefault()
               onComposerSubmit()
@@ -55,6 +73,7 @@ function TestThreadHarness({
 function setTextareaValue(textarea: HTMLTextAreaElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
   setter?.call(textarea, value)
+  textarea.setSelectionRange(value.length, value.length)
   textarea.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
@@ -95,6 +114,30 @@ describe('Thread composer send shortcut', () => {
 
     return { textarea, onComposerSubmit }
   }
+
+  it('lets the open @ menu select a file before Enter can submit the composer', async () => {
+    const { textarea, onComposerSubmit } = await renderHarness()
+    await act(async () => setTextareaValue(textarea, 'question @'))
+    await vi.waitFor(() => {
+      expect(textarea.getAttribute('aria-expanded')).toBe('true')
+      expect(container.textContent).toContain('note.md')
+    })
+    const pressEnter = () => {
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }
+    await act(pressEnter)
+    expect(onComposerSubmit).not.toHaveBeenCalled()
+    expect(textarea.getAttribute('aria-expanded')).toBeNull()
+    expect(container.textContent).toContain('note.md')
+    await act(pressEnter)
+    expect(onComposerSubmit).toHaveBeenCalledOnce()
+  })
 
   it('defaults to Enter to send and Shift+Enter for newline', async () => {
     const { textarea, onComposerSubmit } = await renderHarness()
