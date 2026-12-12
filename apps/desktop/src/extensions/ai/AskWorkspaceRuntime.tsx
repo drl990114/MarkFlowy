@@ -55,7 +55,11 @@ export interface AskRuntimeSession {
   deleteSession: (sessionId: string) => Promise<void>
   renameSession: (sessionId: string, title: string) => Promise<void>
   moveSessionToDocument: (sessionId: string, document?: AskSessionDocument) => Promise<void>
-  clearDocumentGroupSessions: (documentKey: string | undefined, ids: readonly string[]) => Promise<void>
+  clearDocumentGroupSessions: (
+    documentKey: string | undefined,
+    label: string,
+    ids: readonly string[],
+  ) => Promise<void>
   handleComposerSubmit: (event: FormEvent<HTMLFormElement>) => void
   handleDeleteTurn: (messageId: string) => void
   handleRightNavItemClick: (item: RightNavItem) => void
@@ -183,6 +187,54 @@ function toSessionDocument(reference?: EditorContextReference): AskSessionDocume
 
 type AskHistory = ReturnType<typeof createMigratingHistoryAdapter>
 
+type HistoryChange =
+  | { type: 'new'; doc?: EditorContextReference }
+  | { type: 'switch'; id: string }
+  | { type: 'delete'; id: string }
+  | { type: 'clear'; documentKey?: string; label: string; ids: readonly string[] }
+
+function confirmHistoryChange(
+  change: HistoryChange,
+  snapshot: AskSessionsSnapshot,
+  discardDraft: boolean,
+  t: ReturnType<typeof useTranslation>['t'],
+) {
+  const deleting = change.type === 'delete' || change.type === 'clear'
+  if (!deleting && !discardDraft) return
+  const draftWarning = discardDraft ? t('ai.discard_draft_description') : ''
+  let title = t('ai.discard_draft_title')
+  let content = draftWarning
+  if (change.type === 'clear') {
+    title = t('ai.clear_group_confirm_title')
+    content = t('ai.clear_group_confirm_desc', { name: change.label, count: change.ids.length })
+  } else if (change.type === 'delete') {
+    const target = snapshot.sessions.find((item) => item.id === change.id)
+    title = t('ai.delete_session')
+    content = t('ai.delete_session_description', { name: target?.title || t('ai.untitled_chat') })
+  }
+  return dialog.confirm({
+    title,
+    content: deleting && draftWarning ? `${content} ${draftWarning}` : content,
+    actions: [
+      { id: 'cancel', label: t('ai.cancel'), autoFocus: true },
+      { id: 'confirm', label: deleting ? t('ai.delete') : t('ai.discard_draft'), danger: true },
+    ],
+  })
+}
+
+async function applyHistoryChange(history: AskHistory, change: HistoryChange) {
+  switch (change.type) {
+    case 'new':
+      return history.createSession(toSessionDocument(change.doc))
+    case 'switch':
+      return history.switchSession(change.id)
+    case 'delete':
+      return history.deleteSession(change.id)
+    case 'clear':
+      return history.deleteSessionsByDocumentKey(change.documentKey, change.ids)
+  }
+}
+
 function AskSessionController({
   attachmentAdapter,
   history,
@@ -213,7 +265,7 @@ function AskSessionController({
   const consumeQuote = useAIQuoteBridge((state) => state.consumeQuote)
 
   useEffect(() => {
-    if (!pendingQuote) return
+    if (!pendingQuote || isMutatingHistory) return
     const composer = api.composer()
     const nextText = formatQuoteForAiComposer(
       pendingQuote.text,
@@ -229,7 +281,7 @@ function AskSessionController({
       const end = textarea.value.length
       textarea.setSelectionRange(end, end)
     })
-  }, [api, consumeQuote, pendingQuote])
+  }, [api, consumeQuote, isMutatingHistory, pendingQuote])
 
   useEffect(() => {
     mountedRef.current = true
@@ -370,34 +422,72 @@ function AskSessionController({
     [history, runtime.thread],
   )
 
-  const confirmNewChatForDocument = useCallback(
-    async (doc?: EditorContextReference) => {
-      setPendingNewChatDocs(null)
-      if (historyMutationRef.current) return
+  const changeHistory = useCallback(
+    async (change: HistoryChange) => {
+      if (!mountedRef.current || preparingRef.current || historyMutationRef.current) return
+      const snapshot = history.getSnapshot()
+      const active = snapshot.activeSessionId
+      if (change.type === 'switch' && active === change.id) return
+      if (
+        (change.type === 'switch' || change.type === 'delete') &&
+        !snapshot.sessions.some((item) => item.id === change.id)
+      ) return
+      const leavesActive =
+        change.type === 'clear'
+          ? change.ids.includes(active)
+          : change.type !== 'delete' || change.id === active
+      const composer = runtime.thread.composer
+      const { text, attachments } = composer.getState()
+      const ids = attachments.map(({ id }) => id)
+      const epoch = ++submissionEpochRef.current
+      const stillMounted = () => mountedRef.current && submissionEpochRef.current === epoch
+      const stillCurrent = () => {
+        if (history.getSnapshot().activeSessionId !== active) return false
+        if (!leavesActive) return true
+        const current = composer.getState()
+        return (
+          current.text === text &&
+          sameStringArray(current.attachments.map(({ id }) => id), ids)
+        )
+      }
 
-      const resetEpoch = ++submissionEpochRef.current
-      preparingRef.current = false
       historyMutationRef.current = true
-      setIsPreparing(false)
       setIsMutatingHistory(true)
       try {
-        runtime.thread.cancelRun()
-        await waitForThreadIdle(runtime)
-        if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
-        await history.createSession(toSessionDocument(doc))
-        if (!mountedRef.current || submissionEpochRef.current !== resetEpoch) return
-        api.composer().reset()
+        const discardDraft = leavesActive && (text.length > 0 || ids.length > 0)
+        const confirm = confirmHistoryChange(change, snapshot, discardDraft, t)
+        if (confirm && (await confirm) !== 'confirm') return
+        // A delayed confirmation must not discard a newer draft or stop a different session.
+        if (!stillMounted() || !stillCurrent()) return
+        if (leavesActive) {
+          runtime.thread.cancelRun()
+          await waitForThreadIdle(runtime)
+          if (!stillMounted() || !stillCurrent()) return
+        }
+        const result = await applyHistoryChange(history, change)
+        if (!stillMounted() || !result) return
+        if ('switchedActive' in result && !result.switchedActive) return
+        void composer.reset()
         attachmentAdapter.reset()
-        runtime.thread.reset()
         setAttachmentErrors({})
+        if (result.repository.messages.length > 0) runtime.thread.import(result.repository)
+        else runtime.thread.reset()
       } catch {
-        return
+        if (stillMounted()) void dialog.info({ title: t('ai.history_change_failed') })
       } finally {
         historyMutationRef.current = false
         if (mountedRef.current) setIsMutatingHistory(false)
       }
     },
-    [api, attachmentAdapter, history, runtime],
+    [attachmentAdapter, history, runtime, t],
+  )
+
+  const confirmNewChatForDocument = useCallback(
+    (doc?: EditorContextReference) => {
+      setPendingNewChatDocs(null)
+      return changeHistory({ type: 'new', doc })
+    },
+    [changeHistory],
   )
 
   const startNewConversation = useCallback(async () => {
@@ -415,71 +505,13 @@ function AskSessionController({
   }, [])
 
   const switchSession = useCallback(
-    async (sessionId: string) => {
-      if (historyMutationRef.current || sessionId === history.getSnapshot().activeSessionId) return
-      const switchEpoch = ++submissionEpochRef.current
-      preparingRef.current = false
-      historyMutationRef.current = true
-      setIsPreparing(false)
-      setIsMutatingHistory(true)
-      try {
-        runtime.thread.cancelRun()
-        await waitForThreadIdle(runtime)
-        if (!mountedRef.current || submissionEpochRef.current !== switchEpoch) return
-        const switched = await history.switchSession(sessionId)
-        if (!switched || !mountedRef.current || submissionEpochRef.current !== switchEpoch) return
-        api.composer().reset()
-        attachmentAdapter.reset()
-        setAttachmentErrors({})
-        if (switched.repository.messages.length > 0) {
-          runtime.thread.import(switched.repository)
-        } else {
-          runtime.thread.reset()
-        }
-      } catch {
-        return
-      } finally {
-        historyMutationRef.current = false
-        if (mountedRef.current) setIsMutatingHistory(false)
-      }
-    },
-    [api, attachmentAdapter, history, runtime],
+    (id: string) => changeHistory({ type: 'switch', id }),
+    [changeHistory],
   )
 
   const deleteSession = useCallback(
-    async (sessionId: string) => {
-      if (historyMutationRef.current) return
-      const deleteEpoch = ++submissionEpochRef.current
-      preparingRef.current = false
-      historyMutationRef.current = true
-      setIsPreparing(false)
-      setIsMutatingHistory(true)
-      try {
-        if (sessionId === history.getSnapshot().activeSessionId) {
-          runtime.thread.cancelRun()
-          await waitForThreadIdle(runtime)
-          if (!mountedRef.current || submissionEpochRef.current !== deleteEpoch) return
-        }
-        const result = await history.deleteSession(sessionId)
-        if (!mountedRef.current || submissionEpochRef.current !== deleteEpoch) return
-        if (result.switchedActive) {
-          api.composer().reset()
-          attachmentAdapter.reset()
-          setAttachmentErrors({})
-          if (result.repository.messages.length > 0) {
-            runtime.thread.import(result.repository)
-          } else {
-            runtime.thread.reset()
-          }
-        }
-      } catch {
-        return
-      } finally {
-        historyMutationRef.current = false
-        if (mountedRef.current) setIsMutatingHistory(false)
-      }
-    },
-    [api, attachmentAdapter, history, runtime],
+    (id: string) => changeHistory({ type: 'delete', id }),
+    [changeHistory],
   )
 
   const renameSession = useCallback(
@@ -499,40 +531,9 @@ function AskSessionController({
   )
 
   const clearDocumentGroupSessions = useCallback(
-    async (documentKey: string | undefined, ids: readonly string[]) => {
-      if (historyMutationRef.current) return
-      const clearEpoch = ++submissionEpochRef.current
-      preparingRef.current = false
-      historyMutationRef.current = true
-      setIsPreparing(false)
-      setIsMutatingHistory(true)
-      try {
-        const snapshot = history.getSnapshot()
-        if (ids.includes(snapshot.activeSessionId)) {
-          runtime.thread.cancelRun()
-          await waitForThreadIdle(runtime)
-          if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
-        }
-        const result = await history.deleteSessionsByDocumentKey(documentKey, ids)
-        if (!mountedRef.current || submissionEpochRef.current !== clearEpoch) return
-        if (result.switchedActive) {
-          api.composer().reset()
-          attachmentAdapter.reset()
-          setAttachmentErrors({})
-          if (result.repository.messages.length > 0) {
-            runtime.thread.import(result.repository)
-          } else {
-            runtime.thread.reset()
-          }
-        }
-      } catch {
-        return
-      } finally {
-        historyMutationRef.current = false
-        if (mountedRef.current) setIsMutatingHistory(false)
-      }
-    },
-    [api, attachmentAdapter, history, runtime],
+    (documentKey: string | undefined, label: string, ids: readonly string[]) =>
+      changeHistory({ type: 'clear', documentKey, label, ids }),
+    [changeHistory],
   )
 
   const exportConversation = useCallback(async () => {

@@ -204,9 +204,10 @@ describe('Ask runtime ownership', () => {
     expect(current?.document).toBeUndefined()
   })
 
-  it('confirms the full group count even when search hides a session', async () => {
+  const doc = { id: 'note-a', name: 'note-a.md', path: '/workspace/a/note-a.md' }
+
+  async function openWithHistory() {
     const first = await open()
-    const doc = { id: 'note-a', name: 'note-a.md', path: '/workspace/a/note-a.md' }
     finishRun.resolve()
     for (const title of ['alpha', 'beta']) {
       await act(async () => first.confirmNewChatForDocument(doc))
@@ -217,7 +218,105 @@ describe('Ask runtime ownership', () => {
         }),
       )
     }
+    const { sessions, activeSessionId } = first.getSessionsSnapshot()
+    expect(sessions).toHaveLength(2)
+    return { first, activeSessionId, otherId: sessions.find((s) => s.id !== activeSessionId)!.id }
+  }
+
+  it('keeps unsent text and files on cancel and only discards them after confirmation', async () => {
+    const { first, activeSessionId, otherId } = await openWithHistory()
+    const { composer } = first.runtime.thread
+    await act(async () => {
+      composer.setText('unsent')
+      await composer.addAttachment(first.attachmentAdapter.createFile(doc))
+    })
+    mocks.confirm.mockResolvedValueOnce('cancel').mockResolvedValueOnce('cancel')
+    await act(async () => first.switchSession(otherId))
+    expect(composer.getState().text).toBe('unsent')
+    expect(composer.getState().attachments).toHaveLength(1)
+    await act(async () => composer.setText(''))
+    await act(async () => first.confirmNewChatForDocument(doc))
+    expect(mocks.confirm).toHaveBeenCalledTimes(2)
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(activeSessionId)
+    expect(composer.getState().attachments).toHaveLength(1)
+
+    mocks.confirm.mockResolvedValueOnce('confirm')
+    await act(async () => first.switchSession(otherId))
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(otherId)
+    expect(composer.getState().attachments).toHaveLength(0)
+    await act(async () => first.switchSession(activeSessionId))
+    expect(mocks.confirm).toHaveBeenCalledTimes(3)
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(activeSessionId)
+  })
+
+  it('ignores a delayed confirmation after the draft changes', async () => {
+    const { first, activeSessionId, otherId } = await openWithHistory()
+    const { composer } = first.runtime.thread
+    const answer = deferred<string>()
+    mocks.confirm.mockReturnValueOnce(answer.promise)
+    await act(async () => {
+      composer.setText('old')
+      const pending = first.switchSession(otherId)
+      composer.setText('new')
+      answer.resolve('confirm')
+      await pending
+    })
+    expect(mocks.confirm).toHaveBeenCalledOnce()
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(activeSessionId)
+    expect(composer.getState().text).toBe('new')
+  })
+
+  it('confirms deletion once and preserves an unrelated draft', async () => {
+    const { first, activeSessionId, otherId } = await openWithHistory()
+    const { composer } = first.runtime.thread
+    await act(async () => composer.setText('unsent'))
+    mocks.confirm.mockResolvedValueOnce('cancel').mockResolvedValueOnce('confirm')
+    await act(async () => first.deleteSession(activeSessionId))
+    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({
+      content: 'ai.delete_session_description ai.discard_draft_description',
+    }))
     expect(first.getSessionsSnapshot().sessions).toHaveLength(2)
+    await act(async () => first.deleteSession(otherId))
+    expect(mocks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
+      content: 'ai.delete_session_description',
+    }))
+    expect(mocks.confirm).toHaveBeenCalledTimes(2)
+    expect(first.getSessionsSnapshot().sessions).toHaveLength(1)
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(activeSessionId)
+    expect(composer.getState().text).toBe('unsent')
+  })
+
+  it('keeps renaming while the IME consumes Enter or Escape', async () => {
+    const { first } = await openWithHistory()
+    await act(async () => container.querySelector('button')!.click())
+    const rename = document.querySelector<HTMLButtonElement>('button[aria-label="ai.rename_session"]')!
+    await act(async () => rename.click())
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="ai.rename_session"]')!
+    const original = input.value
+    await act(async () => {
+      input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '新标题')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const press = async (key: string, keyCode?: number) => {
+      await act(async () => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true, cancelable: true }))
+      })
+    }
+    await press('Enter')
+    await press('Escape')
+    await act(async () => {
+      input.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    })
+    await press('Enter', 229)
+    expect(input.isConnected).toBe(true)
+    expect(first.getSessionsSnapshot().sessions.some((s) => s.title === original)).toBe(true)
+    await press('Enter')
+    expect(first.getSessionsSnapshot().sessions.some((s) => s.title === '新标题')).toBe(true)
+  })
+
+  it('confirms the full group count even when search hides a session', async () => {
+    const { first } = await openWithHistory()
     await act(async () => container.querySelector('button')!.click())
     const search = document.querySelector<HTMLInputElement>(
       'input[aria-label="ai.search_history"]',

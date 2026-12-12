@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslation } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { dialog } from '@/services/dialog'
 import useEditorStore from '@/stores/useEditorStore'
 import {
   CheckIcon,
@@ -24,7 +23,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react'
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { AskSessionDocument, AskSessionSummary } from './askHistory'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
 import {
@@ -178,6 +177,7 @@ function AskSessionHistoryPopoverBody({
   const [searchQuery, setSearchQuery] = useState('')
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null)
   const [editingTitle, setEditingTitle] = useState('')
+  const composing = useRef(false)
 
   const activeEditorId = useEditorStore((state) => state.activeId)
   const activeDocKey = useMemo(() => {
@@ -191,17 +191,19 @@ function AskSessionHistoryPopoverBody({
   )
 
   const startEditing = (item: AskSessionSummary) => {
+    composing.current = false
     setEditingSessionId(item.id)
     setEditingTitle(item.title || '')
   }
 
   const cancelEditing = () => {
+    composing.current = false
     setEditingSessionId(null)
     setEditingTitle('')
   }
 
   const commitEditing = async () => {
-    if (!editingSessionId) return
+    if (!editingSessionId || composing.current) return
     const targetId = editingSessionId
     const nextTitle = editingTitle
     setEditingSessionId(null)
@@ -214,25 +216,23 @@ function AskSessionHistoryPopoverBody({
     // selection before opening the dialog so later additions are never deleted.
     const documentKey = group.key === GENERAL_GROUP_KEY ? undefined : group.key
     const ids = sessions.filter((item) => item.document?.key === documentKey).map((item) => item.id)
-    const action = await dialog.confirm({
-      title: t('ai.clear_group_confirm_title'),
-      content: t('ai.clear_group_confirm_desc', {
-        name: group.label,
-        count: ids.length,
-      }),
-      actions: [
-        { id: 'cancel', label: t('ai.cancel') },
-        { id: 'confirm', label: t('ai.delete'), primary: true, danger: true },
-      ],
-    })
-    if (action !== 'confirm') return
-    await session.clearDocumentGroupSessions(documentKey, ids)
+    await session.clearDocumentGroupSessions(documentKey, group.label, ids)
   }
 
   return (
     <PopoverContent
       align='start'
       className='aui-popover-content w-80 max-w-[calc(100vw-1rem)] p-0'
+      onEscapeKeyDown={(event) => {
+        if (composing.current || event.isComposing || event.keyCode === 229) {
+          event.preventDefault()
+          return
+        }
+        if (editingSessionId) {
+          event.preventDefault()
+          cancelEditing()
+        }
+      }}
     >
       <div className='border-b border-border px-2.5 py-2'>
         <div className='text-ui-control font-medium text-foreground'>{t('ai.history')}</div>
@@ -303,14 +303,22 @@ function AskSessionHistoryPopoverBody({
                           autoFocus
                           className='h-6 flex-1 rounded-sm bg-background px-1.5 text-ui-caption shadow-none'
                           onChange={(event) => setEditingTitle(event.target.value)}
+                          onCompositionStart={() => {
+                            composing.current = true
+                          }}
+                          onCompositionEnd={() => {
+                            composing.current = false
+                          }}
                           onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault()
-                              void commitEditing()
-                            } else if (event.key === 'Escape') {
-                              event.preventDefault()
-                              cancelEditing()
-                            }
+                            if (
+                              event.key !== 'Enter' ||
+                              composing.current ||
+                              event.nativeEvent.isComposing ||
+                              event.keyCode === 229 ||
+                              event.repeat
+                            ) return
+                            event.preventDefault()
+                            void commitEditing()
                           }}
                           placeholder={t('ai.untitled_chat')}
                           value={editingTitle}
@@ -350,7 +358,8 @@ function AskSessionHistoryPopoverBody({
                       )}
                     >
                       <button
-                        className='flex min-w-0 flex-1 items-center gap-1.5 text-start text-ui-control outline-none'
+                        aria-current={isActive ? 'true' : undefined}
+                        className='flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-start text-ui-control focus-visible:outline-2 focus-visible:outline-ring'
                         onClick={() => {
                           onClose()
                           void session.switchSession(item.id)
