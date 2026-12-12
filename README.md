@@ -260,6 +260,13 @@ The development of **MarkFlowy** cannot be separated from these contributors. Th
     </td></tr>
 <tr>
     <td align="center">
+        <a href="https://github.com/moamen-ui">
+            <img src="https://avatars.githubusercontent.com/u/23304602?v=4" width="90;" alt="moamen-ui"/>
+            <br />
+            <sub><b>Moamen Abdulraouf</b></sub>
+        </a>
+    </td>
+    <td align="center">
         <a href="https://github.com/dinhkarate">
             <img src="https://avatars.githubusercontent.com/u/57869841?v=4" width="90;" alt="dinhkarate"/>
             <br />
@@ -288,12 +295,20 @@ The development of **MarkFlowy** cannot be separated from these contributors. Th
         </a>
     </td>
     <td align="center">
+        <a href="https://github.com/another-le">
+            <img src="https://avatars.githubusercontent.com/u/177079759?v=4" width="90;" alt="another-le"/>
+            <br />
+            <sub><b>Cl</b></sub>
+        </a>
+    </td>
+    <td align="center">
         <a href="https://github.com/coolvitto">
             <img src="https://avatars.githubusercontent.com/u/160416811?v=4" width="90;" alt="coolvitto"/>
             <br />
             <sub><b>Coolvitto</b></sub>
         </a>
-    </td>
+    </td></tr>
+<tr>
     <td align="center">
         <a href="https://github.com/dai">
             <img src="https://avatars.githubusercontent.com/u/12391?v=4" width="90;" alt="dai"/>
@@ -307,8 +322,7 @@ The development of **MarkFlowy** cannot be separated from these contributors. Th
             <br />
             <sub><b>Fossabot</b></sub>
         </a>
-    </td></tr>
-<tr>
+    </td>
     <td align="center">
         <a href="https://github.com/hope-zjl">
             <img src="https://avatars.githubusercontent.com/u/54581644?v=4" width="90;" alt="hope-zjl"/>
