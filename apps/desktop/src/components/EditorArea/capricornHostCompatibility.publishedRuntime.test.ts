@@ -218,6 +218,51 @@ describe.skipIf(!isCapricornRuntimeAvailable)('published runtime host compatibil
     expect(adapter!.getMarkdown()).toBe('## Still editable')
   })
 
+  it('removes bold from a web paste without a source-mode round trip (#1331)', async () => {
+    const source = container()
+    await act(async () => {
+      adapter = createCapricornRuntimeAdapter({
+        container: source,
+        createRuntime,
+        onChange: vi.fn(),
+        options: { markdown: '', mode: 'edit' },
+      })
+      adapter.focus()
+      await frame()
+    })
+    const editor = adapter!
+    const text = '这段话是加粗的。'
+    const data = new DataTransfer()
+    data.setData('text/plain', text)
+    data.setData(
+      'text/html',
+      `<strong style="background-color: rgb(247, 247, 248)">${text}</strong>`,
+    )
+    const paste = new ClipboardEvent('paste', {
+      bubbles: true,
+      cancelable: true,
+      clipboardData: data,
+    })
+    await act(async () => {
+      getCapricornRuntimeInput(source)!.dispatchEvent(paste)
+      await frame()
+    })
+    expect(editor.getMarkdown()).toBe(`**${text}**`)
+
+    await act(async () => {
+      const restored = editor.resume?.restore({
+        kind: 'capricorn',
+        anchor: { path: [0, 0], offset: 2 },
+        focus: { path: [0, 0], offset: 2 + text.length },
+      })
+      expect(restored).toBe(true)
+      editor.commands.toggleMark('bold')
+    })
+    expect(editor.getMarkdown()).toBe(text)
+    await act(async () => editor.commands.undo())
+    expect(editor.getMarkdown()).toBe(`**${text}**`)
+  })
+
   it('inserts rows above and below the active cell only in an editable table', async () => {
     const source = container()
     const markdown = 'Intro\n\n| A | B |\n| --- | --- |\n| one | two |'
