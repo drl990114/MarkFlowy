@@ -204,9 +204,8 @@ async function appThemeLibrarySetup() {
 }
 
 const openedUrlQueue = createOpenedUrlQueue(async (openedUrls, target) => {
-  const openedPaths = openedUrls.map((path) => (path.startsWith('file://') ? path.slice(7) : path))
   try {
-    await openExternalPaths(openedPaths, target, requestWorkspaceSwitch)
+    await openExternalPaths(openedUrls, target, requestWorkspaceSwitch)
     // Also consume after success in case native eval completed just after the
     // event callback claimed this batch.
     consumeOpenedUrls(openedUrls)

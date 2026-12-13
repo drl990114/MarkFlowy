@@ -238,7 +238,8 @@ function printLayout(paperSize: 'a4' | 'letter', landscape: boolean): string {
 html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
 .mf-pdf-export,.mf-pdf-export-wrapper,.mf-pdf-export .mf-preview-content{position:static!important;inset:auto!important;z-index:auto!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;content-visibility:visible!important;transform:none!important;clip:auto!important;clip-path:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;overflow-wrap:anywhere}
 .mf-pdf-export .mf-preview-content > :last-child{margin-bottom:0!important}
-.mf-pdf-export h1,.mf-pdf-export h2,.mf-pdf-export h3,.mf-pdf-export h4,.mf-pdf-export h5,.mf-pdf-export h6{break-after:avoid-page;page-break-after:avoid}
+/* A heading painting into the preceding page can double its Chromium bookmark text. */
+.mf-pdf-export h1,.mf-pdf-export h2,.mf-pdf-export h3,.mf-pdf-export h4,.mf-pdf-export h5,.mf-pdf-export h6{break-after:avoid-page;page-break-after:avoid;overflow-y:clip}
 .mf-pdf-export img,.mf-pdf-export svg,.mf-pdf-export figure,.mf-pdf-export tr,.mf-pdf-export .mf-pdf-media-placeholder{break-inside:avoid;page-break-inside:avoid}
 .mf-pdf-export img,.mf-pdf-export svg{max-width:100%!important;max-height:100vh!important;height:auto!important}
 .mf-pdf-export pre,.mf-pdf-export code{white-space:pre-wrap!important;overflow-wrap:anywhere;word-break:break-word}

@@ -85,6 +85,42 @@ describe('application shortcut scope and persistence', () => {
     input.dispatchEvent(event)
     return event
   }
+
+  it('handles Ctrl+W without a scan code and respects a real code and rebinding', async () => {
+    const close = vi.fn()
+    const command = 'app_closeCurrentEditorTab'
+    const registration = commandRegistry.registerCommand({ id: command, handler: close })
+    try {
+      const binding = getDefaultKeybindings('windows').find((rule) => rule.command === command)!
+      stored.push(binding)
+      await act(async () => state.reload())
+      input.setAttribute('data-cap-input', '')
+      expect(press('w', { code: '', keyCode: 87 }).defaultPrevented).toBe(true)
+      expect(press('w', { code: 'KeyQ' }).defaultPrevented).toBe(false)
+      expect(press('w', { code: '', keyCode: 229 }).defaultPrevented).toBe(false)
+      expect(press('w', { code: '', isComposing: true }).defaultPrevented).toBe(false)
+      expect(close).toHaveBeenCalledOnce()
+      await act(async () => state.updateKeyBinding(binding.id, ['Ctrl', '[KeyJ]']))
+      expect(press('w', { code: '' }).defaultPrevented).toBe(false)
+      expect(press('j', { code: 'Unidentified' }).defaultPrevented).toBe(true)
+      expect(close).toHaveBeenCalledTimes(2)
+    } finally {
+      registration.dispose()
+    }
+  })
+
+  it('supplies missing bracket codes only to the runtime and leaves IME and AltGraph alone', () => {
+    const options = { shiftKey: true, code: '', keyCode: 219 }
+    expect(press('{', options).code).toBe('')
+    input.setAttribute('data-cap-input', '')
+    expect(press('{', options).code).toBe('BracketLeft')
+    expect(press('}', { ...options, keyCode: 221 }).code).toBe('BracketRight')
+    expect(press('{', { ...options, code: 'KeyQ' }).code).toBe('KeyQ')
+    expect(press('{', { ...options, ctrlKey: false }).code).toBe('')
+    expect(press('{', { ...options, isComposing: true }).code).toBe('')
+    expect(press('{', { ...options, modifierAltGraph: true }).code).toBe('')
+  })
+
   it('dispatches configurable block shortcuts only in the editor and applies rebinding immediately', async () => {
     const insert = vi.fn()
     const command = 'editor_insertCodeBlock'

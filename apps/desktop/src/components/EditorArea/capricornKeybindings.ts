@@ -6,11 +6,25 @@ import {
 } from '@/commands/keybindingCatalog'
 import { canonicalKeyMap, keybindingPlatform, normalizeKeyMap } from '@/commands/keybindingKeys'
 import { editorKeymap } from '@/commands/keybindingValidation'
+import { shortcutCode } from '@/helper/bindkeys'
 import type {
   CapricornKeybindingConfiguration,
   CapricornRuntimeOptions,
   CapricornRuntimeSession,
 } from './capricornRuntimeAdapter'
+
+export function supplyCapricornShortcutCode(event: KeyboardEvent) {
+  if (
+    event.defaultPrevented ||
+    (event.code && event.code !== 'Unidentified') ||
+    !(event.target instanceof Element && event.target.closest('[data-cap-input], [data-cap-content]'))
+  )
+    return
+  // The runtime reads code directly. Keep the original event so it can cancel
+  // the native action and apply its own keymap without a second dispatch.
+  const code = shortcutCode(event)
+  if (code) Reflect.defineProperty(event, 'code', { configurable: true, value: code })
+}
 
 export function toCapricornShortcut(shortcut: string): string {
   const keys = normalizeKeyMap(shortcut.split(/-(?!$)/))

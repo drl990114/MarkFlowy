@@ -5,7 +5,10 @@ import { getDefaultKeybindings } from '@/commands/keybindingCatalog'
 import { keybindingPlatform } from '@/commands/keybindingKeys'
 import { editorKeymap } from '@/commands/keybindingValidation'
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
-import { createCapricornKeybindingConfiguration } from './capricornKeybindings'
+import {
+  createCapricornKeybindingConfiguration,
+  supplyCapricornShortcutCode,
+} from './capricornKeybindings'
 import {
   CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS,
   type CapricornRuntimeFactory,
@@ -78,6 +81,25 @@ async function press(input: HTMLTextAreaElement, key: string, options: KeyboardE
 }
 
 describe.skipIf(!isCapricornRuntimeAvailable)('Desktop shortcut defaults with the runtime', () => {
+  it('folds and unfolds with shifted WebView2 keys missing their physical code', async () => {
+    const markdown = '# First\n\nSelected\n\n# Second\n\nBody'
+    const { input, container } = await mount(markdown)
+    const heading = () => container.querySelector('h1 [aria-expanded]')?.getAttribute('aria-expanded')
+    const modifiers = { ctrlKey: true, shiftKey: true, code: '' }
+    window.addEventListener('keydown', supplyCapricornShortcutCode, true)
+    try {
+      expect(heading()).toBe('true')
+      await press(input, '{', { ...modifiers, keyCode: 219 })
+      expect(heading()).toBe('false')
+      await press(input, '}', { ...modifiers, keyCode: 221 })
+      expect(heading()).toBe('true')
+      expect(session!.getMarkdown()).toBe(markdown)
+      expect(session!.getUiState().canUndo).toBe(false)
+    } finally {
+      window.removeEventListener('keydown', supplyCapricornShortcutCode, true)
+    }
+  })
+
   it.each([
     ['MacIntel', 'Mac OS X', false],
     ['MacIntel', 'Mac OS X', true],

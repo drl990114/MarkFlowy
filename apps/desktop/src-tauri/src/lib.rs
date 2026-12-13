@@ -113,14 +113,22 @@ enum CliRuntimePatch {
     Commands(Vec<CliCommandState>),
 }
 
+fn opened_url_to_path(url: &url::Url) -> String {
+    if url.scheme() == "file" {
+        // Convert drive letters and UNC hosts before handing the native path to
+        // the webview. to_file_path also decodes escaped file names exactly once.
+        return url
+            .to_file_path()
+            .map(|path| path.to_string_lossy().into_owned())
+            .unwrap_or_else(|_| url.to_string());
+    }
+    urlencoding::decode(url.as_str())
+        .map(|decoded| decoded.into_owned())
+        .unwrap_or_else(|_| url.to_string())
+}
+
 fn opened_urls_to_paths(urls: &[url::Url]) -> Vec<String> {
-    urls.iter()
-        .map(|u| {
-            urlencoding::decode(u.as_str())
-                .map(|decoded| decoded.into_owned())
-                .unwrap_or_else(|_| u.as_str().to_string())
-        })
-        .collect()
+    urls.iter().map(opened_url_to_path).collect()
 }
 
 fn append_opened_urls(opened_urls: &OpenedUrls, urls: &[url::Url]) -> Vec<url::Url> {
@@ -283,13 +291,32 @@ mod opened_url_tests {
     }
 
     #[test]
-    fn opened_url_paths_preserve_commas_as_one_array_entry() {
-        let urls = vec![url::Url::parse("file:///tmp/notes%2C2026.md").unwrap()];
+    fn opened_url_paths_preserve_commas_and_decode_file_names_once() {
+        let path = std::env::temp_dir().join("notes, 文档 #1 %20.md");
+        let url = url::Url::from_file_path(&path).unwrap();
+        let url = url::Url::parse(&url.as_str().replace(',', "%2C")).unwrap();
 
         assert_eq!(
-            opened_urls_to_paths(&urls),
-            vec!["file:///tmp/notes,2026.md".to_string()]
+            super::absolute_path_string(url.as_str(), None),
+            path.to_string_lossy()
         );
+        assert_eq!(opened_urls_to_paths(&[url]), vec![path.to_string_lossy()]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_launch_preserves_drive_letters_and_unc_hosts() {
+        for (url, path) in [
+            ("file:///C:/notes/a%20%23%2520.md", r"C:\notes\a #%20.md"),
+            ("file://server/share/note.md", r"\\server\share\note.md"),
+        ] {
+            for arg in [url, path] {
+                let args = vec!["markflowy".to_owned(), arg.to_owned()];
+                let urls = super::startup_open_urls(&args, std::path::Path::new(r"D:\"));
+                assert_eq!(opened_urls_to_paths(&urls), vec![path]);
+                assert_eq!(super::absolute_path_string(arg, Some(r"D:\")), path);
+            }
+        }
     }
 
     #[test]
@@ -411,8 +438,8 @@ fn attach_parent_console() {
 #[cfg(not(windows))]
 fn attach_parent_console() {}
 
-#[cfg(target_os = "linux")]
-fn linux_startup_open_urls(args: &[String], cwd: &Path) -> Vec<url::Url> {
+#[cfg(any(target_os = "linux", windows))]
+fn startup_open_urls(args: &[String], cwd: &Path) -> Vec<url::Url> {
     let Some(first) = args.get(1) else {
         return Vec::new();
     };
@@ -433,7 +460,8 @@ fn linux_startup_open_urls(args: &[String], cwd: &Path) -> Vec<url::Url> {
         .filter(|arg| positional_only || !arg.starts_with('-'))
         .filter_map(|arg| {
             let path = cwd.join(arg);
-            if path.exists() {
+            // A Windows drive prefix is also a valid URL scheme.
+            if (cfg!(windows) && Path::new(arg).is_absolute()) || path.exists() {
                 url::Url::from_file_path(path).ok()
             } else {
                 url::Url::parse(arg).ok()
@@ -442,15 +470,16 @@ fn linux_startup_open_urls(args: &[String], cwd: &Path) -> Vec<url::Url> {
         .collect()
 }
 
-#[cfg(all(test, target_os = "linux"))]
-mod linux_startup_open_tests {
-    use super::linux_startup_open_urls;
+#[cfg(all(test, any(target_os = "linux", windows)))]
+mod startup_open_tests {
+    use super::startup_open_urls;
     use std::fs;
 
     fn argv(args: &[&str]) -> Vec<String> {
         args.iter().map(|arg| (*arg).to_owned()).collect()
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn stale_selection_does_not_suppress_later_valid_paths() {
         let directory = tempfile::tempdir().unwrap();
@@ -458,7 +487,7 @@ mod linux_startup_open_tests {
         let second = directory.path().join("mix:case.md");
         fs::write(&document, "document").unwrap();
         fs::write(&second, "second").unwrap();
-        let urls = linux_startup_open_urls(
+        let urls = startup_open_urls(
             &argv(&["markflowy", "missing.md", "valid 文档.md", "mix:case.md"]),
             directory.path(),
         );
@@ -475,7 +504,7 @@ mod linux_startup_open_tests {
         let directory = tempfile::tempdir().unwrap();
         fs::write(directory.path().join("open"), "not a command").unwrap();
         fs::write(directory.path().join("option.md"), "not a launch argument").unwrap();
-        assert!(linux_startup_open_urls(
+        assert!(startup_open_urls(
             &argv(&["markflowy", "open", "--window-id", "option.md"]),
             directory.path(),
         )
@@ -489,7 +518,7 @@ mod linux_startup_open_tests {
         fs::write(&document, "document").unwrap();
         let url = url::Url::from_file_path(&document).unwrap();
         assert_eq!(
-            linux_startup_open_urls(
+            startup_open_urls(
                 &argv(&["markflowy", "--", "-file.md", url.as_str()]),
                 directory.path(),
             ),
@@ -499,39 +528,32 @@ mod linux_startup_open_tests {
 }
 
 fn path_to_file_url(path: &str, cwd: Option<&str>) -> String {
-    if url::Url::parse(path).is_ok() {
+    if !Path::new(path).is_absolute() && url::Url::parse(path).is_ok() {
         return path.to_string();
     }
 
-    let path = PathBuf::from(path);
-    let path = if path.is_absolute() {
-        path
-    } else {
-        cwd.filter(|cwd| !cwd.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| env::current_dir().ok())
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join(path)
-    };
-
+    let path = absolute_path_string(path, cwd);
     url::Url::from_file_path(&path)
         .map(|u| u.to_string())
-        .unwrap_or_else(|_| path.to_string_lossy().to_string())
+        .unwrap_or(path)
 }
 
 fn absolute_path_string(path: &str, cwd: Option<&str>) -> String {
-    let path = PathBuf::from(path);
-    let path = if path.is_absolute() {
-        path
-    } else {
-        cwd.filter(|cwd| !cwd.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| env::current_dir().ok())
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join(path)
-    };
-
-    path.to_string_lossy().to_string()
+    if Path::new(path).is_absolute() {
+        return path.to_owned();
+    }
+    if let Ok(url) = url::Url::parse(path) {
+        if url.scheme() == "file" {
+            return opened_url_to_path(&url);
+        }
+    }
+    cwd.filter(|cwd| !cwd.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join(path)
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn runtime_dir() -> Option<PathBuf> {
@@ -1902,7 +1924,7 @@ pub fn run() {
                                 .iter()
                                 .skip(2)
                                 .filter(|arg| !arg.starts_with("--window"))
-                                .map(|p| path_to_file_url(p, Some(&cwd)))
+                                .map(|p| absolute_path_string(p, Some(&cwd)))
                                 .collect::<Vec<_>>();
                             if let Err(e) = crate::setup::init(app_handle.clone(), opened_urls) {
                                 println!("CLI open failed: {:?}", e);
@@ -1912,7 +1934,7 @@ pub fn run() {
                             let opened_urls = args
                                 .iter()
                                 .skip(1)
-                                .map(|p| path_to_file_url(p, Some(&cwd)))
+                                .map(|p| absolute_path_string(p, Some(&cwd)))
                                 .collect::<Vec<_>>();
                             if !opened_urls.is_empty() {
                                 if let Err(e) = crate::setup::init(app_handle.clone(), opened_urls)
@@ -2125,24 +2147,13 @@ pub fn run() {
             let opened_urls: State<OpenedUrls> = app.state();
             let file_urls = opened_urls.inner().to_owned();
 
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             {
                 let args: Vec<String> = env::args().collect();
                 let cwd = env::current_dir().unwrap_or_default();
-                let urls = linux_startup_open_urls(&args, &cwd);
+                let urls = startup_open_urls(&args, &cwd);
                 if !urls.is_empty() {
                     append_opened_urls(&file_urls, &urls);
-                }
-            }
-
-            #[cfg(windows)]
-            {
-                let urls: Vec<_> = env::args()
-                    .skip(1)
-                    .filter_map(|arg| url::Url::parse(&arg).ok())
-                    .collect();
-                if !urls.is_empty() {
-                    file_urls.0.lock().unwrap().replace(urls);
                 }
             }
 

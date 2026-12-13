@@ -142,7 +142,7 @@ mod snapshot_tests {
     }
 
     #[test]
-    fn snapshot_retries_atomic_replacement_with_identical_bytes_and_mtime() {
+    fn snapshot_retries_replacement_with_identical_bytes_and_mtime() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("replaced.md");
         fs::write(&path, "identical").unwrap();
@@ -159,6 +159,10 @@ mod snapshot_tests {
                         tempfile::NamedTempFile::new_in(directory.path()).unwrap();
                     replacement.write_all(b"identical").unwrap();
                     replacement.as_file().set_modified(modified).unwrap();
+                    // Windows cannot overwrite the open identity handles. Move the
+                    // old entry aside between samples, keeping both handles live.
+                    #[cfg(windows)]
+                    fs::rename(path, directory.path().join("original.md")).unwrap();
                     replacement.persist(path).unwrap();
                     // Keep the old open identity but remove other stability signals.
                     sample.metadata = fs::metadata(path).unwrap();

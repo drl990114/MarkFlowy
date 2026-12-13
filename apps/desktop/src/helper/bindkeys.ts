@@ -2,6 +2,22 @@ import { canonicalKeyMap, keybindingPlatform } from '@/commands/keybindingKeys'
 
 export type KeyBindingMap = Record<string, (event: KeyboardEvent) => boolean | void>
 
+/** WebView2 can omit the scan code for injected shortcuts. Never override a real layout. */
+export function shortcutCode(event: KeyboardEvent): string {
+  if (event.code && event.code !== 'Unidentified') return event.code
+  if (
+    (!event.ctrlKey && !event.metaKey) ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.getModifierState?.('AltGraph')
+  )
+    return ''
+  if (/^[a-z]$/i.test(event.key)) return `Key${event.key.toUpperCase()}`
+  if (event.key === '[' || (event.shiftKey && event.key === '{')) return 'BracketLeft'
+  if (event.key === ']' || (event.shiftKey && event.key === '}')) return 'BracketRight'
+  return ''
+}
+
 /** Resolve once, then compare the original event without layout-dependent keyCode fallbacks. */
 export function createShortcutMatcher(shortcut: string): (event: KeyboardEvent) => boolean {
   const platform = keybindingPlatform()
@@ -27,7 +43,7 @@ export function createShortcutMatcher(shortcut: string): (event: KeyboardEvent) 
       Boolean(event.altKey) === alt &&
       Boolean(event.shiftKey) === shift &&
       (code
-        ? event.code === code
+        ? shortcutCode(event) === code
         : (event.key === ' ' ? 'space' : event.key.toLowerCase()) === primary.toLowerCase())
     )
   }

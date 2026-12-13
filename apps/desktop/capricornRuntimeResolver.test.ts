@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { normalizePath } from 'vite'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { resolvePrivateCapricornRuntime } from './capricornRuntimeResolver'
@@ -38,7 +39,9 @@ describe('resolvePrivateCapricornRuntime', () => {
   it('resolves an ESM-only import export from the private package manifest', () => {
     const fixture = createRuntimeFixture()
 
-    expect(resolvePrivateCapricornRuntime(fixture.packageJsonPath)).toBe(fixture.runtimeEntry)
+    expect(resolvePrivateCapricornRuntime(fixture.packageJsonPath)).toBe(
+      normalizePath(fixture.runtimeEntry),
+    )
   })
 
   it('returns null when the private package is not installed', () => {

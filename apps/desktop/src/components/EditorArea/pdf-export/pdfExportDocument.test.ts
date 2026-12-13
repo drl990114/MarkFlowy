@@ -133,6 +133,7 @@ describe('standalone PDF document', () => {
     ])
     expect(exported.querySelector('#custom > span')?.id).toBe('自定义')
     expect(headingCount).toBe(5)
+    expect(exported.head.textContent).toMatch(/\.mf-pdf-export h1[^{]*h6\{[^}]*overflow-y:clip/)
     expect(exported.title).toBe('文档 <notes & "quotes">')
     expect(exported.body.innerHTML).not.toMatch(
       /mf-pdf-print-root|aria-hidden|inert|hidden=|-100000px/,

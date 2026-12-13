@@ -63,7 +63,7 @@ import useFileTextDirectionStore, {
 import {
   canvasDataToBinary,
   FileResultCode,
-  FileSysResult,
+  type FileSysResult,
   getFileNameFromPath,
   getFolderPathFromPath,
   updateFile,
@@ -100,7 +100,8 @@ import useThemeStore from '@/stores/useThemeStore'
 import { invoke } from '@tauri-apps/api/core'
 import { save } from '@tauri-apps/plugin-dialog'
 import classNames from 'classnames'
-import { debounce, DebouncedFunc } from 'lodash'
+import type html2canvas from 'html2canvas'
+import { debounce, type DebouncedFunc } from 'lodash'
 import {
   memo,
   lazy,
@@ -200,8 +201,7 @@ const TEXT_EDITOR_CONTENT_SYNC_EVENT = 'editor_content_sync'
 const EXPORT_RESOURCE_TIMEOUT_MS = 15_000
 const editorInstanceLifecycle = new EditorInstanceLifecycle()
 let textEditorInstanceSeq = 0
-type Html2Canvas = (typeof import('html2canvas'))['default']
-let html2canvasPromise: Promise<Html2Canvas> | undefined
+let html2canvasPromise: Promise<typeof html2canvas> | undefined
 
 const capricornLocalization: CapricornLocalizationAdapter = {
   getDirection: () => (i18n.dir() === 'rtl' ? 'rtl' : 'ltr'),
@@ -1692,7 +1692,7 @@ function TextEditor(props: TextEditorProps) {
         )
       }, params)
     },
-    [active, groupId, id, delegate, t, insertNodeToFolderData, snapshotPublisher],
+    [active, groupId, id, delegate, t, insertNodeToFolderData],
   )
 
   const debounceSave = useDebouncedAutosave(() => saveHandler({ active: true, autosave: true }), {
@@ -2285,7 +2285,6 @@ function TextEditor(props: TextEditorProps) {
       id,
       sourceCodeEditorSpellcheck,
       wysiwygEditorSpellcheck,
-      fileTypeConfig,
       currentViewType,
       themeFontSize,
       rootLineHeight,

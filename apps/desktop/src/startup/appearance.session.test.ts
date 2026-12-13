@@ -20,10 +20,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => fals
 vi.mock('@/helper/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/i18n', () => ({ i18n: { t: () => 'Untitled' }, t: (key: string) => key }))
 
-const desktopRoot = process.cwd().endsWith('apps/desktop')
-  ? process.cwd()
-  : resolve(process.cwd(), 'apps/desktop')
-const indexHtml = readFileSync(resolve(desktopRoot, 'index.html'), 'utf8')
+const indexHtml = readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf8')
 const bootstrapScript = indexHtml.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1]
 
 const session = (label: string): WindowSession => ({

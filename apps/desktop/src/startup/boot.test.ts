@@ -119,10 +119,7 @@ describe('boot overlay lifecycle', () => {
 })
 
 describe('static boot loader contract', () => {
-  const desktopRoot = process.cwd().endsWith('apps/desktop')
-    ? process.cwd()
-    : resolve(process.cwd(), 'apps/desktop')
-  const indexHtml = readFileSync(resolve(desktopRoot, 'index.html'), 'utf8')
+  const indexHtml = readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf8')
 
   it('uses a delayed transform-only progress animation with paint containment', () => {
     const progressKeyframes = indexHtml.slice(

@@ -12,7 +12,10 @@ import type {
   KeyboardBinding,
   KeybindingSnapshot,
 } from '@/commands/keybindingCatalog'
-import { createCapricornKeybindingConfiguration } from '@/components/EditorArea/capricornKeybindings'
+import {
+  createCapricornKeybindingConfiguration,
+  supplyCapricornShortcutCode,
+} from '@/components/EditorArea/capricornKeybindings'
 import { listen } from '@tauri-apps/api/event'
 import { logger } from '@/helper/logger'
 import { invoke } from '@tauri-apps/api/core'
@@ -159,7 +162,9 @@ function useKeyboard() {
     // Explicit host bindings own their keys in an editor, including keys reclaimed
     // from its default keymap. Other inputs can still consume keys before bubbling.
     const editorHandler = (event: KeyboardEvent) => {
-      if (isEditorTarget(event.target)) handler(event)
+      if (!isEditorTarget(event.target)) return
+      handler(event)
+      supplyCapricornShortcutCode(event)
     }
     const shortcutsFor = (commandId: string, fallback: string): string[] => {
       const bindings = keyboardInfos.filter((item) => item.command === commandId)
