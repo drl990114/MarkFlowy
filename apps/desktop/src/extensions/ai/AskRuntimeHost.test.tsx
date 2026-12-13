@@ -13,13 +13,18 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { AskRuntimeHost, useAskRuntimeSession } from './AskRuntimeHost'
 import { AskSessionHistoryBar } from './AskSessionHistory'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
-import { TauriAskThreadHistoryAdapter } from './askHistory'
+import {
+  ASK_HISTORY_MAX_SESSIONS,
+  AskSessionLimitError,
+  TauriAskThreadHistoryAdapter,
+} from './askHistory'
 
 const mocks = vi.hoisted(() => ({
   workspace: '/workspace/a',
   createModel: vi.fn(),
   run: vi.fn<(options: ChatModelRunOptions) => AsyncGenerator<ChatModelRunResult>>(),
   confirm: vi.fn(),
+  info: vi.fn(),
   store: new Map<string, unknown>(),
 }))
 
@@ -40,12 +45,13 @@ vi.mock('@/helper/files', () => ({
   }),
 }))
 vi.mock('@/i18n', () => ({
+  t: (key: string) => key,
   useTranslation: () => ({
     t: (key: string, options?: { count: number }) =>
       key === 'ai.clear_group_confirm_desc' ? String(options?.count) : key,
   }),
 }))
-vi.mock('@/services/dialog', () => ({ dialog: { confirm: mocks.confirm, info: vi.fn() } }))
+vi.mock('@/services/dialog', () => ({ dialog: { confirm: mocks.confirm, info: mocks.info } }))
 vi.mock('@/services/editor-file', () => ({ addNewMarkdownFileEdit: vi.fn() }))
 vi.mock('./aiModelPreference', () => ({
   setPreferredAIModelKey: vi.fn(),
@@ -84,6 +90,8 @@ vi.mock('@tauri-apps/api/core', () => ({
     },
   ) => {
     expect(command).toBe('save_ask_history')
+    const saved = mocks.store.get(key) as { revision?: number } | undefined
+    if ((saved?.revision ?? 0) !== expectedRevision) return false
     mocks.store.set(key, structuredClone({ ...state, revision: expectedRevision + 1 }))
     return true
   },
@@ -205,6 +213,51 @@ describe('Ask runtime ownership', () => {
   })
 
   const doc = { id: 'note-a', name: 'note-a.md', path: '/workspace/a/note-a.md' }
+
+  it('reports the session limit without discarding a draft or cancelling a response', async () => {
+    const first = await open()
+    await act(async () =>
+      first.runtime.thread.append({ role: 'user', content: [{ type: 'text', text: 'question' }] }),
+    )
+    const active = first.getSessionsSnapshot().activeSessionId
+    const other = new TauriAskThreadHistoryAdapter(mocks.workspace)
+    for (let index = 1; index < ASK_HISTORY_MAX_SESSIONS; index += 1) {
+      await other.createSession()
+      await other.append(ExportedMessageRepository.fromArray([
+        { role: 'user', content: `message ${index}`, createdAt: new Date(Date.now() + 10) },
+      ]).messages[0])
+    }
+    const { composer } = first.runtime.thread
+    await act(async () => {
+      composer.setText('keep this draft')
+      await composer.addAttachment(first.attachmentAdapter.createFile(doc))
+      await first.confirmNewChatForDocument(doc)
+    })
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(mocks.info).toHaveBeenCalledWith(expect.objectContaining({
+      content: 'ai.session_limit_reached',
+    }))
+    expect(first.getSessionsSnapshot().activeSessionId).toBe(active)
+    expect(composer.getState().text).toBe('keep this draft')
+    expect(composer.getState().attachments).toHaveLength(1)
+    expect(runSignal?.aborted).toBe(false)
+    await act(async () => finishRun.resolve())
+  })
+
+  it('surfaces a full workspace even when the runtime does not await a user message save', async () => {
+    const first = await open()
+    vi.spyOn(TauriAskThreadHistoryAdapter.prototype, 'append').mockRejectedValueOnce(
+      new AskSessionLimitError(),
+    )
+    finishRun.resolve()
+    await act(async () =>
+      first.runtime.thread.append({ role: 'user', content: [{ type: 'text', text: 'question' }] }),
+    )
+    expect(mocks.info).toHaveBeenCalledOnce()
+    expect(mocks.info).toHaveBeenCalledWith(expect.objectContaining({
+      content: 'ai.session_limit_reached',
+    }))
+  })
 
   async function openWithHistory() {
     const first = await open()

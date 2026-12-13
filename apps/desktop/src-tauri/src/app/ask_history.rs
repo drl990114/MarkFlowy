@@ -24,7 +24,8 @@ fn compare_and_save<R: Runtime>(
     if revision != expected_revision {
         return Ok(false);
     }
-    if !key.starts_with("workspace:")
+    // The unversioned workspace key belongs to the single-chat client.
+    if !key.starts_with("workspace:v2:")
         || state.get("version").and_then(Value::as_u64) != Some(2)
         || !state.get("sessions").is_some_and(Value::is_array)
     {
@@ -80,8 +81,17 @@ mod tests {
             .disable_auto_save()
             .build()
             .unwrap();
-        let key = "workspace:test";
-        store.set(key, json!({"messages": []}));
+        let key = "workspace:v2:test";
+        let legacy_key = "workspace:test";
+        let legacy = json!({"messages": ["old"]});
+        store.set(legacy_key, legacy.clone());
+        assert!(compare_and_save(
+            &store,
+            legacy_key,
+            0,
+            json!({"version": 2, "sessions": [1]})
+        )
+        .is_err());
         let write =
             |id| compare_and_save(&store, key, 0, json!({"version": 2, "sessions": [id]})).unwrap();
         std::thread::scope(|scope| {
@@ -95,6 +105,7 @@ mod tests {
         assert!(compare_and_save(&store, key, 1, state).unwrap());
         let file = std::fs::read(dir.path().join(STORE_FILE)).unwrap();
         let contents: Value = serde_json::from_slice(&file).unwrap();
+        assert_eq!(contents[legacy_key], legacy);
         let saved = &contents[key];
         assert_eq!(saved["revision"], 2);
         assert_eq!(saved["sessions"].as_array().unwrap().len(), 2);
@@ -113,7 +124,7 @@ mod tests {
             .disable_auto_save()
             .build()
             .unwrap();
-        let key = "workspace:test";
+        let key = "workspace:v2:test";
         let initial = json!({"version": 2, "sessions": ["first"]});
         assert!(compare_and_save(&store, key, 0, initial).unwrap());
         let saved = store.get(key);

@@ -3,6 +3,7 @@ import { ExportedMessageRepository as MessageRepository } from '@assistant-ui/re
 import { describe, expect, it, vi } from 'vitest'
 import {
   ASK_HISTORY_MAX_SESSIONS,
+  AskSessionLimitError,
   LEGACY_AI_STORAGE_KEY,
   TauriAskThreadHistoryAdapter,
   exportAskHistoryMarkdown,
@@ -41,6 +42,24 @@ function userMessage(id: string) {
   ]).messages[0]
 }
 
+const legacyKey = 'workspace:%2Fworkspace'
+const sessionsKey = 'workspace:v2:%2Fworkspace'
+
+function makeSessions(count: number, revision = 1): AskWorkspaceSessionsState & { revision: number } {
+  return {
+    version: 2,
+    revision,
+    activeSessionId: 'chat-0',
+    sessions: Array.from({ length: count }, (_, index) => ({
+      id: `chat-${index}`,
+      title: `Chat ${index}`,
+      createdAt: count - index,
+      updatedAt: count - index,
+      repository: makeRepository(1),
+    })),
+  }
+}
+
 describe('Ask thread history', () => {
   it('normalizes workspace paths and keeps no-workspace separate', () => {
     expect(getAskWorkspaceKey('/workspace/')).toBe('/workspace')
@@ -59,6 +78,119 @@ describe('Ask thread history', () => {
     expect((await b.load()).messages).toEqual([])
     await a.clear()
     expect((await a.load()).messages).toEqual([])
+  })
+
+  it('copies v1.4.2 history once and isolates writes made after a downgrade', async () => {
+    const store = new MemoryStore()
+    const original = makeRepository(2)
+    store.data.set(legacyKey, original)
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect((await history.load()).messages).toHaveLength(2)
+    const first = history.getSnapshot().activeSessionId
+    expect(store.data.get(sessionsKey)).toMatchObject({ version: 2, revision: 1 })
+    await history.createSession()
+    await history.append(userMessage('newer'))
+    expect(store.data.get(legacyKey)).toEqual(original)
+
+    // v1.4.2 can still read and replace its single repository at the original key.
+    const downgraded = makeRepository(3)
+    store.data.set(legacyKey, downgraded)
+    const reopened = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect((await reopened.load()).messages.map((item) => item.message.id)).toEqual(['newer'])
+    expect(reopened.getSnapshot().sessions).toHaveLength(2)
+    expect((await reopened.switchSession(first))?.repository.messages).toHaveLength(2)
+    await reopened.clear()
+    expect((await new TauriAskThreadHistoryAdapter('/workspace', store).load()).messages).toEqual([])
+    expect(store.data.get(legacyKey)).toEqual(downgraded)
+  })
+
+  it('imports pre-release multi-session history with a fresh revision and retries failed saves', async () => {
+    const store = new MemoryStore()
+    const original = makeSessions(2, 17)
+    store.data.set(legacyKey, original)
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+    vi.spyOn(store, 'compareAndSet').mockRejectedValueOnce(new Error('disk full'))
+    await expect(history.load()).rejects.toThrow('disk full')
+    expect(store.data.has(sessionsKey)).toBe(false)
+    expect(store.data.get(legacyKey)).toEqual(original)
+    const other = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const snapshots = await Promise.all([history.listSessions(), other.listSessions()])
+    expect(snapshots[0].sessions).toHaveLength(2)
+    expect(snapshots[0]).toEqual(snapshots[1])
+    expect(store.data.get(sessionsKey)).toMatchObject({ revision: 1, activeSessionId: 'chat-0' })
+    expect(store.data.get(legacyKey)).toEqual(original)
+  })
+
+  it('does not evict a recently used conversation when creating an empty chat at capacity', async () => {
+    const store = new MemoryStore()
+    store.data.set(sessionsKey, makeSessions(ASK_HISTORY_MAX_SESSIONS))
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const oldest = `chat-${ASK_HISTORY_MAX_SESSIONS - 1}`
+    await history.switchSession(oldest)
+    await history.append(userMessage('just used'))
+    const before = history.getSnapshot()
+    const saved = store.data.get(sessionsKey)
+    await expect(history.createSession()).rejects.toBeInstanceOf(AskSessionLimitError)
+    expect(history.getSnapshot()).toEqual(before)
+    expect(store.data.get(sessionsKey)).toBe(saved)
+    const reopened = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect((await reopened.load()).messages.map((item) => item.message.id)).toEqual([
+      'm-0',
+      'just used',
+    ])
+    await reopened.deleteSession('chat-0')
+    await reopened.createSession()
+    // Replacing this window's own empty draft still works when all slots are in use.
+    await reopened.createSession({ key: 'doc', name: 'doc.md' })
+    expect(reopened.getSnapshot().sessions).toHaveLength(ASK_HISTORY_MAX_SESSIONS)
+    expect(reopened.getSnapshot().sessions.find((item) => item.id === oldest)?.messageCount).toBe(2)
+    await reopened.renameSession(reopened.getSnapshot().activeSessionId, 'Ideas')
+    await expect(reopened.createSession()).rejects.toBeInstanceOf(AskSessionLimitError)
+  })
+
+  it('rechecks capacity when two windows compete for the last slot', async () => {
+    const store = new MemoryStore()
+    store.data.set(sessionsKey, makeSessions(ASK_HISTORY_MAX_SESSIONS - 1))
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const other = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await Promise.all([first.load(), other.load()])
+    await first.createSession()
+    await expect(other.createSession()).rejects.toBeInstanceOf(AskSessionLimitError)
+    const reopened = await new TauriAskThreadHistoryAdapter('/workspace', store).listSessions()
+    expect(reopened.sessions).toHaveLength(ASK_HISTORY_MAX_SESSIONS)
+    expect(reopened.sessions.filter((item) => item.messageCount === 0)).toHaveLength(1)
+    expect(reopened.activeSessionId).toBe(first.getSnapshot().activeSessionId)
+  })
+
+  it('does not evict a chat to save a new message in a remotely deleted session at capacity', async () => {
+    const store = new MemoryStore()
+    store.data.set(sessionsKey, makeSessions(ASK_HISTORY_MAX_SESSIONS))
+    const first = new TauriAskThreadHistoryAdapter('/workspace', store)
+    const stale = new TauriAskThreadHistoryAdapter('/workspace', store)
+    await stale.load()
+    await first.deleteSession('chat-0')
+    await first.createSession()
+    await first.append(userMessage('replacement'))
+    const saved = store.data.get(sessionsKey)
+    await expect(stale.append(userMessage('late question'))).rejects.toBeInstanceOf(
+      AskSessionLimitError,
+    )
+    expect(store.data.get(sessionsKey)).toBe(saved)
+    expect((await first.listSessions()).sessions).toHaveLength(ASK_HISTORY_MAX_SESSIONS)
+  })
+
+  it('keeps existing sessions beyond the cap until the user explicitly deletes them', async () => {
+    const store = new MemoryStore()
+    const count = ASK_HISTORY_MAX_SESSIONS + 1
+    store.data.set(legacyKey, makeSessions(count))
+    const history = new TauriAskThreadHistoryAdapter('/workspace', store)
+    expect((await history.listSessions()).sessions).toHaveLength(count)
+    const last = `chat-${count - 1}`
+    await history.renameSession(last, 'retained')
+    await expect(history.createSession()).rejects.toBeInstanceOf(AskSessionLimitError)
+    const reopened = await new TauriAskThreadHistoryAdapter('/workspace', store).listSessions()
+    expect(reopened.sessions).toHaveLength(count)
+    expect(reopened.sessions.find((item) => item.id === last)?.title).toBe('retained')
   })
 
   it('does not let a cancelled pre-clear run repopulate a new conversation', async () => {

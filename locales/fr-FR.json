@@ -1315,6 +1315,7 @@
     "discard_draft": "Abandonner",
     "delete_session_description": "Supprimer « {{name}} » ? Cette action est irréversible.",
     "history_change_failed": "Impossible de mettre à jour l’historique des conversations. Réessayez.",
+    "session_limit_reached": "Cet espace de travail a atteint la limite de {{limit}} conversations. Supprimez une conversation inutile dans l’historique, puis réessayez.",
     "delete_session": "Supprimer la conversation",
     "new_chat_select_document_title": "Choisir un document pour la nouvelle discussion",
     "new_chat_select_document_desc": "Plusieurs documents sont ouverts. Sélectionnez le document auquel associer cette conversation.",

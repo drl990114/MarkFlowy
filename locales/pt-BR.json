@@ -1342,6 +1342,7 @@
     "discard_draft": "Descartar",
     "delete_session_description": "Excluir “{{name}}”? Esta ação não pode ser desfeita.",
     "history_change_failed": "Não foi possível atualizar o histórico de conversas. Tente novamente.",
+    "session_limit_reached": "Este espaço de trabalho atingiu o limite de {{limit}} conversas. Exclua uma conversa que não precisa mais no histórico e tente novamente.",
     "delete_session": "Excluir conversa",
     "new_chat_select_document_title": "Escolha um documento para a nova conversa",
     "new_chat_select_document_desc": "Vários documentos estão abertos. Selecione em qual documento agrupar esta conversa.",

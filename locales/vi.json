@@ -1342,6 +1342,7 @@
     "discard_draft": "Bỏ",
     "delete_session_description": "Xóa “{{name}}”? Không thể hoàn tác thao tác này.",
     "history_change_failed": "Không thể cập nhật lịch sử trò chuyện. Hãy thử lại.",
+    "session_limit_reached": "Không gian làm việc này đã đạt giới hạn {{limit}} cuộc trò chuyện. Hãy xóa một cuộc trò chuyện không còn cần thiết trong lịch sử rồi thử lại.",
     "delete_session": "Xóa cuộc trò chuyện",
     "new_chat_select_document_title": "Chọn tài liệu cho cuộc trò chuyện mới",
     "new_chat_select_document_desc": "Đang mở nhiều tài liệu. Hãy chọn tài liệu để phân loại cuộc trò chuyện này.",

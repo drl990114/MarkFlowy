@@ -69,8 +69,10 @@ const historyStore: AskHistoryStore = {
     invoke<boolean>('save_ask_history', { key, expectedRevision, state }),
 }
 
-function getStoreKey(workspaceKey: string): string {
-  return `workspace:${encodeURIComponent(workspaceKey)}`
+export class AskSessionLimitError extends Error {
+  constructor() {
+    super('Ask session limit reached')
+  }
 }
 
 function createEmptySessionRecord(document?: AskSessionDocument | null): AskSessionRecord {
@@ -161,7 +163,7 @@ function normalizeWorkspaceSessionsState(value: unknown): AskWorkspaceSessionsSt
       return {
         version: 2,
         activeSessionId,
-        sessions: sessions.slice(0, ASK_HISTORY_MAX_SESSIONS),
+        sessions,
       }
     }
   }
@@ -210,8 +212,25 @@ function activeRepository(state: AskWorkspaceSessionsState): ExportedMessageRepo
   return active?.repository ?? { messages: [] }
 }
 
+function sessionsToKeepOnCreate(state: AskWorkspaceSessionsState) {
+  // Only replace this window's active, untitled empty draft. Another window
+  // may still be composing in a different empty session.
+  const remaining = state.sessions.filter(
+    (session) =>
+      session.id !== state.activeSessionId ||
+      session.title.length > 0 ||
+      session.repository.messages.length > 0,
+  )
+  if (remaining.length >= ASK_HISTORY_MAX_SESSIONS) throw new AskSessionLimitError()
+  return remaining
+}
+
 type HistoryUpdate = (state: AskWorkspaceSessionsState) => AskWorkspaceSessionsState | undefined
-type VersionedHistory = { revision: number; state: AskWorkspaceSessionsState }
+type VersionedHistory = {
+  revision: number
+  state: AskWorkspaceSessionsState
+  needsMigration?: boolean
+}
 const MAX_HISTORY_WRITE_ATTEMPTS = 8
 
 export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
@@ -246,20 +265,18 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
     return this.cachedSnapshot
   }
 
+  async checkSessionCapacity(): Promise<void> {
+    sessionsToKeepOnCreate(await this.transact())
+  }
+
   async createSession(document?: AskSessionDocument) {
-    this.clearedAt = Date.now()
     const created = createEmptySessionRecord(document ?? null)
-    await this.transact((state) => {
-      // Only discard this window's unused draft. Other windows may still be editing theirs.
-      const remaining = state.sessions.filter(
-        (session) => session.id !== state.activeSessionId || session.repository.messages.length > 0,
-      )
-      return {
-        version: 2,
-        activeSessionId: created.id,
-        sessions: [created, ...remaining].slice(0, ASK_HISTORY_MAX_SESSIONS),
-      }
-    })
+    await this.transact((state) => ({
+      version: 2,
+      activeSessionId: created.id,
+      sessions: [created, ...sessionsToKeepOnCreate(state)],
+    }))
+    this.clearedAt = created.createdAt
     return { session: toSessionSummary(created), repository: created.repository }
   }
 
@@ -419,7 +436,7 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
         return {
           version: 2,
           activeSessionId: updated.id,
-          sessions: [updated, ...state.sessions].slice(0, ASK_HISTORY_MAX_SESSIONS),
+          sessions: [updated, ...sessionsToKeepOnCreate(state)],
         }
       }
       return {
@@ -431,6 +448,16 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
 
   private async readHistory(key: string): Promise<VersionedHistory> {
     const value = await this.store.get(key)
+    if (value === undefined) {
+      // v1.4.2 rewrites its entire single conversation. Copy that repository (or
+      // an earlier multi-session preview) once, leaving the original key intact.
+      const legacy = await this.store.get(`workspace:${encodeURIComponent(this.workspaceKey)}`)
+      return {
+        revision: 0,
+        state: normalizeWorkspaceSessionsState(legacy),
+        needsMigration: legacy !== undefined,
+      }
+    }
     const revision = isRecord(value) && typeof value.revision === 'number' ? value.revision : 0
     return { revision, state: normalizeWorkspaceSessionsState(value) }
   }
@@ -447,18 +474,21 @@ export class TauriAskThreadHistoryAdapter implements ThreadHistoryAdapter {
   // that revision. On conflict, replay the edit against the latest history.
   private transact(update?: HistoryUpdate, notify = true): Promise<AskWorkspaceSessionsState> {
     const result = this.operation.then(async () => {
-      const key = getStoreKey(this.workspaceKey)
+      const key = `workspace:v2:${encodeURIComponent(this.workspaceKey)}`
       for (let attempt = 0; attempt < MAX_HISTORY_WRITE_ATTEMPTS; attempt += 1) {
-        const { state, revision } =
+        const { state, revision, needsMigration } =
           update && this.cachedHistory ? this.cachedHistory : await this.readHistory(key)
         // The persisted selection is only the default for a newly opened window.
         const activeSessionId = this.cachedSnapshot.activeSessionId || state.activeSessionId
         const local = { ...state, activeSessionId }
         const next = update?.(local)
-        if (next) {
-          const saved = next.sessions.some((session) => session.id === next.activeSessionId)
-            ? next
-            : { ...next, activeSessionId: next.sessions[0].id }
+        // The versioned record is also the migration marker. A competing
+        // window's first write wins and the losing window reloads it below.
+        const candidate = next ?? (needsMigration ? state : undefined)
+        if (candidate) {
+          const saved = candidate.sessions.some((session) => session.id === candidate.activeSessionId)
+            ? candidate
+            : { ...candidate, activeSessionId: candidate.sessions[0].id }
           if (!(await this.store.compareAndSet(key, revision, saved))) {
             this.cachedHistory = undefined
             continue

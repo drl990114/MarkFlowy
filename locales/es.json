@@ -1315,6 +1315,7 @@
     "discard_draft": "Descartar",
     "delete_session_description": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
     "history_change_failed": "No se pudo actualizar el historial de conversaciones. Inténtalo de nuevo.",
+    "session_limit_reached": "Este espacio de trabajo ha alcanzado el límite de {{limit}} conversaciones. Elimina una conversación que ya no necesites del historial e inténtalo de nuevo.",
     "delete_session": "Eliminar conversación",
     "new_chat_select_document_title": "Elige un documento para el nuevo chat",
     "new_chat_select_document_desc": "Hay varios documentos abiertos. Selecciona bajo qué documento agrupar esta conversación.",

@@ -1,7 +1,7 @@
 import { commandRegistry } from '@/commands'
 import type { RightNavItem } from '@/components/SideBar/SideBarHeader'
 import { EVENT } from '@/constants'
-import { useTranslation } from '@/i18n'
+import { t as translate, useTranslation } from '@/i18n'
 import { dialog } from '@/services/dialog'
 import { addNewMarkdownFileEdit } from '@/services/editor-file'
 import {
@@ -15,6 +15,8 @@ import {
 } from '@assistant-ui/react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
+  ASK_HISTORY_MAX_SESSIONS,
+  AskSessionLimitError,
   TauriAskThreadHistoryAdapter,
   deleteHistoryMessages,
   exportAskHistoryMarkdown,
@@ -95,6 +97,17 @@ const AskWorkspaceRuntime = memo(function AskWorkspaceRuntime({
 
 export default AskWorkspaceRuntime
 
+function reportHistoryError(error: unknown) {
+  if (error instanceof AskSessionLimitError) {
+    void dialog.info({
+      title: translate('ai.history'),
+      content: translate('ai.session_limit_reached', { limit: ASK_HISTORY_MAX_SESSIONS }),
+    })
+  } else {
+    void dialog.info({ title: translate('ai.history_change_failed') })
+  }
+}
+
 function createMigratingHistoryAdapter(workspaceKey: string) {
   const adapter = new TauriAskThreadHistoryAdapter(workspaceKey)
   let migration: Promise<void> | undefined
@@ -121,6 +134,10 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
     listSessions: async () => {
       await ensureMigration()
       return adapter.listSessions()
+    },
+    checkSessionCapacity: async () => {
+      await ensureMigration()
+      return adapter.checkSessionCapacity()
     },
     createSession: async (document?: AskSessionDocument) => {
       await ensureMigration()
@@ -151,18 +168,23 @@ function createMigratingHistoryAdapter(workspaceKey: string) {
     },
     subscribe: (listener: () => void) => adapter.subscribe(listener),
     getSnapshot: () => adapter.getSnapshot(),
+    // LocalRuntime doesn't await user-message persistence. A deleted session
+    // may need a new slot if another window has since filled this workspace.
     append: (item) =>
-      adapter.append(
-        item,
-        item.message.role === 'user'
-          ? toSessionDocument(getActiveEditorContextReference())
-          : undefined,
-      ),
+      adapter
+        .append(
+          item,
+          item.message.role === 'user'
+            ? toSessionDocument(getActiveEditorContextReference())
+            : undefined,
+        )
+        .catch(reportHistoryError),
     delete: (items) => adapter.delete(items),
     clear: () => adapter.clear(),
     setHead: (headId: string | null | undefined) => adapter.setHead(headId),
   } satisfies ThreadHistoryAdapter & {
     listSessions: TauriAskThreadHistoryAdapter['listSessions']
+    checkSessionCapacity: TauriAskThreadHistoryAdapter['checkSessionCapacity']
     createSession: TauriAskThreadHistoryAdapter['createSession']
     switchSession: TauriAskThreadHistoryAdapter['switchSession']
     deleteSession: TauriAskThreadHistoryAdapter['deleteSession']
@@ -455,6 +477,17 @@ function AskSessionController({
       setIsMutatingHistory(true)
       try {
         const discardDraft = leavesActive && (text.length > 0 || ids.length > 0)
+        if (
+          change.type === 'new' &&
+          (discardDraft ||
+            runtime.thread.getState().isRunning ||
+            snapshot.sessions.length >= ASK_HISTORY_MAX_SESSIONS)
+        ) {
+          // Check before asking to discard a draft or cancelling a response.
+          // The write checks again in case a different window wins the slot.
+          await history.checkSessionCapacity()
+          if (!stillMounted() || !stillCurrent()) return
+        }
         const confirm = confirmHistoryChange(change, snapshot, discardDraft, t)
         if (confirm && (await confirm) !== 'confirm') return
         // A delayed confirmation must not discard a newer draft or stop a different session.
@@ -472,8 +505,8 @@ function AskSessionController({
         setAttachmentErrors({})
         if (result.repository.messages.length > 0) runtime.thread.import(result.repository)
         else runtime.thread.reset()
-      } catch {
-        if (stillMounted()) void dialog.info({ title: t('ai.history_change_failed') })
+      } catch (error) {
+        if (stillMounted()) reportHistoryError(error)
       } finally {
         historyMutationRef.current = false
         if (mountedRef.current) setIsMutatingHistory(false)

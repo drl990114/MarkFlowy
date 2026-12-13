@@ -1342,6 +1342,7 @@
     "discard_draft": "放弃",
     "delete_session_description": "确定删除「{{name}}」？此操作无法撤销。",
     "history_change_failed": "更新会话历史失败，请重试。",
+    "session_limit_reached": "当前工作区的会话数已达上限（{{limit}} 个）。请在历史会话中删除不再需要的会话后重试。",
     "delete_session": "删除会话",
     "new_chat_select_document_title": "选择新会话所属文档",
     "new_chat_select_document_desc": "当前打开了多个文档，请选择本次新开会话归类到哪一个文档下。",
