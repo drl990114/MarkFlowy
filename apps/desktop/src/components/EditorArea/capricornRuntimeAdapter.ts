@@ -16,7 +16,7 @@ import {
   getCapricornSelectionHeadingId,
 } from './capricornHeadingViewport'
 import {
-  setEmbeddedCodeMirrorViewResolver,
+  loadEmbeddedCodeMirrorViewResolver,
   trackEmbeddedCodeMirrorFocus,
 } from './embeddedCodeMirrorFocus'
 import type { EmbeddedCodeFocusSnapshot } from './embeddedCodeMirrorFocus'
@@ -736,15 +736,12 @@ export function loadCapricornRuntimeFactory(): Promise<CapricornRuntimeFactory> 
   if (!runtimeFactoryPromise) {
     runtimeFactoryPromise = Promise.all([
       import('virtual:markflowy-capricorn-runtime'),
-      // Focus restoration is optional; its chunk must not disable an otherwise usable runtime.
-      import('@codemirror/view').catch(() => undefined),
+      loadEmbeddedCodeMirrorViewResolver(),
     ])
-      .then(([runtimeModule, codeMirror]) => {
+      .then(([runtimeModule]) => {
         if (typeof runtimeModule.createCapricornRuntime !== 'function') {
           throw new TypeError('The Capricorn package does not expose createCapricornRuntime.')
         }
-
-        if (codeMirror) setEmbeddedCodeMirrorViewResolver(codeMirror.EditorView.findFromDOM)
 
         loadedRuntimeFactory = runtimeModule.createCapricornRuntime as CapricornRuntimeFactory
         loadedRuntimeAsyncFactory =

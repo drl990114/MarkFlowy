@@ -13,7 +13,9 @@ beforeEach(() => {
   runtimeAvailability.isCapricornRuntimeAvailable = true
 })
 
-afterEach(() => {
+afterEach(async () => {
+  // A rejected runtime import can finish before the optional focus chunk.
+  await vi.dynamicImportSettled()
   vi.doUnmock('virtual:markflowy-capricorn-runtime')
   vi.doUnmock('@codemirror/view')
 })
@@ -25,6 +27,57 @@ describe('Capricorn runtime preloading', () => {
     vi.doMock('@codemirror/view', () => { throw new Error('CodeMirror chunk unavailable') })
     const { loadCapricornRuntimeFactory } = await import('./capricornRuntimeAdapter')
     await expect(loadCapricornRuntimeFactory()).resolves.toBe(createCapricornRuntime)
+  })
+
+  it.each([undefined, {}, { findFromDOM: true }])(
+    'keeps the editor usable with an incomplete CodeMirror export %j',
+    async (EditorView) => {
+      const createCapricornRuntime = vi.fn()
+      vi.doMock('virtual:markflowy-capricorn-runtime', () => ({ createCapricornRuntime }))
+      vi.doMock('@codemirror/view', () => ({ EditorView }))
+      const { loadCapricornRuntimeFactory } = await import('./capricornRuntimeAdapter')
+      await expect(loadCapricornRuntimeFactory()).resolves.toBe(createCapricornRuntime)
+
+      const { trackEmbeddedCodeMirrorFocus } = await import('./embeddedCodeMirrorFocus')
+      const container = document.createElement('div')
+      container.innerHTML =
+        '<div data-cap-content><div class="cm-content" contenteditable="true"></div></div>'
+      document.body.append(container)
+      const focus = trackEmbeddedCodeMirrorFocus(container)
+      try {
+        container.querySelector<HTMLElement>('.cm-content')!.focus()
+        expect(focus.capture()).toBeNull()
+      } finally {
+        focus.destroy()
+        container.remove()
+      }
+    },
+  )
+
+  it('reuses the pending focus import when the editor retries before CodeMirror is ready', async () => {
+    let finishImport!: () => void
+    const pending = new Promise<void>((resolve) => { finishImport = resolve })
+    const findFromDOM = vi.fn(() => null)
+    vi.doMock('@codemirror/view', async () => {
+      await pending
+      return { EditorView: { findFromDOM } }
+    })
+    vi.doMock('virtual:markflowy-capricorn-runtime', () => { throw new Error('offline') })
+    const { loadCapricornRuntimeFactory } = await import('./capricornRuntimeAdapter')
+    const { loadEmbeddedCodeMirrorViewResolver } = await import('./embeddedCodeMirrorFocus')
+    const failed = loadCapricornRuntimeFactory()
+    const loadingFocus = loadEmbeddedCodeMirrorViewResolver()
+    try {
+      await expect(failed).rejects.toThrow()
+      const createCapricornRuntime = vi.fn()
+      vi.doMock('virtual:markflowy-capricorn-runtime', () => ({ createCapricornRuntime }))
+      const retry = loadCapricornRuntimeFactory()
+      expect(loadEmbeddedCodeMirrorViewResolver()).toBe(loadingFocus)
+      finishImport()
+      await expect(retry).resolves.toBe(createCapricornRuntime)
+    } finally {
+      finishImport()
+    }
   })
 
   it('prewarms an optional runtime Worker after the shared module import without creating a session', async () => {

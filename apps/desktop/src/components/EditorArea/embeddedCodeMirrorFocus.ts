@@ -2,10 +2,21 @@ import type { EditorView } from '@codemirror/view'
 import { getCapricornRuntimeInput } from './capricornRuntimeDom'
 
 let resolveView: typeof EditorView.findFromDOM | undefined
+let pendingResolver: Promise<void> | undefined
 
-/** Registered by the lazy runtime loader; keep CodeMirror out of startup imports. */
-export function setEmbeddedCodeMirrorViewResolver(resolver: typeof resolveView): void {
-  resolveView = resolver
+/** A failed editor import can be retried while the optional focus chunk is still loading. */
+export function loadEmbeddedCodeMirrorViewResolver() {
+  if (resolveView) return
+  pendingResolver ??= import('@codemirror/view')
+    .then(({ EditorView }) => {
+      const findView = EditorView?.findFromDOM
+      if (typeof findView === 'function') resolveView = findView
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      pendingResolver = undefined
+    })
+  return pendingResolver
 }
 
 export interface EmbeddedCodeFocusSnapshot {
