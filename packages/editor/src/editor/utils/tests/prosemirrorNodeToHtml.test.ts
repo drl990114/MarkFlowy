@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { normalizeReference } from 'markdown-it/lib/common/utils.mjs'
 import { prosemirrorNodeToHtml } from '@rme-sdk/sdk'
+import { DOMSerializer } from '@rme-sdk/sdk/pm/model'
 import { createWysiwygDelegate } from '../../components/WysiwygEditor/delegate'
 
 const mermaidHarness = vi.hoisted(() => ({
@@ -406,6 +407,28 @@ describe('enhanceProsemirrorHtml', () => {
     expect(container.querySelector('svg[data-rendered="mermaid"]')).not.toBeNull()
     expect(container.querySelector('img[alt="Logo"]')?.getAttribute('src')).toBe('images/logo.png')
     expect(container.querySelector('.reference-def')).toBeNull()
+  })
+
+  test('serializes inline HTML outside the page document and strips unsafe markup', () => {
+    const delegate = createWysiwygDelegate()
+    const source =
+      'See <span style="display: none"><a href="javascript:">link</a><script></script></span>'
+    const doc = delegate.stringToDoc(source)
+
+    try {
+      const inline = doc.firstChild!.lastChild!
+      expect(inline.type.name).toBe('html_inline_node')
+      const dom = DOMSerializer.fromSchema(doc.type.schema).serializeNode(inline)
+      expect(dom.ownerDocument).not.toBe(document)
+
+      const template = document.createElement('template')
+      template.innerHTML = prosemirrorNodeToHtml(doc)
+      expect(template.content.querySelector('.inline-input-render a')?.textContent).toBe('link')
+      expect(template.content.querySelector('script, [href], [style]')).toBeNull()
+      expect(delegate.docToString(doc).trim()).toBe(source)
+    } finally {
+      delegate.manager.destroy()
+    }
   })
 
   test('keeps preview markers out of the shared HTML serializer', async () => {

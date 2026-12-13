@@ -48,9 +48,10 @@ function createManagedEditorView(
   })
 }
 
-function createClipboardEvent(eventType: 'copy' | 'cut' | 'paste') {
+function createClipboardEvent(eventType: 'copy' | 'cut' | 'paste' | 'dragstart') {
   const contents = new Map<string, string>()
   const clipboardData = {
+    files: [],
     get items() {
       return Array.from(contents.keys(), (type) => ({ kind: 'string', type, getAsFile: () => null }))
     },
@@ -61,7 +62,9 @@ function createClipboardEvent(eventType: 'copy' | 'cut' | 'paste') {
     }),
   }
   const event = new Event(eventType, { bubbles: true, cancelable: true })
-  Object.defineProperty(event, 'clipboardData', { value: clipboardData })
+  Object.defineProperty(event, eventType === 'dragstart' ? 'dataTransfer' : 'clipboardData', {
+    value: clipboardData,
+  })
 
   return { clipboardData, contents, event }
 }
@@ -209,6 +212,37 @@ describe('ClipboardExtension', () => {
 
     try {
       expect(view.serializeForClipboard(view.state.selection.content()).text.trim()).toBe(expected)
+    } finally {
+      view.destroy()
+      delegate.manager.destroy()
+    }
+  })
+
+  it.each([
+    { type: 'copy', editable: true },
+    { type: 'copy', editable: false },
+    { type: 'cut', editable: true },
+    { type: 'dragstart', editable: true },
+  ] as const)('sanitizes $type HTML (editable=$editable)', ({ type, editable }) => {
+    const delegate = createWysiwygDelegate()
+    const source = 'before <kbd onclick=""><strong>Ctrl</strong></kbd> after'
+    const doc = delegate.stringToDoc(source)
+    const view = createManagedEditorView(delegate, doc, new AllSelection(doc))
+    const { contents, event } = createClipboardEvent(type)
+
+    try {
+      view.setProps({ editable: () => editable })
+      if (type === 'dragstart') {
+        vi.spyOn(view, 'posAtCoords').mockReturnValue({ pos: 1, inside: 0 })
+      }
+      view.dom.dispatchEvent(event)
+
+      const template = document.createElement('template')
+      template.innerHTML = contents.get('text/html') ?? ''
+      const strong = template.content.querySelector('[data-pm-slice] kbd > strong')
+      expect(strong?.textContent).toBe('Ctrl')
+      expect(template.content.querySelector('[onclick], [data-html]')).toBeNull()
+      expect(contents.get('text/plain')?.trim()).toBe(source)
     } finally {
       view.destroy()
       delegate.manager.destroy()

@@ -4,6 +4,7 @@ import { EditorState } from '@rme-sdk/sdk/pm/state'
 import { NodeSelection } from '@rme-sdk/sdk/pm/state'
 import { EditorView } from '@rme-sdk/sdk/pm/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createWysiwygDelegate } from '../../components/WysiwygEditor/delegate'
 import type { NodeIndicatorState, ViewDragging } from './types'
 import { clearViewDragging, startViewDragging } from './drag-preview'
 import { createBlockDropTransaction } from './node-indicator-extension'
@@ -147,6 +148,27 @@ describe('block handle dragging', () => {
       expect(dragging.slice.content.firstChild?.textContent).toBe('first block')
     } finally {
       view.destroy()
+    }
+  })
+
+  it('sanitizes inline HTML in the drag data while retaining the original block for moves', () => {
+    const delegate = createWysiwygDelegate()
+    const inlineHtml = '<kbd onclick="">Ctrl</kbd>'
+    const doc = delegate.stringToDoc(`Press ${inlineHtml}`)
+    const view = new EditorView(document.createElement('div'), {
+      state: delegate.manager.createState({ content: doc }),
+    })
+    const { contents, event } = createDragEvent()
+
+    try {
+      startViewDragging(view, { node: doc.firstChild, pos: 0, rect: null }, event)
+
+      expect(contents.get('text/html')).toContain('<kbd>Ctrl</kbd>')
+      expect(contents.get('text/html')).not.toContain('onclick')
+      expect(view.dragging?.slice.content.firstChild?.lastChild?.attrs.htmlText).toBe(inlineHtml)
+    } finally {
+      view.destroy()
+      delegate.manager.destroy()
     }
   })
 

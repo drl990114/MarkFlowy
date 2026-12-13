@@ -16,6 +16,7 @@ import {
   needSplitInlineHtmlTokenTags
 } from '../../transform/markdown-it-html-inline'
 import { getTagName } from '../../utils/html'
+import { sanitizeMarkdownHtml } from '../../utils/sanitize-html'
 import { HTMLInlineView } from './html-inline-view'
 
 const attr_name = '[a-zA-Z_:][a-zA-Z0-9:._-]*'
@@ -74,10 +75,12 @@ export class HtmlInlineNodeExtension extends NodeExtension<LineHtmlInlineExtensi
         },
       },
       toDOM: (node) => {
-        const dom = document.createElement('span')
+        // Keep resources inert until ProseMirror adopts the node into its target document.
+        const inertDocument = document.createElement('template').content.ownerDocument
+        const dom = inertDocument.createElement('span')
 
         dom.classList.add('inline-input-render')
-        dom.innerHTML = node.attrs.htmlText
+        dom.innerHTML = sanitizeMarkdownHtml(node.attrs.htmlText ?? '')
 
         return dom as unknown as DOMOutputSpec
       },
