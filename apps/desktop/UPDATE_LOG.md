@@ -1,5 +1,81 @@
 # UPDATE LOG
 
+## v1.5.0
+
+### Features
+
+- **Focus on the current paragraph.** In WYSIWYG mode, choose **View → Focus Mode** to dim the surrounding paragraphs as you write.
+
+- **Fold sections with the keyboard.** Press `Ctrl+Shift+[` to fold the current section and `Ctrl+Shift+]` to expand it. Add `Alt` (`Option` on macOS) to apply the shortcut to all sections.
+
+- **Organize AI chats by document.** Keep multiple conversations per file or start a general chat. In **Chat History**, search by chat title or file name, rename a chat, or move it to another document.
+
+- **Choose your AI chat shortcut.** By default, `Enter` now sends your message and `Shift+Enter` starts a new line. You can restore the previous `Shift+Enter` shortcut under **Settings → AI → Chat → Send Message Shortcut**.
+
+- **Quote a passage in AI chat.** Select text in the editor and click **Quote to AI** to add it to your draft without sending it.
+
+- **Adjust reasoning effort.** Choose from the levels supported by the selected AI model. When the model shares its reasoning, you can expand or collapse it in the reply.
+
+- **Find a file or copy its path.** Open the document title menu or **File Information** to show the file in its folder or copy its full path. Right-click a workspace file’s tab to copy its relative path.
+
+- **Use MarkFlowy in Arabic.** Arabic is now available for the desktop app and editor.
+
+### Improvements and Fixes
+
+- MarkFlowy imports your existing AI chat once per workspace. If you later return to an older version, messages you add there stay separate from your new chat history.
+
+- MarkFlowy asks before deleting a chat or discarding a draft and its attachments. When a workspace reaches 50 chats, you’ll be prompted to remove a chat of your choice before starting another.
+
+- In WYSIWYG mode, you can now remove bold from text pasted from a web page without switching to Source Code mode. The editor also filters unsafe inline HTML when you copy or drag content.
+
+- Fixed cases where the close-tab shortcut stopped working or the editor lost keyboard focus after a tab closed.
+
+- In the workspace search box, press `↓` to focus the first result without opening it. Press `Space` to preview a match or `Enter` to keep its tab open.
+
+- In narrow windows, returning to Settings search results now preserves your query and restores keyboard focus to the selected result.
+
+- On Windows, fixed problems opening files from File Explorer and an “Access denied” error when exporting to DOCX with Pandoc.
+
+- Fixed PDF bookmarks that repeated the heading text at a page break.
+
+---
+
+### 新功能
+
+- **专注于当前段落。** 在所见即所得模式下，选择**视图 → 专注模式**，即可突出光标所在段落，淡化其他段落。
+
+- **用快捷键折叠章节。** 按 `Ctrl+Shift+[` 折叠当前章节，按 `Ctrl+Shift+]` 展开。配合 `Alt` 键（macOS 上为 `Option`），即可折叠或展开全部章节。
+
+- **按文档管理 AI 对话。** 可以为同一文件新建多个会话，也可以发起通用对话。在**历史会话**中，按会话标题或文件名搜索，找到后可以重命名或移到其他文档下。
+
+- **自定义 AI 消息发送快捷键。** 现在默认按 `Enter` 发送，按 `Shift+Enter` 换行。如果习惯用 `Shift+Enter` 发送，可在**设置 → AI → 对话 → 发送消息快捷键**中切换。
+
+- **在 AI 对话中引用原文。** 在编辑器中选中文字，点击**引用到 AI**，即可将选段添加到草稿中，消息不会自动发送。
+
+- **调整 AI 推理强度。** 可选的推理强度取决于当前模型。如果模型返回了思考过程，可以在回复中展开或收起。
+
+- **查看文件位置和复制路径。** 从文档标题菜单或**文件信息**中，可以打开文件所在位置或复制完整路径。右键点击工作区内文件的标签页，还可以复制相对路径。
+
+- **新增阿拉伯语界面。** 桌面应用和编辑器均支持阿拉伯语。
+
+### 改进与修复
+
+- 每个工作区的原有 AI 对话只会导入一次。导入后如果回退到旧版，在旧版中新增的消息不会同步到新版，也不会覆盖新版的会话记录。
+
+- 删除 AI 会话或放弃草稿和附件前会先提示确认。工作区内的会话达到 50 个后，新建对话时会提示你手动清理历史会话，不会自动删除旧会话。
+
+- 从网页粘贴文字后，可以直接在所见即所得模式下取消加粗，无需切换到源码模式。复制或拖动内容时也会过滤不安全的行内 HTML。
+
+- 修复部分情况下关闭标签页的快捷键失效，或关闭标签页后编辑器失去键盘焦点的问题。
+
+- 在工作区搜索框中按 `↓` 即可将焦点移到第一条结果，文件不会自动打开。选中匹配项后，按 `Space` 预览，按 `Enter` 打开并保留标签页。
+
+- 在窄窗口中返回设置搜索结果时，会保留搜索词，并将键盘焦点恢复到之前选中的结果。
+
+- 修复 Windows 上从文件资源管理器打开文件失败，以及使用 Pandoc 导出 DOCX 时提示“拒绝访问”的问题。
+
+- 修复导出 PDF 时，分页处的标题文字在书签中重复显示的问题。
+
 ## v1.4.2
 
 ### Features
