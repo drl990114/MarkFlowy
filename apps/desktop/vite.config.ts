@@ -110,12 +110,12 @@ export default defineConfig(async ({ command, mode }) => {
     },
     plugins: [
       pdfPreviewAssets(),
-      // Vite caches node_modules URLs immutably using its lockfile-based hash.
-      // The private installer can replace this entry without changing that lockfile.
-      // Version the dev entry by its bytes; published chunks already have hashed names.
+      // The private installer can replace this entry without changing the lockfile.
+      // Vite treats ?v= as immutable, but its rewritten React imports can change
+      // across dev restarts even when the entry bytes match. Allow ETag revalidation.
       optionalCapricornRuntimePlugin(
         command === 'serve' && capricornRuntimeEntry
-          ? `${capricornRuntimeEntry}?v=${capricornRuntimeEntrySha256}`
+          ? `${capricornRuntimeEntry}?mf-runtime=${capricornRuntimeEntrySha256}`
           : capricornRuntimeEntry,
       ),
       // Shared and Desktop styles import theme + utilities explicitly without

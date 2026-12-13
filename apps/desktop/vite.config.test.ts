@@ -2,7 +2,9 @@
 
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import glob from 'fast-glob'
@@ -120,7 +122,7 @@ describe('Desktop workspace development resolution', () => {
     }
   })
 
-  it('changes the private runtime URL when its bytes change at the same package path', async () => {
+  it('versions private runtime bytes while revalidating the transformed entry on restart', async () => {
     const fixtureRoot = mkdtempSync(join(tmpdir(), 'markflowy-runtime-cache-'))
     const packageRoot = join(fixtureRoot, 'node_modules', 'runtime-cache-fixture')
     mkdirSync(packageRoot, { recursive: true })
@@ -151,14 +153,28 @@ describe('Desktop workspace development resolution', () => {
             fs: { allow: [fixtureRoot] },
           },
         })
+        const http = createHttpServer(server.middlewares)
         try {
           const result = await server.transformRequest('virtual:markflowy-capricorn-runtime')
-          expect(result?.code).toContain(`${runtimeEntry}?v=${expectedHash}`)
+          const entryUrl = result?.code.match(/from "([^"]+)"/)?.[1]
+          if (!entryUrl) throw new Error('Missing private runtime URL')
+
+          http.listen(0, '127.0.0.1')
+          await once(http, 'listening')
+          const address = http.address()
+          if (!address || typeof address === 'string') throw new Error('Missing HTTP port')
+          const response = await fetch(`http://127.0.0.1:${address.port}${entryUrl}`)
+          expect(response.status).toBe(200)
+          expect(await response.text()).toContain(JSON.stringify(revision))
+          expect(response.headers.get('cache-control')).toBe('no-cache')
+          expect(response.headers.get('etag')).toBeTruthy()
+          expect(entryUrl).toContain(`${runtimeEntry}?mf-runtime=${expectedHash}`)
           expect(config.define?.__MARKFLOWY_CAPRICORN_RUNTIME_ENTRY_SHA256__).toBe(
             JSON.stringify(expectedHash),
           )
-          servedModules.push(result!.code)
+          servedModules.push(entryUrl)
         } finally {
+          http.close()
           await server.close()
         }
       }
