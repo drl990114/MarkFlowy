@@ -3,12 +3,15 @@ import Markdown from 'markdown-to-jsx'
 import type { GetStaticProps } from 'next'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { Fragment } from 'react'
 import styled from 'styled-components'
+import { parseUpdateLog } from '../../../scripts/update-log.mjs'
 import DocsLayout, { type DocsLayoutProps } from '../components/DocsLayout'
 import Link from '../components/Link'
 import DocumentArticle from '../components/document/DocumentArticle'
-import { getReleases } from '../utils/githubApi'
+import { getReleases, withUpdateNotes } from '../utils/githubApi'
 
 export interface ReleasesProps {
   releases: Awaited<ReturnType<typeof getReleases>>
@@ -66,7 +69,14 @@ export default function Releases({ releases, sidebarPages }: ReleasesProps) {
 
 export const getStaticProps: GetStaticProps<ReleasesProps> = async ({ locale }) => {
   try {
-    const releases = await getReleases()
+    const published = await getReleases()
+    const notes = await readFile(join(process.cwd(), '../desktop/UPDATE_LOG.md'), 'utf8')
+      .then(parseUpdateLog)
+      .catch((error: unknown) => {
+        console.error('Unable to read the desktop update log, using GitHub release notes', error)
+        return new Map<string, string>()
+      })
+    const releases = withUpdateNotes(published, notes)
 
     return {
       props: {

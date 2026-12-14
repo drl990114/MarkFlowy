@@ -7,6 +7,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/scripts/web-*.test.mjs",
+        "$TURBO_ROOT$/apps/desktop/UPDATE_LOG.md",
+        "$TURBO_ROOT$/scripts/update-log.mjs",
         "$TURBO_ROOT$/scripts/web-document-sources.mjs"
       ]
     },
@@ -15,6 +17,8 @@
       "env": ["MARKFLOWY_CLOUD_API_URL", "NEXT_PUBLIC_API_URL"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/desktop/UPDATE_LOG.md",
+        "$TURBO_ROOT$/scripts/update-log.mjs",
         "$TURBO_ROOT$/docs/**",
         "!$TURBO_ROOT$/docs/**/.DS_Store",
         "!.contentlayer/**",

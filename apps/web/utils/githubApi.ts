@@ -4,6 +4,14 @@ type Releases = Endpoints['GET /repos/{owner}/{repo}/releases']['response']['dat
 const CACHE_DURATION = 60 * 60 * 1000 * 24
 const releasesCache: Record<string, { data: Releases; ts: number }> = {}
 
+// Keep GitHub's publication order and metadata. Local entries may still be unreleased.
+export function withUpdateNotes(releases: Releases, notes: ReadonlyMap<string, string>): Releases {
+  return releases.map((release) => {
+    const body = notes.get(release.tag_name)
+    return body ? { ...release, body } : release
+  })
+}
+
 export const getReleases = async (repo = 'MarkFlowy'): Promise<Releases> => {
   const now = Date.now()
   const isBrowser = typeof window !== 'undefined'
