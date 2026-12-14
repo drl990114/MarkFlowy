@@ -1,0 +1,59 @@
+[changelog]
+# Render only commit subjects. Never put commit bodies or author email addresses in a release.
+body = """
+{% set repo = "https://github.com/" ~ remote.github.owner ~ "/" ~ remote.github.repo -%}
+{% if commits -%}
+## What's Changed
+{% for entry in commits | commit_groups(groups=commit_parsers_groups) %}
+### {{ entry.group }}
+{% for commit in entry.commits %}
+- {% if commit.scope %}**{{ commit.scope | escape }}** · {% endif %}\
+{% set subject = commit.message | split(pat="\\n") | first | trim | upper_first %}\
+{% if commit.remote.pr_number %}\
+{% set suffix = " (#" ~ commit.remote.pr_number ~ ")" %}\
+{% set subject = subject | trim_end_matches(pat=suffix) %}\
+{% endif %}\
+{{ subject | escape }}\
+{% if commit.remote.pr_author %} by @{{ commit.remote.pr_author }}{% elif commit.remote.username %} by @{{ commit.remote.username }}{% endif %}\
+{% if commit.remote.pr_number %} in [#{{ commit.remote.pr_number }}]({{ repo }}/pull/{{ commit.remote.pr_number }}){% endif %} \
+([{{ commit.id | truncate(length=7, end="") }}]({{ repo }}/commit/{{ commit.id }}))
+{%- endfor %}
+{% endfor -%}
+{% if github.contributors -%}
+{% set newcomers = github.contributors | filter(attribute="is_first_time", value=true) -%}
+{% if newcomers %}
+### New Contributors
+{% for person in newcomers %}
+- @{{ person.username }}{% if person.pr_number %} in [#{{ person.pr_number }}]({{ repo }}/pull/{{ person.pr_number }}){% endif %}
+{%- endfor %}
+{% endif -%}
+{% endif -%}
+{% endif -%}
+"""
+trim = true
+footer = """
+{% set repo = "https://github.com/" ~ remote.github.owner ~ "/" ~ remote.github.repo -%}
+{% set base = get_env(name="PREVIOUS_TAG", default="") -%}
+{% set tag = get_env(name="RELEASE_TAG") %}
+{% if base -%}
+**Full Changelog** [{{ base }}...{{ tag }}]({{ repo }}/compare/{{ base }}...{{ tag }})
+{% else -%}
+**Full Changelog** [{{ tag }}]({{ repo }}/commits/{{ tag }})
+{% endif -%}
+"""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+filter_commits = true
+commit_parsers = [
+  { field = "breaking", pattern = "true", group = "Breaking Changes" },
+  { message = '^\w+\((ci|dev|log|release)\):', skip = true },
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Bug Fixes" },
+  { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Improvements" },
+  { message = ".*", skip = true },
+]
+# The caller supplies the exact range. Do not split it at intermediate RC or unrelated tags.
+tag_pattern = '^$'

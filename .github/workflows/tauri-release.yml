@@ -246,9 +246,33 @@ jobs:
   release:
     permissions:
       contents: write
+      pull-requests: read
     needs: [build, build-offline-installer]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Check the tagged update log and release
+        id: notes
+        run: node scripts/release-notes.mjs prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Generate commit notes
+        if: steps.notes.outputs.existing == 'false'
+        run: bash scripts/commit-notes.sh release.txt
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+
       - name: Query version number
         run: echo "version=${GITHUB_REF:11}" >> $GITHUB_ENV
 
@@ -303,8 +327,13 @@ jobs:
           mv "artifacts/offline-installer/nsis/MarkFlowy_${{ env.version }}_x64-setup.exe" "artifacts/MarkFlowy_v${{ env.version }}_offline_installer_x64-setup.exe"
           mv "artifacts/offline-installer/nsis/MarkFlowy_${{ env.version }}_x64-setup.exe.sig" "artifacts/MarkFlowy_v${{ env.version }}_offline_installer_x64-setup.exe.sig"
 
-      - run: |
-          cat > release.txt << EOF
+      - name: Append the update log link and installation FAQ
+        if: steps.notes.outputs.existing == 'false'
+        run: |
+          test -s release.txt
+          cat >> release.txt << EOF
+
+          [Release notes | 更新日志](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/apps/desktop/UPDATE_LOG.md)
 
           ---
 
@@ -343,19 +372,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v${{ env.version }}
-          releaseName: v${{ env.version }}
-          body_path: release.txt
-          releaseDraft: false
-          prerelease: true
+          tag_name: ${{ github.ref_name }}
+          name: ${{ steps.notes.outputs.existing == 'false' && github.ref_name || '' }}
+          body_path: ${{ steps.notes.outputs.existing == 'false' && 'release.txt' || '' }}
+          draft: false
+          prerelease: ${{ steps.notes.outputs.existing == 'false' && 'true' || '' }}
           files: ./artifacts/**/*
-
-      - uses: actions/checkout@v3
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
 
       - name: Enable Corepack
         run: corepack enable
@@ -369,14 +391,17 @@ jobs:
       - name: Updater JSON
         run: yarn updater --token=${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify the tagged updater notes
+        run: node scripts/release-notes.mjs verify
+
       - name: Upload Additional File to Same Release
         uses: softprops/action-gh-release@v2.1.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: v${{ env.version }}
+          tag_name: ${{ github.ref_name }}
           files: ./apps/desktop/updater/install.json
-          overwrite: true
+          fail_on_unmatched_files: true
 
       - name: Deploy install.json
         uses: peaceiris/actions-gh-pages@v3

@@ -7,12 +7,152 @@ import test from 'node:test'
 import { promisify } from 'node:util'
 import glob from 'fast-glob'
 import yaml from 'yaml'
+import { checkUpdateLog, prepareRelease, verifyManifest } from './release-notes.mjs'
+import { parseUpdateLog } from './update-log.mjs'
 
 const execFileAsync = promisify(execFile)
 const workflow = async (name) =>
   yaml.parse(await readFile(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8'))
 const release = await workflow('tauri-release')
 const quality = await workflow('test-ci')
+
+test('website sections and updater verification agree with the installed desktop parser', async () => {
+  const cwd = path.join(import.meta.dirname, '../apps/desktop')
+  const log = await readFile(path.join(cwd, 'UPDATE_LOG.md'), 'utf8')
+  const tags = [...parseUpdateLog(log).keys()]
+  assert.ok(tags.length > 0)
+  const { stdout } = await execFileAsync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import updatelog from '../../node_modules/@tauri-release/cli/dist/updatelog.mjs'
+       console.log(JSON.stringify(process.argv.slice(1).map(tag => updatelog(tag).content)))`,
+      ...tags,
+    ],
+    { cwd },
+  )
+  assert.deepEqual(
+    JSON.parse(stdout),
+    tags.map((tag) => checkUpdateLog(tag, tag.slice(1), log)),
+  )
+})
+
+test('update metadata must exactly match the tag and its non-empty update log section', () => {
+  const log = '## v1.2.3\r\n  English\r\n\r\n---\r\n中文\r\n## v1.2.2\r\nEarlier'
+  const tag = 'v1.2.3'
+  const notes = checkUpdateLog(tag, '1.2.3', log)
+  assert.equal(notes, 'English\n\n---\n中文')
+  assert.throws(() => checkUpdateLog(tag, '1.2.4', log), /tauri.conf.json/)
+  for (const invalid of ['## v1.2.30\nOther', '## v1.2.3\n  ', log + '\n## v1.2.3\nMore']) {
+    assert.throws(() => checkUpdateLog(tag, '1.2.3', invalid), /UPDATE_LOG.md/)
+  }
+  verifyManifest(tag, notes, { version: tag, notes })
+  for (const data of [{ version: 'v1.2.2', notes }, { version: tag }, { version: tag, notes: 'FAQ' }]) {
+    assert.throws(() => verifyManifest(tag, notes, data), /install.json/)
+  }
+})
+
+test('release reruns keep manual edits and only a confirmed missing release gets new notes', async (t) => {
+  const env = { GITHUB_API_URL: 'https://api.example.test', GITHUB_REPOSITORY: 'example/project' }
+  let status = 200
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url, 'https://api.example.test/repos/example/project/releases/tags/v1.2.3')
+    return new Response(null, { status })
+  })
+  assert.equal(await prepareRelease('v1.2.3', env), 'existing=true\n')
+  status = 403
+  await assert.rejects(prepareRelease('v1.2.3', env), /403/)
+  status = 404
+  assert.equal(await prepareRelease('v1.2.3', env), 'existing=false\n')
+})
+
+test('commit notes retry offline and cover direct commits since the last reachable stable tag', async (t) => {
+  const cwd = await mkdtemp(path.join(tmpdir(), 'release-range-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  const cliff = path.join(cwd, 'git-cliff')
+  await writeFile(
+    cliff,
+    `#!/usr/bin/env bash
+if [[ "$1" != --offline ]]; then echo "partial output"; exit 1; fi
+echo "**Full Changelog** $PREVIOUS_TAG \${!#}"
+`,
+    { mode: 0o755 },
+  )
+  const generate = async () => {
+    const { stdout } = await execFileAsync(
+      'bash',
+      [path.join(import.meta.dirname, 'commit-notes.sh'), 'changes.md'],
+      {
+        cwd,
+        env: { ...process.env, GIT_CLIFF_BIN: cliff, GITHUB_REPOSITORY: 'example/project' },
+      },
+    )
+    assert.match(stdout, /offline/)
+    return readFile(path.join(cwd, 'changes.md'), 'utf8')
+  }
+  const git = (...args) => execFileAsync('git', args, { cwd })
+  const commit = (subject) =>
+    git(
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=test@example.org',
+      'commit',
+      '--no-gpg-sign',
+      '--allow-empty',
+      '-m',
+      subject,
+    )
+  await git('init', '-q')
+  await commit('feat: initial')
+  // The initial release must omit the range argument altogether.
+  assert.equal(await generate(), '**Full Changelog**  example/project\n')
+  await git('tag', 'v1.2.2')
+  await commit('fix: keep this direct commit')
+  await git('tag', 'v1.2.3-rc.1')
+  await commit('chore: release')
+  await git('tag', 'v1.2.3')
+  await git('tag', 'v9.0.0')
+  assert.equal(await generate(), '**Full Changelog** v1.2.2 v1.2.2..HEAD\n')
+  await writeFile(cliff, '#!/usr/bin/env bash\nexit 1\n')
+  await assert.rejects(generate())
+})
+
+test('only a new release gets commit notes and FAQ, and updater verification gates both uploads', async (t) => {
+  const steps = release.jobs.release.steps
+  const step = (name) => steps.find((entry) => entry.name === name)
+  const checkout = steps.find((entry) => entry.uses?.startsWith('actions/checkout@'))
+  const notes = step('Generate commit notes')
+  const faq = step('Append the update log link and installation FAQ')
+  const create = step('Create Release')
+  assert.equal(checkout.with['fetch-depth'], 0)
+  assert.ok(steps.indexOf(checkout) < steps.indexOf(notes))
+  assert.ok(steps.indexOf(notes) < steps.indexOf(step('Download x86_64 artifacts')))
+  assert.equal(notes.run, 'bash scripts/commit-notes.sh release.txt')
+  assert.equal(notes.if, "steps.notes.outputs.existing == 'false'")
+  assert.equal(faq.if, notes.if)
+  assert.match(create.with.body_path, /existing == 'false'.*release.txt.*\|\| ''/)
+  assert.match(create.with.prerelease, /existing == 'false'.*'true'.*\|\| ''/)
+  assert.equal(create.with.generate_release_notes, undefined)
+  const cwd = await mkdtemp(path.join(tmpdir(), 'release-body-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  const bodyPath = path.join(cwd, 'release.txt')
+  await writeFile(bodyPath, '## Features\n- Direct commit\n')
+  await execFileAsync('bash', ['-e', '-c', faq.run], {
+    cwd,
+    env: { ...process.env, GITHUB_REPOSITORY: 'example/project', GITHUB_REF_NAME: 'v1.2.3' },
+  })
+  const body = await readFile(bodyPath, 'utf8')
+  assert.match(body, /^## Features\n- Direct commit/)
+  assert.match(body, /blob\/v1.2.3\/apps\/desktop\/UPDATE_LOG.md/)
+  assert.equal(body.match(/<summary> FAQ/g)?.length, 1)
+  const verify = steps.findIndex((entry) => entry.run === 'node scripts/release-notes.mjs verify')
+  assert.ok(verify > steps.indexOf(step('Updater JSON')))
+  const upload = step('Upload Additional File to Same Release')
+  assert.ok(verify < steps.indexOf(upload) && verify < steps.indexOf(step('Deploy install.json')))
+  assert.deepEqual(Object.keys(upload.with).sort(), ['fail_on_unmatched_files', 'files', 'tag_name'])
+})
 
 function prerequisites(jobs, id, visiting = new Set()) {
   assert.ok(jobs[id], `Unknown prerequisite job: ${id}`)
