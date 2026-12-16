@@ -1424,7 +1424,9 @@
       "italic": "Cursiva",
       "strike": "Tachado",
       "highlight": "Resaltar",
-      "link": "Insert link"
+      "link": "Insert link",
+      "clear": "Borrar formato",
+      "singleBlockLink": "Para insertar un enlace, selecciona texto dentro de un mismo bloque."
     },
     "editor": {
       "loading": "Cargando el editor Capricorn",
@@ -1491,7 +1493,37 @@
       "unavailable": "Image unavailable",
       "loading": "Loading image…",
       "edit": "Edit address",
-      "resetSize": "Restaurar tamaño automático"
+      "actions": "Acciones de imagen",
+      "properties": "Editar imagen",
+      "address": "URL de la imagen",
+      "alt": "Texto alternativo",
+      "title": "Título",
+      "insert": "Insertar imagen",
+      "save": "Guardar cambios",
+      "cancel": "Cancelar",
+      "copy": "Copiar dirección de la imagen",
+      "copyFailed": "No se pudo copiar la dirección de la imagen.",
+      "invalidAddress": "Introduce una URL de imagen válida o una ruta relativa.",
+      "saveFailed": "No se pudieron guardar los cambios. Se ha conservado el borrador.",
+      "resize": "Cambiar tamaño de imagen",
+      "width": "Ancho (px)",
+      "height": "Alto (px)",
+      "applySize": "Aplicar tamaño",
+      "fitWidth": "Ajustar al ancho",
+      "widthRange": "Ancho de {{min}} a {{max}} px, solo números enteros",
+      "resetSize": "Restaurar tamaño automático",
+      "remove": "Eliminar imagen"
+    },
+    "autocomplete": {
+      "commands": "Comandos",
+      "group": {
+        "common": "Frecuentes",
+        "moreHeadings": "Más encabezados",
+        "text": "Texto",
+        "insert": "Insertar"
+      },
+      "loading": "Cargando comandos…",
+      "noResults": "No hay comandos coincidentes"
     },
     "preview": {
       "retry": "Retry"

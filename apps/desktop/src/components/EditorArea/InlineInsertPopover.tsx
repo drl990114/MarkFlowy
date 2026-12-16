@@ -25,6 +25,7 @@ export function InlineInsertPopover({
   const ownerRef = useRef(editor)
   const [address, setAddress] = useState('')
   const [text, setText] = useState('')
+  const [imageTitle, setImageTitle] = useState('')
   const [localPath, setLocalPath] = useState<string | null>(null)
   const [editing, setEditing] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -61,6 +62,7 @@ export function InlineInsertPopover({
         ),
       )
       setText(next.kind === 'image' ? (next.bookmark.image?.alt ?? next.bookmark.text) : '')
+      setImageTitle(next.bookmark.image?.title ?? '')
       setLocalPath(null)
       setEditing(next.focus || next.kind === 'link' || !next.bookmark.image)
       setError('')
@@ -170,6 +172,7 @@ export function InlineInsertPopover({
                 ).handleInsertLocalImage(localPath, editorId, { throwOnError: true })
               : { src: normalized! }),
             alt: text,
+            ...(imageTitle !== (bookmark.image?.title ?? '') ? { title: imageTitle } : {}),
           }
         : null
       if (!validTarget() || !selection.restore(bookmark.id)) return
@@ -350,6 +353,21 @@ export function InlineInsertPopover({
                   disabled={busy}
                   placeholder={t('inline_insert.optional')}
                   onChange={(event) => setText(event.target.value)}
+                />
+              </div>
+            ) : null}
+            {image ? (
+              <div className='flex flex-col gap-1.5'>
+                <label className='cursor-default select-none' htmlFor={`${id}-image-title`}>
+                  {t('capricorn.image.title')}
+                </label>
+                <Input
+                  inputSize='sm'
+                  id={`${id}-image-title`}
+                  value={imageTitle}
+                  disabled={busy}
+                  placeholder={t('inline_insert.optional')}
+                  onChange={(event) => setImageTitle(event.target.value)}
                 />
               </div>
             ) : null}

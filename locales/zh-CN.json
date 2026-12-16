@@ -1424,7 +1424,9 @@
       "italic": "斜体",
       "strike": "删除线",
       "highlight": "高亮",
-      "link": "插入链接"
+      "link": "插入链接",
+      "clear": "清除格式",
+      "singleBlockLink": "请在同一段落或表格单元格内选择文字来插入链接。"
     },
     "placeholder": {
       "default": "输入 / 使用命令",
@@ -1485,7 +1487,37 @@
       "unavailable": "图片无法加载",
       "loading": "正在加载图片…",
       "edit": "修改地址",
-      "resetSize": "恢复自动尺寸"
+      "actions": "图片操作",
+      "properties": "编辑图片",
+      "address": "图片地址",
+      "alt": "替代文本",
+      "title": "标题",
+      "insert": "插入图片",
+      "save": "保存修改",
+      "cancel": "取消",
+      "copy": "复制图片地址",
+      "copyFailed": "无法复制图片地址。",
+      "invalidAddress": "请输入有效的图片地址或相对路径。",
+      "saveFailed": "保存失败，已保留填写的内容。",
+      "resize": "调整图片尺寸",
+      "width": "宽度 (px)",
+      "height": "高度 (px)",
+      "applySize": "应用尺寸",
+      "fitWidth": "适应栏宽",
+      "widthRange": "宽度范围 {{min}}–{{max}} px（整数）",
+      "resetSize": "恢复自动尺寸",
+      "remove": "移除图片"
+    },
+    "autocomplete": {
+      "commands": "命令",
+      "group": {
+        "common": "常用",
+        "moreHeadings": "更多标题",
+        "text": "文本",
+        "insert": "插入"
+      },
+      "loading": "正在加载命令…",
+      "noResults": "没有匹配的命令"
     },
     "preview": {
       "retry": "重试"

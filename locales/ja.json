@@ -1424,7 +1424,9 @@
       "italic": "斜体",
       "strike": "取り消し線",
       "highlight": "ハイライト",
-      "link": "リンクを挿入"
+      "link": "リンクを挿入",
+      "clear": "書式をクリア",
+      "singleBlockLink": "リンクを挿入するには、同じブロック内のテキストを選択してください。"
     },
     "editor": {
       "loading": "Capricorn エディタを読み込んでいます",
@@ -1491,7 +1493,37 @@
       "unavailable": "画像を表示できません",
       "loading": "画像を読み込み中…",
       "edit": "アドレスを編集",
-      "resetSize": "自動サイズに戻す"
+      "actions": "画像の操作",
+      "properties": "画像を編集",
+      "address": "画像の URL",
+      "alt": "代替テキスト",
+      "title": "タイトル",
+      "insert": "画像を挿入",
+      "save": "変更を保存",
+      "cancel": "キャンセル",
+      "copy": "画像のアドレスをコピー",
+      "copyFailed": "画像のアドレスをコピーできませんでした。",
+      "invalidAddress": "有効な画像の URL または相対パスを入力してください。",
+      "saveFailed": "保存できませんでした。入力内容は保持されています。",
+      "resize": "画像のサイズを変更",
+      "width": "幅 (px)",
+      "height": "高さ (px)",
+      "applySize": "サイズを適用",
+      "fitWidth": "幅に合わせる",
+      "widthRange": "幅は {{min}}～{{max}} px の整数で指定してください",
+      "resetSize": "自動サイズに戻す",
+      "remove": "画像を削除"
+    },
+    "autocomplete": {
+      "commands": "コマンド",
+      "group": {
+        "common": "よく使う項目",
+        "moreHeadings": "その他の見出し",
+        "text": "テキスト",
+        "insert": "挿入"
+      },
+      "loading": "コマンドを読み込んでいます…",
+      "noResults": "一致するコマンドがありません"
     },
     "preview": {
       "retry": "再試行"

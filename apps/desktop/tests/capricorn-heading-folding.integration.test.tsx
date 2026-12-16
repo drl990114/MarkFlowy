@@ -173,8 +173,16 @@ describe.skipIf(!isCapricornRuntimeAvailable)('Capricorn heading folding in Mark
     await toggle(container, 'Root', false)
     await waitFor(() => expect(heading(container, 'Next')).toBeDefined())
     expect(container.querySelectorAll('[data-cap-leaf-block]').length).toBeLessThan(10)
-    await act(async () => expect(await runtime.headings.jumpTo(child.id)).toBe(true))
-    await waitFor(() => expect(heading(container, 'Child')).toBeDefined())
+    // End the click before awaiting navigation so React can mount the virtual
+    // rows that the runtime needs to measure and scroll into view.
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+    let navigation!: Promise<boolean>
+    act(() => {
+      navigation = runtime.headings.jumpTo(child.id)
+    })
+    await waitFor(() => expect(heading(container, 'Child')).toBeDefined(), { timeout: 5000 })
+    expect(await navigation).toBe(true)
+    expect(scroll.mock.contexts.at(-1)).toBe(heading(container, 'Child'))
     expect(container.querySelectorAll('[data-cap-leaf-block]').length).toBeLessThan(300)
     expect(container.querySelector('[data-cap-editable]')).toBe(editorRoot)
     expect(runtime.getMarkdown()).toBe(markdown)

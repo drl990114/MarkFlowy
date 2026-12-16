@@ -1424,7 +1424,9 @@
       "italic": "In nghiêng",
       "strike": "Gạch ngang",
       "highlight": "Tô sáng",
-      "link": "Chèn liên kết"
+      "link": "Chèn liên kết",
+      "clear": "Xóa định dạng",
+      "singleBlockLink": "Để chèn liên kết, hãy chọn văn bản trong cùng một khối."
     },
     "placeholder": {
       "default": "Gõ “/” để dùng lệnh",
@@ -1485,7 +1487,37 @@
       "unavailable": "Hình ảnh không khả dụng",
       "loading": "Đang tải hình ảnh…",
       "edit": "Chỉnh sửa địa chỉ",
-      "resetSize": "Khôi phục kích thước tự động"
+      "actions": "Thao tác với ảnh",
+      "properties": "Chỉnh sửa hình ảnh",
+      "address": "URL hình ảnh",
+      "alt": "Văn bản thay thế",
+      "title": "Tiêu đề",
+      "insert": "Chèn hình ảnh",
+      "save": "Lưu thay đổi",
+      "cancel": "Hủy",
+      "copy": "Sao chép địa chỉ ảnh",
+      "copyFailed": "Không thể sao chép địa chỉ ảnh.",
+      "invalidAddress": "Nhập URL hình ảnh hợp lệ hoặc đường dẫn tương đối.",
+      "saveFailed": "Không thể lưu thay đổi. Nội dung bạn nhập vẫn được giữ lại.",
+      "resize": "Đổi kích thước ảnh",
+      "width": "Chiều rộng (px)",
+      "height": "Chiều cao (px)",
+      "applySize": "Áp dụng kích thước",
+      "fitWidth": "Vừa chiều rộng",
+      "widthRange": "Chiều rộng từ {{min}} đến {{max}} px, chỉ nhập số nguyên",
+      "resetSize": "Khôi phục kích thước tự động",
+      "remove": "Xóa ảnh"
+    },
+    "autocomplete": {
+      "commands": "Lệnh",
+      "group": {
+        "common": "Thường dùng",
+        "moreHeadings": "Tiêu đề khác",
+        "text": "Văn bản",
+        "insert": "Chèn"
+      },
+      "loading": "Đang tải lệnh…",
+      "noResults": "Không có lệnh phù hợp"
     },
     "preview": {
       "retry": "Thử lại"

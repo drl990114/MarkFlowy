@@ -1424,7 +1424,9 @@
       "italic": "Italic",
       "strike": "Strikethrough",
       "highlight": "Highlight",
-      "link": "Insert link"
+      "link": "Insert link",
+      "clear": "Clear formatting",
+      "singleBlockLink": "Select text within one block to insert a link."
     },
     "placeholder": {
       "default": "Type '/' for commands",
@@ -1485,7 +1487,37 @@
       "unavailable": "Image unavailable",
       "loading": "Loading image…",
       "edit": "Edit address",
-      "resetSize": "Restore automatic size"
+      "actions": "Image actions",
+      "properties": "Edit image",
+      "address": "Image URL",
+      "alt": "Alternative text",
+      "title": "Title",
+      "insert": "Insert image",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "copy": "Copy image address",
+      "copyFailed": "Could not copy the image address.",
+      "invalidAddress": "Enter a valid image URL or relative path.",
+      "saveFailed": "Could not save changes. Your draft is still here.",
+      "resize": "Resize image",
+      "width": "Width (px)",
+      "height": "Height (px)",
+      "applySize": "Apply size",
+      "fitWidth": "Fit to width",
+      "widthRange": "Width {{min}}–{{max}} px, whole numbers only",
+      "resetSize": "Restore automatic size",
+      "remove": "Remove image"
+    },
+    "autocomplete": {
+      "commands": "Commands",
+      "group": {
+        "common": "Common",
+        "moreHeadings": "More headings",
+        "text": "Text",
+        "insert": "Insert"
+      },
+      "loading": "Loading commands…",
+      "noResults": "No matching commands"
     },
     "preview": {
       "retry": "Retry"

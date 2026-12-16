@@ -36,6 +36,32 @@ it('switches to Brazilian Portuguese and opens the bookmark library', async () =
   expect(bookmarks).toEqual({ items: [], groups: [] })
 })
 
+it.each(Object.keys(locales))(
+  'localizes image sizing and editing commands for %s',
+  async (language) => {
+    await i18nInit({ lng: language })
+    for (const key of [
+      'image.title',
+      'image.properties',
+      'image.resize',
+      'image.applySize',
+      'image.fitWidth',
+      'image.widthRange',
+      'selectionToolbar.clear',
+      'selectionToolbar.singleBlockLink',
+      'autocomplete.group.common',
+      'autocomplete.group.moreHeadings',
+    ]) {
+      expect(i18n.getResource(language, 'translation', `capricorn.${key}`)).toEqual(
+        expect.any(String),
+      )
+    }
+    const range = i18n.t('capricorn.image.widthRange', { min: 32, max: 840 })
+    expect(range).toContain('32')
+    expect(range).toContain('840')
+  },
+)
+
 it.each(Object.keys(locales))('removes obsolete Mermaid sizing labels for %s', async (language) => {
   await i18nInit({ lng: language })
   for (const key of ['autoSize', 'fitWidth', 'actualSize', 'size']) {

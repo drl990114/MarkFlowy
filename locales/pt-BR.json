@@ -1424,7 +1424,9 @@
       "italic": "Itálico",
       "strike": "Tachado",
       "highlight": "Realce",
-      "link": "Inserir link"
+      "link": "Inserir link",
+      "clear": "Limpar formatação",
+      "singleBlockLink": "Para inserir um link, selecione texto dentro de um único bloco."
     },
     "placeholder": {
       "default": "Digite '/' para ver os comandos",
@@ -1485,7 +1487,37 @@
       "unavailable": "Imagem indisponível",
       "loading": "Carregando imagem…",
       "edit": "Editar endereço",
-      "resetSize": "Restaurar tamanho automático"
+      "actions": "Ações da imagem",
+      "properties": "Editar imagem",
+      "address": "URL da imagem",
+      "alt": "Texto alternativo",
+      "title": "Título",
+      "insert": "Inserir imagem",
+      "save": "Salvar alterações",
+      "cancel": "Cancelar",
+      "copy": "Copiar endereço da imagem",
+      "copyFailed": "Não foi possível copiar o endereço da imagem.",
+      "invalidAddress": "Insira uma URL de imagem válida ou um caminho relativo.",
+      "saveFailed": "Não foi possível salvar as alterações. Seu rascunho foi mantido.",
+      "resize": "Redimensionar imagem",
+      "width": "Largura (px)",
+      "height": "Altura (px)",
+      "applySize": "Aplicar tamanho",
+      "fitWidth": "Ajustar à largura",
+      "widthRange": "Largura de {{min}} a {{max}} px, somente números inteiros",
+      "resetSize": "Restaurar tamanho automático",
+      "remove": "Remover imagem"
+    },
+    "autocomplete": {
+      "commands": "Comandos",
+      "group": {
+        "common": "Frequentes",
+        "moreHeadings": "Mais títulos",
+        "text": "Texto",
+        "insert": "Inserir"
+      },
+      "loading": "Carregando comandos…",
+      "noResults": "Nenhum comando encontrado"
     },
     "preview": {
       "retry": "Tentar novamente"

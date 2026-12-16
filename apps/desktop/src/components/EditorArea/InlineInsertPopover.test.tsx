@@ -107,8 +107,7 @@ describe('InlineInsertPopover', () => {
     'data:application/octet-stream;base64,',
   ])('keeps a %s image intact when editing its description', async (prefix) => {
     const h = harness()
-    const src =
-      `${prefix}iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8L8AAAAASUVORK5CYII=`
+    const src = `${prefix}iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8L8AAAAASUVORK5CYII=`
     h.bookmark.image = { key: 'image-1', src, alt: '旧说明' }
     render(<InlineInsertPopover editor={h.editor} active />)
     h.show('image')
@@ -147,6 +146,25 @@ describe('InlineInsertPopover', () => {
     fireEvent.click(screen.getByText('inline_insert.insert'))
     expect(screen.getByRole('alert').textContent).toBe('inline_insert.insert_error')
     expect(screen.getByLabelText('inline_insert.address')).toBeTruthy()
+  })
+
+  it('clears an existing image title without changing the description or path', async () => {
+    const h = harness()
+    const src = './cover.png'
+    h.bookmark.image = { key: 'cover', src, alt: 'Cover', title: 'Old title' }
+    render(<InlineInsertPopover editor={h.editor} active />)
+    h.show('image')
+    const title = screen.getByLabelText('capricorn.image.title') as HTMLInputElement
+    expect(title.value).toBe('Old title')
+    fireEvent.change(title, { target: { value: '' } })
+    fireEvent.click(screen.getByText('inline_insert.save'))
+    await waitFor(() =>
+      expect(h.editor.commands.updateImage).toHaveBeenCalledWith('cover', {
+        src,
+        alt: 'Cover',
+        title: '',
+      }),
+    )
   })
 
   it('retains malformed escapes and data URLs when formatting an address', () => {

@@ -164,10 +164,13 @@ describe('table formatting through the installed Capricorn runtime', () => {
     ])
     for (const row of rows.slice(1))
       expect(rowCells(row).map((cell) => cell.getAttribute('role'))).toEqual(['cell', 'cell', 'cell'])
-    const headerRule = runtimeStyleRules().find((rule) =>
-      rows[0].matches(rule.selectorText) &&
-      rule.style.getPropertyValue('background').includes('--cap-surface-subtle') &&
-      Number(rule.style.getPropertyValue('font-weight')) >= 600,
+    // Filter by the header declarations first. jsdom's selector engine cannot
+    // match the unrelated heading rule containing [style^="height: 0px;"].
+    const headerRule = runtimeStyleRules().find(
+      (rule) =>
+        rule.style.getPropertyValue('background').includes('--cap-surface-subtle') &&
+        Number(rule.style.getPropertyValue('font-weight')) >= 600 &&
+        rows[0].matches(rule.selectorText),
     )
     expect(headerRule, 'the installed CSS must style the rendered header, not just accept a host token').toBeTruthy()
     expect(rows.slice(1).some((row) => row.matches(headerRule!.selectorText))).toBe(false)
