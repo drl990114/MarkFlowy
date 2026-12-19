@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -444,4 +445,79 @@ test('VSIX upload only creates drafts and rechecks an interrupted draft before r
   await assert.rejects(invoke('resume', 'another-commit'))
   await assert.rejects(invoke('resume'))
   await assert.rejects(invoke('skip'))
+})
+
+test('Marketplace publishing is manual and only the final upload receives the PAT', async () => {
+  const publish = await workflow('vscode-marketplace')
+  const draft = await workflow('vscode-release')
+  assert.deepEqual(Object.keys(publish.on), ['workflow_dispatch'])
+  assert.deepEqual(publish.concurrency, draft.concurrency)
+  const job = publish.jobs.publish
+  assert.equal(job.if, draft.jobs.draft.if)
+  assert.equal(job.steps[0].with['persist-credentials'], false)
+  const upload = job.steps.at(-1)
+  assert.deepEqual(upload.env, { VSCE_PAT: '${{ secrets.VSCE_PAT }}' })
+  assert.match(upload.run, /vsce publish --packagePath/)
+  assert.doesNotMatch(JSON.stringify(job.steps.slice(0, -1)), /VSCE_PAT|vsce publish/)
+  assert.doesNotMatch(JSON.stringify(publish), /gh release (edit|create|upload|delete)|git push/)
+})
+
+test('Marketplace checks the draft, successful CI, reviewed bytes and extension identity', async (t) => {
+  const { run } = (await workflow('vscode-marketplace')).jobs.publish.steps.at(-2)
+  const cwd = await mkdtemp(path.join(tmpdir(), 'mf-marketplace-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  await mkdir(path.join(cwd, 'extension'))
+  const stub = `gh() {
+    case "$1 $2" in
+      "release view") printf '%s' "$DRAFT" ;;
+      "release download") cp fixture.zip "$RUNNER_TEMP/$5" ;;
+      "api "*) printf '%s' "$RUNS" ;;
+      *) exit 1 ;;
+    esac
+  }`
+  const sha = 'a'.repeat(40)
+  const version = '0.0.6'
+  const invoke = async ({ manifest, draft, success = true, checksum } = {}) => {
+    const pkg = { name: 'markflowy-vscode', publisher: 'halodong', version, ...manifest }
+    await writeFile(path.join(cwd, 'extension/package.json'), JSON.stringify(pkg))
+    await execFileAsync('zip', ['-q', 'fixture.zip', 'extension/package.json'], { cwd })
+    const fixture = await readFile(path.join(cwd, 'fixture.zip'))
+    const digest = checksum ?? createHash('sha256').update(fixture).digest('hex')
+    const release = {
+      tagName: 'mf-vscode-v' + version,
+      isDraft: true,
+      isPrerelease: false,
+      targetCommitish: sha,
+      assets: [
+        {
+          name: 'markflowy-vscode-' + version + '.vsix',
+          state: 'uploaded',
+          size: fixture.length,
+          digest: 'sha256:' + digest,
+        },
+      ],
+      ...draft,
+    }
+    return execFileAsync('bash', ['-c', stub + '\n' + run], {
+      cwd,
+      env: {
+        PATH: process.env.PATH,
+        VERSION: version,
+        SHA256: digest,
+        GITHUB_REPOSITORY: 'drl990114/MarkFlowy',
+        RUNNER_TEMP: cwd,
+        DRAFT: JSON.stringify(release),
+        RUNS: JSON.stringify({
+          workflow_runs: success ? [{ head_sha: sha, conclusion: 'success' }] : [],
+        }),
+      },
+    })
+  }
+  await invoke()
+  await assert.rejects(invoke({ draft: { isDraft: false } }))
+  await assert.rejects(invoke({ draft: { targetCommitish: 'b'.repeat(40) } }))
+  await assert.rejects(invoke({ success: false }))
+  await assert.rejects(invoke({ checksum: '0'.repeat(64) }))
+  await assert.rejects(invoke({ manifest: { publisher: 'drl990114' } }))
+  await assert.rejects(invoke({ manifest: { version: '0.0.5' } }))
 })

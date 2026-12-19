@@ -2,8 +2,14 @@
   "name": "markflowy-vscode",
   "displayName": "MarkFlowy",
   "description": "%description%",
-  "publisher": "drl990114",
+  "publisher": "halodong",
   "version": "0.0.4",
+  "categories": ["Other"],
+  "keywords": ["markdown", "wysiwyg", "markdown editor", "markdown preview", "MarkFlowy"],
+  "homepage": "https://github.com/drl990114/MarkFlowy/tree/main/apps/vscode#readme",
+  "bugs": {
+    "url": "https://github.com/drl990114/MarkFlowy/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/drl990114/MarkFlowy.git",

@@ -32,17 +32,27 @@ async function thirdPartyNotices(inputs: string[]) {
   return notices.join('\n\n') + '\n'
 }
 
+export function marketplaceReadme(source: string) {
+  const end = source.indexOf('<!-- maintainer-notes -->')
+  if (end < 1) throw new Error('Missing Marketplace README boundary')
+  return source.slice(0, end).trimEnd() + '\n'
+}
+
 async function packageVsix() {
   const { createVSIX } = await import('@vscode/vsce')
   const manifest = JSON.parse(await readFile(join(extensionRoot, 'package.json'), 'utf8'))
   // Only the staged manifest gets the CI version. Never reuse an earlier build's chunks.
   manifest.version = stableVersion(process.argv[2] ?? manifest.version)
+  manifest.icon = 'icon.png'
   const stage = await mkdtemp(join(tmpdir(), 'markflowy-vsix-'))
   try {
     const inputs = await bundle(join(stage, 'dist'))
-    for (const name of ['README.md', 'package.nls.json', 'package.nls.zh-cn.json']) {
+    for (const name of ['package.nls.json', 'package.nls.zh-cn.json']) {
       await copyFile(join(extensionRoot, name), join(stage, name))
     }
+    const readme = await readFile(join(extensionRoot, 'README.md'), 'utf8')
+    await writeFile(join(stage, 'README.md'), marketplaceReadme(readme))
+    await copyFile(resolve(extensionRoot, '../../public/logo.png'), join(stage, manifest.icon))
     await copyFile(resolve(extensionRoot, '../../LICENSE'), join(stage, 'LICENSE.txt'))
     await copyFile(
       join(runtimeRoot, 'THIRD_PARTY_LICENSES.txt'),

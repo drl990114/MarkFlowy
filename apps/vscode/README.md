@@ -2,9 +2,9 @@
 
 Write directly in the Markdown preview. MarkFlowy embeds the Capricorn editor in VS Code, so you can revise a README, check off tasks, and switch back to the Markdown source without leaving the file. The desktop app is optional.
 
-## Get started with a VSIX
+## Get started
 
-1. In VS Code 1.150 or later, open the Extensions view, select **… → [Install from VSIX…](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)**, and choose your MarkFlowy `.vsix` file.
+1. In VS Code 1.150 or later, open Extensions, search for `@id:halodong.markflowy-vscode`, and select **Install**. If you already have a VSIX, choose **… → [Install from VSIX…](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)** and select your MarkFlowy `.vsix` file.
 2. Open a local `.md` or `.markdown` file in a trusted workspace. MarkFlowy opens by default unless a user or workspace association takes precedence. If the file opens as source, click the pencil in the editor title bar.
 3. Edit a heading in the preview. Click the code button to see the change in VS Code’s text editor, then click the pencil to return. To keep both views open, press `Cmd+K V` on macOS or `Ctrl+K V` on Windows and Linux from the source editor.
 
@@ -55,7 +55,13 @@ Directory globs using `**` can match several folders with the same name, includi
 - `markflowy.desktop.extensions` defaults to `["md", "markdown"]`. Add `"txt"` to enable external opening of text files. Set `[]` to disable the desktop shortcut. This list is independent of the visual editor.
 - `markflowy.desktop.executablePath` is a machine setting. Leave it empty for automatic discovery, or choose a trusted absolute executable path outside your workspace. On macOS you can choose `/Applications/MarkFlowy.app`. On Windows use `markflowy.exe`.
 
-This development version supports trusted desktop workspaces and local files. The visual editor handles `.md` and `.markdown` using the synchronous Capricorn runtime. Local image resolution, remote images and external link navigation are disabled. Keep the development bundle private.
+## Current limitations
+
+The visual editor supports local `.md` and `.markdown` files in trusted desktop workspaces. Local and remote images are not loaded, and external links are not opened from the visual editor.
+
+[Report an issue](https://github.com/drl990114/MarkFlowy/issues) · [MarkFlowy website](https://www.markflowy.cc)
+
+<!-- maintainer-notes -->
 
 ## Run locally
 
@@ -100,3 +106,9 @@ To reproduce the packaging and installation checks locally with the pinned runti
 yarn workspace markflowy-vscode package:vsix
 yarn workspace markflowy-vscode test:vsix
 ```
+
+## Publish to VS Code Marketplace
+
+Review the VSIX from a successful draft run, including distribution of the embedded Capricorn runtime. Run [Publish VS Code extension to Marketplace](https://github.com/drl990114/MarkFlowy/actions/workflows/vscode-marketplace.yml) manually on `main`. Enter the version without a prefix and the 64 lowercase hex digits from `shasum -a 256 path/to/package.vsix`.
+
+The workflow checks the draft, CI result, SHA-256, extension ID and version before publishing the same package as `halodong.markflowy-vscode`. Only the upload step uses the repository's `VSCE_PAT` secret. GitHub Releases remain drafts.

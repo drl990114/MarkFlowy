@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { extensionRoot } from '../scripts/bundle.mts'
-import { dependencyRoots } from '../scripts/package.mts'
+import { dependencyRoots, marketplaceReadme } from '../scripts/package.mts'
 import { planVersion, runtimePin, shouldDraft, stableVersion } from '../scripts/release.mts'
 import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
 
@@ -11,6 +11,16 @@ const installer = readFileSync(
   resolve(extensionRoot, '../../scripts/install-capricorn-runtime.mjs'),
   'utf8',
 )
+
+test('the Marketplace guide identifies the packaged extension and omits maintainer notes', () => {
+  const manifest = JSON.parse(readFileSync(resolve(extensionRoot, 'package.json'), 'utf8'))
+  const readme = marketplaceReadme(readFileSync(resolve(extensionRoot, 'README.md'), 'utf8'))
+  assert.equal(manifest.publisher + '.' + manifest.name, 'halodong.markflowy-vscode')
+  assert.ok(readme.includes('@id:' + manifest.publisher + '.' + manifest.name))
+  assert.match(readme, /Current limitations/)
+  assert.doesNotMatch(readme, /maintainer-notes|Run locally|VSCE_PAT/)
+  assert.throws(() => marketplaceReadme('A guide without a boundary'), /boundary/)
+})
 
 test('only changes to the verified runtime pin trigger automatic drafts', () => {
   const { version, digest } = runtimePin(installer)

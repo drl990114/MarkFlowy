@@ -1,0 +1,71 @@
+name: Publish VS Code extension to Marketplace
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version of the reviewed VSIX (e.g. 0.0.6)
+        type: string
+        required: true
+      sha256:
+        description: SHA-256 of the reviewed VSIX (64 lowercase hex digits)
+        type: string
+        required: true
+
+concurrency:
+  group: markflowy-vscode-release
+  queue: max
+
+jobs:
+  publish:
+    if: github.repository == 'drl990114/MarkFlowy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      # GitHub restricts access to draft releases to users with push access.
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: yarn install --immutable --mode=skip-build
+
+      - name: Verify the reviewed draft and its CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]]
+          tag="mf-vscode-v$VERSION"
+          file="markflowy-vscode-$VERSION.vsix"
+          target=$(gh release view "$tag" --json tagName,targetCommitish,isDraft,isPrerelease,assets |
+            jq -er --arg tag "$tag" --arg name "$file" --arg digest "sha256:$SHA256" '
+              select(.isDraft and .isPrerelease == false and .tagName == $tag) |
+              select(any(.assets[]; .name == $name and .state == "uploaded" and .size > 0 and .digest == $digest)) |
+              .targetCommitish')
+          [[ "$target" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vscode-release.yml/runs?branch=main&head_sha=$target&status=success" |
+            jq -e --arg sha "$target" 'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success")' >/dev/null
+
+          gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$SHA256" "$RUNNER_TEMP/$file" | sha256sum --check -
+          unzip -p "$RUNNER_TEMP/$file" extension/package.json |
+            jq -e --arg version "$VERSION" '
+              .publisher == "halodong" and .name == "markflowy-vscode" and .version == $version' >/dev/null
+
+      - name: Publish the verified package to VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          set -euo pipefail
+          test -n "$VSCE_PAT"
+          node node_modules/@vscode/vsce/vsce publish --packagePath "$RUNNER_TEMP/markflowy-vscode-$VERSION.vsix"

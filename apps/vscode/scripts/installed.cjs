@@ -13,7 +13,7 @@ async function waitFor(predicate, message) {
 }
 
 exports.run = async () => {
-  const extension = vscode.extensions.getExtension('drl990114.markflowy-vscode')
+  const extension = vscode.extensions.getExtension('halodong.markflowy-vscode')
   assert.equal(extension?.packageJSON.version, process.env.MF_EXPECTED_VERSION)
   assert.equal(
     realpathSync(dirname(extension.extensionPath)),
