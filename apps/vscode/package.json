@@ -1,0 +1,243 @@
+{
+  "name": "markflowy-vscode",
+  "displayName": "MarkFlowy",
+  "description": "%description%",
+  "publisher": "drl990114",
+  "version": "0.0.4",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/drl990114/MarkFlowy.git",
+    "directory": "apps/vscode"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.cjs",
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "configurationDefaults": {
+      "workbench.editor.hiddenEditorTypes": [
+        "vscode.markdown.preview.editor",
+        "vscode.markdown.editor"
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "markflowy.editor",
+        "displayName": "%editor%",
+        "selector": [
+          {
+            "filenamePattern": "file:/**/*.md"
+          },
+          {
+            "filenamePattern": "file:/**/*.markdown"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "configuration": {
+      "title": "MarkFlowy",
+      "properties": {
+        "markflowy.desktop.extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\.?[a-zA-Z0-9][a-zA-Z0-9_+-]*$"
+          },
+          "default": [
+            "md",
+            "markdown"
+          ],
+          "uniqueItems": true,
+          "scope": "window",
+          "description": "%extensions%"
+        },
+        "markflowy.desktop.executablePath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "%executable%"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "markflowy.openInDesktop",
+        "title": "%openInDesktop%",
+        "category": "MarkFlowy",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "markflowy.openInEditor",
+        "title": "%openInEditor%",
+        "category": "MarkFlowy",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "markflowy.openInEditorToSide",
+        "title": "%openInEditorToSide%",
+        "category": "MarkFlowy",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "markflowy.openSource",
+        "title": "%openSource%",
+        "category": "MarkFlowy",
+        "icon": "$(code)"
+      },
+      {
+        "command": "markflowy.toggleEditor",
+        "title": "%toggleEditor%",
+        "category": "MarkFlowy"
+      },
+      {
+        "command": "markflowy.configureOpenWith",
+        "title": "%configureOpenWith%",
+        "category": "MarkFlowy",
+        "icon": "$(settings-gear)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "markflowy.openInDesktop",
+        "when": "!textCompareEditorActive && !sideBySideEditorActive && ((resourceScheme == file && resourceExtname in markflowy.desktopExtensions) || (resourceScheme == untitled && resourceLangId == markdown && markflowy.desktopEnabled))",
+        "key": "ctrl+shift+alt+m",
+        "mac": "cmd+shift+alt+m"
+      },
+      {
+        "command": "markflowy.toggleEditor",
+        "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && ((activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor) || (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor))",
+        "key": "ctrl+alt+e",
+        "mac": "ctrl+cmd+e"
+      },
+      {
+        "command": "markflowy.openInEditor",
+        "when": "editorFocus && !notebookEditorFocused && resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v"
+      },
+      {
+        "command": "markflowy.openInEditorToSide",
+        "when": "editorFocus && !notebookEditorFocused && resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markflowy.openInEditor",
+          "alt": "markflowy.openInEditorToSide",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)",
+          "group": "navigation@1"
+        },
+        {
+          "command": "markflowy.openSource",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor)",
+          "group": "navigation@1"
+        },
+        {
+          "command": "markflowy.openInDesktop",
+          "when": "!textCompareEditorActive && !sideBySideEditorActive && ((resourceScheme == file && resourceExtname in markflowy.desktopExtensions) || (resourceScheme == untitled && resourceLangId == markdown && markflowy.desktopEnabled))",
+          "group": "navigation@2"
+        },
+        {
+          "command": "markflowy.configureOpenWith",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && ((activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor) || (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor))",
+          "group": "markflowy@3"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "markflowy.openInEditor",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && activeCustomEditorId != markflowy.editor",
+          "group": "1_open"
+        },
+        {
+          "command": "markflowy.openInDesktop",
+          "when": "resourceScheme == file && resourceExtname in markflowy.desktopExtensions",
+          "group": "markflowy@1"
+        },
+        {
+          "command": "markflowy.configureOpenWith",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i",
+          "group": "markflowy@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "markflowy.openInDesktop",
+          "when": "resourceScheme == file && resourceExtname in markflowy.desktopExtensions && !explorerResourceIsFolder",
+          "group": "markflowy@1"
+        },
+        {
+          "command": "markflowy.openInEditor",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !explorerResourceIsFolder",
+          "group": "markflowy@2"
+        },
+        {
+          "command": "markflowy.configureOpenWith",
+          "when": "resourceScheme == file && (explorerResourceIsFolder || resourceExtname =~ /^\\.(md|markdown)$/i)",
+          "group": "markflowy@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "markflowy.openInDesktop",
+          "when": "!textCompareEditorActive && !sideBySideEditorActive && ((resourceScheme == file && resourceExtname in markflowy.desktopExtensions) || (resourceScheme == untitled && resourceLangId == markdown && markflowy.desktopEnabled))"
+        },
+        {
+          "command": "markflowy.openInEditor",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)"
+        },
+        {
+          "command": "markflowy.openInEditorToSide",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)"
+        },
+        {
+          "command": "markflowy.openSource",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor)"
+        },
+        {
+          "command": "markflowy.toggleEditor",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && ((activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor) || (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor))"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "bundle:dev": "node --experimental-strip-types scripts/bundle.mts",
+    "package:vsix": "node --experimental-strip-types scripts/package.mts",
+    "test:vsix": "node --experimental-strip-types scripts/test-vsix.mts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@codemirror/merge": "6.12.1",
+    "@lezer/markdown": "^1.0.0",
+    "@types/node": "^22.19.0",
+    "@types/semver": "^7.3.12",
+    "@types/vscode": "1.150.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "semver": "^7.8.5",
+    "typescript": "^5.7.3"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}

@@ -1,0 +1,89 @@
+name: VS Code extension draft
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/install-capricorn-runtime.mjs
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Extension version increment
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+
+# Serialize automatic and manual drafts, including version allocation.
+concurrency:
+  group: markflowy-vscode-release
+  queue: max
+
+jobs:
+  draft:
+    if: github.repository == 'drl990114/MarkFlowy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: Check the runtime pin and select the plugin version
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BUMP: ${{ inputs.bump }}
+        run: node apps/vscode/scripts/release.mts
+
+      - name: Install verified Capricorn runtime
+        if: steps.plan.outputs.action == 'create' || steps.plan.outputs.action == 'resume'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.CAPRICORN_READ_TOKEN || secrets.ACCESS_TOKEN }}
+        run: yarn install:capricorn-runtime
+
+      - name: Check, package and test the installed VSIX
+        if: steps.plan.outputs.action == 'create' || steps.plan.outputs.action == 'resume'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          yarn workspace markflowy-vscode typecheck
+          yarn workspace markflowy-vscode test
+          yarn workspace markflowy-vscode package:vsix "$VERSION"
+          xvfb-run -a yarn workspace markflowy-vscode test:vsix "$VERSION"
+
+      # Public Actions artifacts would expose the bundled private runtime.
+      - name: Attach the tested VSIX to a draft only
+        if: steps.plan.outputs.action == 'create' || steps.plan.outputs.action == 'resume'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.plan.outputs.action }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          CAPRICORN: ${{ steps.plan.outputs.capricorn }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = "mf-vscode-v$VERSION"
+          vsix="apps/vscode/dist/markflowy-vscode-$VERSION.vsix"
+          test -s "$vsix"
+          if [[ "$MODE" == resume ]]; then
+            # Retry an interrupted upload without replacing existing assets or notes.
+            target=$(gh release view "$TAG" --json isDraft,targetCommitish --jq 'select(.isDraft) | .targetCommitish')
+            test "$target" = "$GITHUB_SHA"
+            gh release upload "$TAG" "$vsix"
+          elif [[ "$MODE" == create ]]; then
+            gh release create "$TAG" "$vsix" --draft --latest=false --target "$GITHUB_SHA" \
+              --title "MarkFlowy for VS Code $VERSION" \
+              --notes "VS Code extension $VERSION with Capricorn $CAPRICORN."
+          else
+            exit 1
+          fi

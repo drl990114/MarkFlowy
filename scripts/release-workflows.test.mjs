@@ -378,3 +378,70 @@ test('all release packages retain matching signatures through collection and pub
     }
   }
 })
+
+test('VS Code release runs only on main and checks the installed package before attaching it', async () => {
+  const draft = await workflow('vscode-release')
+  assert.deepEqual(Object.keys(draft.on).sort(), ['push', 'workflow_dispatch'])
+  assert.deepEqual(draft.on.push, {
+    branches: ['main'],
+    paths: ['scripts/install-capricorn-runtime.mjs'],
+  })
+  assert.deepEqual(draft.on.workflow_dispatch.inputs.bump.options, ['patch', 'minor', 'major'])
+  assert.equal(draft.on.workflow_dispatch.inputs.bump.default, 'patch')
+  assert.equal(draft.concurrency.queue, 'max')
+  const job = draft.jobs.draft
+  assert.match(job.if, /github.ref == 'refs\/heads\/main'/)
+  assert.ok(job.steps.every((step) => !step.uses?.includes('upload-artifact')))
+  assert.equal(job.steps[0].with['persist-credentials'], false)
+  const commands = job.steps.map((step) => step.run).join('\n')
+  const checks = [
+    'scripts/release.mts',
+    'install:capricorn-runtime',
+    'typecheck',
+    'markflowy-vscode test\n',
+    'package:vsix',
+    'test:vsix',
+    'gh release create',
+  ]
+  let previous = -1
+  for (const check of checks) {
+    const index = commands.indexOf(check)
+    assert.ok(index > previous, 'Missing or misplaced VSIX release step ' + check)
+    previous = index
+  }
+  assert.doesNotMatch(commands, /vsce publish|gh release edit|git push|--clobber/)
+  assert.ok(!release.on.push.tags.some((glob) => path.matchesGlob('mf-vscode-v0.0.5', glob)))
+})
+
+test('VSIX upload only creates drafts and rechecks an interrupted draft before retrying', async (t) => {
+  const { run } = (await workflow('vscode-release')).jobs.draft.steps.at(-1)
+  const cwd = await mkdtemp(path.join(tmpdir(), 'mf-vsix-draft-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  const asset = 'apps/vscode/dist/markflowy-vscode-0.0.5.vsix'
+  await mkdir(path.join(cwd, path.dirname(asset)), { recursive: true })
+  await writeFile(path.join(cwd, asset), 'test package')
+  const stub = `gh() {
+    if [[ "$2" = view ]]; then printf '%s' "$DRAFT_TARGET"; else printf '%s' "$*"; fi
+  }`
+  const invoke = async (mode, draftTarget = '') => {
+    const { stdout } = await execFileAsync('bash', ['-c', stub + '\n' + run], {
+      cwd,
+      env: {
+        MODE: mode,
+        VERSION: '0.0.5',
+        TAG: 'mf-vscode-v0.0.5',
+        CAPRICORN: '0.5.26',
+        GITHUB_SHA: 'commit',
+        DRAFT_TARGET: draftTarget,
+      },
+    })
+    return stdout
+  }
+  const created = await invoke('create')
+  assert.ok(created.startsWith('release create mf-vscode-v0.0.5 ' + asset + ' '))
+  assert.match(created, /--draft --latest=false --target commit/)
+  assert.equal(await invoke('resume', 'commit'), 'release upload mf-vscode-v0.0.5 ' + asset)
+  await assert.rejects(invoke('resume', 'another-commit'))
+  await assert.rejects(invoke('resume'))
+  await assert.rejects(invoke('skip'))
+})

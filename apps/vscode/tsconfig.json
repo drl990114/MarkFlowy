@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "types": ["node", "vscode"],
+    "paths": {
+      "@drl990114/capricorn-runtime": [
+        "../../.private-runtime/node_modules/@drl990114/capricorn-runtime/dist/index.d.ts"
+      ]
+    }
+  },
+  "include": ["src/**/*.ts", "scripts/*.mts", "test/*.ts"]
+}

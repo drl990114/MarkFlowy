@@ -1,0 +1,12 @@
+{
+  "description": "Preview and edit Markdown in one view in VS Code or open files in MarkFlowy for desktop.",
+  "editor": "MarkFlowy WYSIWYG Editor",
+  "extensions": "File extensions available for Open in MarkFlowy Desktop. An empty list disables this shortcut.",
+  "executable": "Absolute path to MarkFlowy, its macOS app bundle or its CLI. Leave blank for automatic detection. On Windows, choose markflowy.exe.",
+  "openInDesktop": "Open in MarkFlowy Desktop",
+  "openInEditor": "Preview and Edit in MarkFlowy",
+  "openInEditorToSide": "Preview and Edit in MarkFlowy to the Side",
+  "openSource": "Edit Source in VS Code",
+  "toggleEditor": "Switch Between MarkFlowy and VS Code Source",
+  "configureOpenWith": "Configure MarkFlowy File Associations…"
+}

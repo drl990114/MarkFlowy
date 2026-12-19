@@ -1,0 +1,12 @@
+{
+  "description": "在 VS Code 的同一视图中预览和编辑 Markdown，或用 MarkFlowy 桌面端打开文件。",
+  "editor": "MarkFlowy 所见即所得编辑器",
+  "extensions": "允许在 MarkFlowy 桌面端打开的文件扩展名。空列表会禁用此快捷入口。",
+  "executable": "MarkFlowy 可执行文件、macOS 应用包或 CLI 的绝对路径。留空自动查找。Windows 请选择 markflowy.exe。",
+  "openInDesktop": "在 MarkFlowy 桌面端打开",
+  "openInEditor": "用 MarkFlowy 预览和编辑",
+  "openInEditorToSide": "在侧边用 MarkFlowy 预览和编辑",
+  "openSource": "用 VS Code 编辑源码",
+  "toggleEditor": "切换 MarkFlowy 所见即所得与 VS Code 源码",
+  "configureOpenWith": "配置 MarkFlowy 打开方式…"
+}

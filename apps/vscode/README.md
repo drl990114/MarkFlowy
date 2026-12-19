@@ -1,0 +1,96 @@
+# MarkFlowy for VS Code
+
+After installation, local `.md` and `.markdown` files open in the MarkFlowy WYSIWYG editor by default in trusted workspaces. Existing user and workspace associations take precedence. You can also open files in the MarkFlowy desktop app.
+
+## Use the extension
+
+| Action | Where to find it |
+| --- | --- |
+| Open in MarkFlowy Desktop | Editor title bar, tab context menu, Explorer, or Command Palette. Press `Cmd+Shift+Option+M` on macOS or `Ctrl+Shift+Alt+M` on Windows and Linux. |
+| Preview and Edit in MarkFlowy | From source, click the pencil or press `Cmd+Shift+V` on macOS or `Ctrl+Shift+V` on Windows and Linux. You can also use the Explorer context menu. |
+| Preview and Edit in MarkFlowy to the Side | From source, press `Cmd+K V` on macOS or `Ctrl+K V` on Windows and Linux. Both panes share the same document. |
+| Edit Source in VS Code | Click the code button on a MarkFlowy tab to reopen the file in VS Code’s built-in text editor. |
+| Switch in either direction | Press `Ctrl+Cmd+E` on macOS or `Ctrl+Alt+E` on Windows and Linux. Rebind `markflowy.toggleEditor` in Keyboard Shortcuts. |
+| Configure MarkFlowy File Associations… | Open the Command Palette, the editor title overflow menu, or the context menu for a file or folder. |
+
+You can type directly in the preview. Both preview commands open the same Capricorn editor that MarkFlowy uses when you open a file. Source editing uses VS Code's standard text editor and Markdown features. Switching in the same tab keeps unsaved changes and undo history. Diffs continue to use your configured diff editor.
+
+Editing text preserves the original Markdown outside your change, including task checkbox case, list numbering, heading suffixes, table padding and line endings. A notice appears when the visual editor cannot represent part of the source exactly. For example, a table row might have more cells than the header. You can still edit other parts of the document. Use the code button to inspect or edit the original Markdown.
+
+If an edit could overwrite preserved source text, MarkFlowy reverts that edit and keeps the attempted change in a draft. You can continue editing elsewhere. Concurrent edits from another view can still pause synchronization to prevent data loss. Choose **Recover Draft in VS Code** before closing the visual editor. Each draft opens in a separate, unsaved Markdown tab. It contains the visual editor's version, so review it alongside the original before copying any changes.
+
+## Choose default editors
+
+MarkFlowy registers its default editor without writing to your settings. If another extension also claims Markdown by default, choose your preferred editor when VS Code prompts you.
+
+By default, the editor dropdown hides VS Code's built-in **Markdown Preview** and **Markdown Editor** so you can switch between MarkFlowy and **Text Editor**. VS Code applies `workbench.editor.hiddenEditorTypes` to all file types that offer those editors. An explicit user or workspace value takes precedence. Set it to `[]` to show all choices again. The active editor always stays visible, and **Reopen Editor With…** remains available for an explicit choice.
+
+To use the built-in editor by default, run **Configure MarkFlowy File Associations…**, select your user profile or the current workspace, then choose **All Markdown files → Use Text Editor → Apply**. You can also target one file, a filename, a directory, an extension, or a custom glob. Undo a change from the confirmation message or remove the rule later to inherit the default.
+
+Rules use VS Code's `workbench.editorAssociations`. For example, to open documentation in MarkFlowy and generated files in the source editor, merge the following entries into the workspace settings.
+
+```json
+{
+  "workbench.editorAssociations": {
+    "**/docs/**/*.md": "markflowy.editor",
+    "**/docs/**/*.markdown": "markflowy.editor",
+    "**/docs/generated/**/*.md": "default",
+    "**/docs/generated/**/*.markdown": "default"
+  }
+}
+```
+
+Directory globs using `**` can match several folders with the same name, including across workspace roots. Exact-file patterns include the absolute path, so consider using personal settings for those. Temporary switches leave the rules intact.
+
+## Desktop integration
+
+**Open in MarkFlowy Desktop** requires a local installation with CLI protocol 1. The command asks before saving unsaved work. For an untitled document, save it to an eligible local file first. Check any conflict reported by the desktop app before saving again.
+
+- `markflowy.desktop.extensions` defaults to `["md", "markdown"]`. Add `"txt"` to enable external opening of text files. Set `[]` to disable the desktop shortcut. This list is independent of the visual editor.
+- `markflowy.desktop.executablePath` is a machine setting. Leave it empty for automatic discovery, or choose a trusted absolute executable path outside your workspace. On macOS you can choose `/Applications/MarkFlowy.app`. On Windows use `markflowy.exe`.
+
+This development version supports trusted desktop workspaces and local files. The visual editor handles `.md` and `.markdown` using the synchronous Capricorn runtime. Local image resolution, remote images and external link navigation are disabled. Keep the development bundle private.
+
+## Run locally
+
+Use Node.js 24, the repository's Yarn install and VS Code 1.150 or later. From the repository root, install the pinned private runtime if missing. This requires access to the project's GitHub package.
+
+```sh
+yarn install:capricorn-runtime
+```
+
+Prepare the development extension and open an Extension Development Host.
+
+```sh
+yarn workspace markflowy-vscode bundle:dev
+code --extensionDevelopmentPath="$PWD/apps/vscode" --new-window
+```
+
+## Checks
+
+```sh
+yarn workspace markflowy-vscode typecheck
+yarn workspace markflowy-vscode test
+```
+
+## Prepare a release draft
+
+Push the changes you want to test to MarkFlowy's `main` branch. Updating the pinned Capricorn version or archive SHA-256 in `scripts/install-capricorn-runtime.mjs` on `main` requests a patch draft automatically. Changes to the installer alone leave the version unchanged.
+
+For a manual draft, sign in to GitHub CLI with workflow access to `drl990114/MarkFlowy`. Use the repository root shortcut or the equivalent `mfdev release-vscode` subcommand. Both target remote `main` and leave your local files, commits and tags untouched.
+
+```sh
+yarn release:vscode --dry-run
+yarn release:vscode
+```
+
+The default increment is `--patch`. Choose `--minor` or `--major` for a larger increment. CI uses the highest stable version among the extension manifest, `mf-vscode-v*` tags and existing drafts. It writes the new version only to the staged VSIX. A second request for the same commit skips a completed draft or resumes a missing upload.
+
+The [workflow](https://github.com/drl990114/MarkFlowy/actions/workflows/vscode-release.yml) uses the repository's Capricorn package credentials, checks the extension, and tests the installed VSIX in an isolated VS Code profile. The package goes directly into a GitHub Release draft. Before publishing manually, review distribution of the private runtime and leave **Set as the latest release** unchecked so the desktop updater keeps its download URL.
+
+To reproduce the packaging and installation checks locally with the pinned runtime, run the following commands. On headless Linux, prefix the second command with `xvfb-run -a`.
+
+```sh
+yarn workspace markflowy-vscode package:vsix
+yarn workspace markflowy-vscode test:vsix
+```

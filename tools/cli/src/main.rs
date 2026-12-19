@@ -1,3 +1,3 @@
-fn main() {
-  mfdev::run();
+fn main() -> anyhow::Result<()> {
+    mfdev::run()
 }

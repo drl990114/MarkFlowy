@@ -1,0 +1,66 @@
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
+import { bundle, extensionRoot, runtimeRoot } from './bundle.mts'
+import { stableVersion } from './release.mts'
+
+export function dependencyRoots(inputs: string[]) {
+  const roots = new Set<string>()
+  for (const input of inputs) {
+    // esbuild reports paths relative to absWorkingDir. Use the innermost package
+    // so that different versions of a transitive dependency retain their notices.
+    const match = /^(.*\bnode_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input.replaceAll('\\', '/'))
+    if (!match) continue
+    const dir = resolve(extensionRoot, match[1])
+    if (dir !== runtimeRoot) roots.add(dir)
+  }
+  return [...roots].sort()
+}
+
+async function thirdPartyNotices(inputs: string[]) {
+  const notices = [
+    'The MarkFlowy source license is in LICENSE.txt. The embedded Capricorn runtime ' +
+      CAPRICORN_VERSION +
+      ' is proprietary. See CAPRICORN_THIRD_PARTY_LICENSES.txt for its third-party notices.',
+  ]
+  for (const directory of dependencyRoots(inputs)) {
+    const { name, version } = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
+    const license = await readFile(join(directory, 'LICENSE'), 'utf8')
+    notices.push(name + '@' + version + '\n' + license.trim())
+  }
+  return notices.join('\n\n') + '\n'
+}
+
+async function packageVsix() {
+  const { createVSIX } = await import('@vscode/vsce')
+  const manifest = JSON.parse(await readFile(join(extensionRoot, 'package.json'), 'utf8'))
+  // Only the staged manifest gets the CI version. Never reuse an earlier build's chunks.
+  manifest.version = stableVersion(process.argv[2] ?? manifest.version)
+  const stage = await mkdtemp(join(tmpdir(), 'markflowy-vsix-'))
+  try {
+    const inputs = await bundle(join(stage, 'dist'))
+    for (const name of ['README.md', 'package.nls.json', 'package.nls.zh-cn.json']) {
+      await copyFile(join(extensionRoot, name), join(stage, name))
+    }
+    await copyFile(resolve(extensionRoot, '../../LICENSE'), join(stage, 'LICENSE.txt'))
+    await copyFile(
+      join(runtimeRoot, 'THIRD_PARTY_LICENSES.txt'),
+      join(stage, 'CAPRICORN_THIRD_PARTY_LICENSES.txt'),
+    )
+    await writeFile(join(stage, 'THIRD_PARTY_NOTICES.txt'), await thirdPartyNotices(inputs))
+    await writeFile(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
+    await mkdir(join(extensionRoot, 'dist'), { recursive: true })
+    const packagePath = join(
+      extensionRoot,
+      'dist',
+      manifest.name + '-' + manifest.version + '.vsix',
+    )
+    await createVSIX({ cwd: stage, packagePath, dependencies: false })
+    console.log(packagePath)
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
+}
+
+if (import.meta.main) await packageVsix()
