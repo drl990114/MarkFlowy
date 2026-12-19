@@ -1,6 +1,12 @@
 # MarkFlowy for VS Code
 
-After installation, local `.md` and `.markdown` files open in the MarkFlowy WYSIWYG editor by default in trusted workspaces. Existing user and workspace associations take precedence. You can also open files in the MarkFlowy desktop app.
+Write directly in the Markdown preview. MarkFlowy embeds the Capricorn editor in VS Code, so you can revise a README, check off tasks, and switch back to the Markdown source without leaving the file. The desktop app is optional.
+
+## Get started with a VSIX
+
+1. In VS Code 1.150 or later, open the Extensions view, select **… → [Install from VSIX…](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)**, and choose your MarkFlowy `.vsix` file.
+2. Open a local `.md` or `.markdown` file in a trusted workspace. MarkFlowy opens by default unless a user or workspace association takes precedence. If the file opens as source, click the pencil in the editor title bar.
+3. Edit a heading in the preview. Click the code button to see the change in VS Code’s text editor, then click the pencil to return. To keep both views open, press `Cmd+K V` on macOS or `Ctrl+K V` on Windows and Linux from the source editor.
 
 ## Use the extension
 

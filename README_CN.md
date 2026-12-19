@@ -38,13 +38,15 @@
 
 <h4 align="center"> <a href="https://github.com/drl990114/MarkFlowy">English</a> | <strong>简体中文</strong> | <a href="./README_JA.md">日本語</a></h4>
 
-MarkFlowy 是面向 **macOS、Windows 和 Linux** 的本地优先 Markdown 编辑器。用所见即所得或源码模式写作，整理自己的文件夹，在需要时接入 AI。本地编辑无需登录，也无需配置 AI 服务。
+MarkFlowy 是一款本地优先的 Markdown 编辑器。你可以在 **macOS、Windows 和 Linux** 上编辑本地文档，也可以直接在 VS Code 里修改项目的 README。
 
-[下载](https://github.com/drl990114/MarkFlowy/releases/latest) · [官网](https://www.markflowy.cc/zh) · [使用指南](./docs/zh/intro.md) · [更新日志](./apps/desktop/UPDATE_LOG.md)
+[下载桌面版](https://github.com/drl990114/MarkFlowy/releases/latest) · [VS Code 插件](#markflowy-for-vs-code) · [官网](https://www.markflowy.cc/zh) · [使用指南](./docs/zh/intro.md) · [更新日志](./apps/desktop/UPDATE_LOG.md)
 
 ![MarkFlowy 桌面版：本地文件树、所见即所得编辑器和文档目录](./public/home.png)
 
 ## 功能特性
+
+### 桌面版
 
 - **按习惯写作。** 切换所见即所得、Markdown 源码与阅读模式，支持表格、任务列表、代码、公式、Mermaid 图表和可复用片段。需要专注时，开启 Zen 模式。
 - **高性能编辑。** 针对大文档优化加载与渲染，让长篇 Markdown 的打开、滚动和编辑更流畅。
@@ -56,20 +58,30 @@ MarkFlowy 是面向 **macOS、Windows 和 Linux** 的本地优先 Markdown 编�
 
 云端 AI 和远程地址会收到发送的上下文；本地推理需要同时使用**本地 Ollama 地址和本地模型**。
 
-## 界面预览
+### MarkFlowy for VS Code
+
+在预览里直接修改标题、勾选任务，MarkFlowy 会尽量保留其他部分的 Markdown 原始格式。安装插件后，受信任工作区里的本地 `.md` 和 `.markdown` 文件默认以所见即所得模式打开。已有的文件关联设置优先生效。
+
+- **切换源码。** 按 `Ctrl+Cmd+E`（macOS）或 `Ctrl+Alt+E`（Windows、Linux）切到 VS Code 原生文本编辑器，再按一次即可切回。未保存的修改和撤销记录都会保留。
+- **按文件或目录设置默认编辑器。** 在命令面板运行「配置 MarkFlowy 打开方式…」，例如让 `docs/` 下的文档用 MarkFlowy 打开，让 `docs/generated/` 下的文件用源码编辑器打开。
+- **在桌面版继续写。** 安装桌面版后，点击编辑器标题栏的「在 MarkFlowy 桌面端打开」即可继续编辑当前文件。
+
+[插件使用指南（英文）](./apps/vscode/README.md)介绍了 VSIX 安装方法、分栏编辑和常用快捷键。
+
+## 桌面版界面预览
 
 ![MarkFlowy 桌面版的 Markdown 源码编辑](./apps/web/public/screenshots/sourcecode.png)
 
 ![同一写作工作区的深色主题](./apps/web/public/screenshots/darkmode.png)
 
-## 开始使用
+## 开始使用桌面版
 
 1. 从 [GitHub Releases](https://github.com/drl990114/MarkFlowy/releases/latest) 下载适合设备的安装包。
 2. 打开 Markdown 文件，或打开文件夹作为工作区。
 3. 在编辑器的**更多**菜单中切换模式；按 **Cmd/Ctrl + P** 快速打开文件，按 **Cmd/Ctrl + Shift + P** 查找命令。
 4. 在**设置**中调整外观和快捷键，需要 AI 时再配置服务商。
 
-[使用指南](./docs/zh/intro.md)包含编辑、搜索、历史、导出和常用快捷键。独立的 Web App Beta 有自己的存储与工作区行为；这里的截图与说明面向桌面版。
+[使用指南](./docs/zh/intro.md)包含编辑、搜索、历史、导出和常用快捷键。
 
 ## 下载
 

@@ -37,13 +37,15 @@
 
 <h4 align="center"><strong>English</strong> | <a href="./README_CN.md">简体中文</a> | <a href="./README_JA.md">日本語</a></h4>
 
-MarkFlowy is a local-first Markdown editor for **macOS, Windows, and Linux**. Write visually or in source, organize your own folders, and bring in AI when it helps. Local editing works without an account or an AI provider.
+MarkFlowy is a local-first Markdown editor. Write in your own folders on **macOS, Windows, or Linux**, or edit your project's README directly in VS Code.
 
-[Download](https://github.com/drl990114/MarkFlowy/releases/latest) · [Website](https://www.markflowy.cc) · [User guide](./docs/en/intro.md) · [Release notes](./apps/desktop/UPDATE_LOG.md)
+[Download Desktop](https://github.com/drl990114/MarkFlowy/releases/latest) · [VS Code extension](#markflowy-for-vs-code) · [Website](https://www.markflowy.cc) · [User guide](./docs/en/intro.md) · [Release notes](./apps/desktop/UPDATE_LOG.md)
 
 ![MarkFlowy Desktop with a local workspace, visual editor, and document outline](./public/home.png)
 
 ## Features
+
+### Desktop
 
 - **Write your way.** Switch between visual editing, Markdown source, and reading mode. Work with tables, task lists, code, math, Mermaid diagrams, and reusable snippets. Use Zen mode when you want to focus.
 - **High-performance editing.** Optimized loading and rendering make large Markdown documents easier to open, scroll through, and edit.
@@ -55,20 +57,30 @@ MarkFlowy is a local-first Markdown editor for **macOS, Windows, and Linux**. Wr
 
 Cloud AI and remote endpoints receive the context sent to them. Local inference requires a local Ollama endpoint **and** a local model.
 
-## A closer look
+### MarkFlowy for VS Code
+
+Edit a heading or check off a task right in the preview. MarkFlowy preserves the Markdown formatting around your edits where possible. In trusted workspaces, local `.md` and `.markdown` files open in the visual editor by default. Existing file associations take precedence.
+
+- **Switch to source and back.** Press `Ctrl+Cmd+E` on macOS or `Ctrl+Alt+E` on Windows and Linux to switch between MarkFlowy and VS Code's text editor in the same tab. Unsaved edits and undo history carry over.
+- **Choose a default editor by file or folder.** Use **Configure MarkFlowy File Associations…** to open `docs/` in MarkFlowy and `docs/generated/` in the text editor.
+- **Continue in Desktop.** Use **Open in MarkFlowy Desktop** in the editor title bar to open the same file in the desktop app.
+
+See the [extension guide](./apps/vscode/README.md) for VSIX installation, side-by-side editing, and shortcuts.
+
+## Desktop screenshots
 
 ![Markdown source editing in MarkFlowy Desktop](./apps/web/public/screenshots/sourcecode.png)
 
 ![The same writing workspace in a dark theme](./apps/web/public/screenshots/darkmode.png)
 
-## Get started
+## Get started with Desktop
 
 1. Install a package for your platform from [GitHub Releases](https://github.com/drl990114/MarkFlowy/releases/latest).
 2. Open a Markdown file, or open a folder as a workspace.
 3. Choose an editing mode from the editor's **More** menu. Use **Cmd/Ctrl + P** for Quick Open and **Cmd/Ctrl + Shift + P** for commands.
 4. Adjust appearance and shortcuts in **Settings**. Configure AI only if you want to use it.
 
-The [user guide](./docs/en/intro.md) covers editing, search, history, export, and common shortcuts. The separate Web App Beta has its own storage and workspace behavior; these screenshots and instructions describe Desktop.
+The [user guide](./docs/en/intro.md) covers editing, search, history, export, and common shortcuts.
 
 ## Download
 

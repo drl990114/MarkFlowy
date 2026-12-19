@@ -39,13 +39,15 @@
 <!--en-->
 <h4 align="center"><strong>English</strong> | <a href="./README_CN.md">简体中文</a> | <a href="./README_JA.md">日本語</a></h4><!--en-->
 <!--en-->
-MarkFlowy is a local-first Markdown editor for **macOS, Windows, and Linux**. Write visually or in source, organize your own folders, and bring in AI when it helps. Local editing works without an account or an AI provider.<!--en-->
+MarkFlowy is a local-first Markdown editor. Write in your own folders on **macOS, Windows, or Linux**, or edit your project's README directly in VS Code.<!--en-->
 <!--en-->
-[Download](https://github.com/drl990114/MarkFlowy/releases/latest) · [Website](https://www.markflowy.cc) · [User guide](./docs/en/intro.md) · [Release notes](./apps/desktop/UPDATE_LOG.md)<!--en-->
+[Download Desktop](https://github.com/drl990114/MarkFlowy/releases/latest) · [VS Code extension](#markflowy-for-vs-code) · [Website](https://www.markflowy.cc) · [User guide](./docs/en/intro.md) · [Release notes](./apps/desktop/UPDATE_LOG.md)<!--en-->
 <!--en-->
 ![MarkFlowy Desktop with a local workspace, visual editor, and document outline](./public/home.png)<!--en-->
 <!--en-->
 ## Features<!--en-->
+<!--en-->
+### Desktop<!--en-->
 <!--en-->
 - **Write your way.** Switch between visual editing, Markdown source, and reading mode. Work with tables, task lists, code, math, Mermaid diagrams, and reusable snippets. Use Zen mode when you want to focus.<!--en-->
 - **High-performance editing.** Optimized loading and rendering make large Markdown documents easier to open, scroll through, and edit.<!--en-->
@@ -57,20 +59,30 @@ MarkFlowy is a local-first Markdown editor for **macOS, Windows, and Linux**. Wr
 <!--en-->
 Cloud AI and remote endpoints receive the context sent to them. Local inference requires a local Ollama endpoint **and** a local model.<!--en-->
 <!--en-->
-## A closer look<!--en-->
+### MarkFlowy for VS Code<!--en-->
+<!--en-->
+Edit a heading or check off a task right in the preview. MarkFlowy preserves the Markdown formatting around your edits where possible. In trusted workspaces, local `.md` and `.markdown` files open in the visual editor by default. Existing file associations take precedence.<!--en-->
+<!--en-->
+- **Switch to source and back.** Press `Ctrl+Cmd+E` on macOS or `Ctrl+Alt+E` on Windows and Linux to switch between MarkFlowy and VS Code's text editor in the same tab. Unsaved edits and undo history carry over.<!--en-->
+- **Choose a default editor by file or folder.** Use **Configure MarkFlowy File Associations…** to open `docs/` in MarkFlowy and `docs/generated/` in the text editor.<!--en-->
+- **Continue in Desktop.** Use **Open in MarkFlowy Desktop** in the editor title bar to open the same file in the desktop app.<!--en-->
+<!--en-->
+See the [extension guide](./apps/vscode/README.md) for VSIX installation, side-by-side editing, and shortcuts.<!--en-->
+<!--en-->
+## Desktop screenshots<!--en-->
 <!--en-->
 ![Markdown source editing in MarkFlowy Desktop](./apps/web/public/screenshots/sourcecode.png)<!--en-->
 <!--en-->
 ![The same writing workspace in a dark theme](./apps/web/public/screenshots/darkmode.png)<!--en-->
 <!--en-->
-## Get started<!--en-->
+## Get started with Desktop<!--en-->
 <!--en-->
 1. Install a package for your platform from [GitHub Releases](https://github.com/drl990114/MarkFlowy/releases/latest).<!--en-->
 2. Open a Markdown file, or open a folder as a workspace.<!--en-->
 3. Choose an editing mode from the editor's **More** menu. Use **Cmd/Ctrl + P** for Quick Open and **Cmd/Ctrl + Shift + P** for commands.<!--en-->
 4. Adjust appearance and shortcuts in **Settings**. Configure AI only if you want to use it.<!--en-->
 <!--en-->
-The [user guide](./docs/en/intro.md) covers editing, search, history, export, and common shortcuts. The separate Web App Beta has its own storage and workspace behavior; these screenshots and instructions describe Desktop.<!--en-->
+The [user guide](./docs/en/intro.md) covers editing, search, history, export, and common shortcuts.<!--en-->
 <!--en-->
 ## Download<!--en-->
 <!--en-->
@@ -330,13 +342,15 @@ The development of **MarkFlowy** cannot be separated from these contributors. Th
 <!--zh-->
 <h4 align="center"> <a href="https://github.com/drl990114/MarkFlowy">English</a> | <strong>简体中文</strong> | <a href="./README_JA.md">日本語</a></h4><!--zh-->
 <!--zh-->
-MarkFlowy 是面向 **macOS、Windows 和 Linux** 的本地优先 Markdown 编辑器。用所见即所得或源码模式写作，整理自己的文件夹，在需要时接入 AI。本地编辑无需登录，也无需配置 AI 服务。<!--zh-->
+MarkFlowy 是一款本地优先的 Markdown 编辑器。你可以在 **macOS、Windows 和 Linux** 上编辑本地文档，也可以直接在 VS Code 里修改项目的 README。<!--zh-->
 <!--zh-->
-[下载](https://github.com/drl990114/MarkFlowy/releases/latest) · [官网](https://www.markflowy.cc/zh) · [使用指南](./docs/zh/intro.md) · [更新日志](./apps/desktop/UPDATE_LOG.md)<!--zh-->
+[下载桌面版](https://github.com/drl990114/MarkFlowy/releases/latest) · [VS Code 插件](#markflowy-for-vs-code) · [官网](https://www.markflowy.cc/zh) · [使用指南](./docs/zh/intro.md) · [更新日志](./apps/desktop/UPDATE_LOG.md)<!--zh-->
 <!--zh-->
 ![MarkFlowy 桌面版：本地文件树、所见即所得编辑器和文档目录](./public/home.png)<!--zh-->
 <!--zh-->
 ## 功能特性<!--zh-->
+<!--zh-->
+### 桌面版<!--zh-->
 <!--zh-->
 - **按习惯写作。** 切换所见即所得、Markdown 源码与阅读模式，支持表格、任务列表、代码、公式、Mermaid 图表和可复用片段。需要专注时，开启 Zen 模式。<!--zh-->
 - **高性能编辑。** 针对大文档优化加载与渲染，让长篇 Markdown 的打开、滚动和编辑更流畅。<!--zh-->
@@ -348,20 +362,30 @@ MarkFlowy 是面向 **macOS、Windows 和 Linux** 的本地优先 Markdown 编�
 <!--zh-->
 云端 AI 和远程地址会收到发送的上下文；本地推理需要同时使用**本地 Ollama 地址和本地模型**。<!--zh-->
 <!--zh-->
-## 界面预览<!--zh-->
+### MarkFlowy for VS Code<!--zh-->
+<!--zh-->
+在预览里直接修改标题、勾选任务，MarkFlowy 会尽量保留其他部分的 Markdown 原始格式。安装插件后，受信任工作区里的本地 `.md` 和 `.markdown` 文件默认以所见即所得模式打开。已有的文件关联设置优先生效。<!--zh-->
+<!--zh-->
+- **切换源码。** 按 `Ctrl+Cmd+E`（macOS）或 `Ctrl+Alt+E`（Windows、Linux）切到 VS Code 原生文本编辑器，再按一次即可切回。未保存的修改和撤销记录都会保留。<!--zh-->
+- **按文件或目录设置默认编辑器。** 在命令面板运行「配置 MarkFlowy 打开方式…」，例如让 `docs/` 下的文档用 MarkFlowy 打开，让 `docs/generated/` 下的文件用源码编辑器打开。<!--zh-->
+- **在桌面版继续写。** 安装桌面版后，点击编辑器标题栏的「在 MarkFlowy 桌面端打开」即可继续编辑当前文件。<!--zh-->
+<!--zh-->
+[插件使用指南（英文）](./apps/vscode/README.md)介绍了 VSIX 安装方法、分栏编辑和常用快捷键。<!--zh-->
+<!--zh-->
+## 桌面版界面预览<!--zh-->
 <!--zh-->
 ![MarkFlowy 桌面版的 Markdown 源码编辑](./apps/web/public/screenshots/sourcecode.png)<!--zh-->
 <!--zh-->
 ![同一写作工作区的深色主题](./apps/web/public/screenshots/darkmode.png)<!--zh-->
 <!--zh-->
-## 开始使用<!--zh-->
+## 开始使用桌面版<!--zh-->
 <!--zh-->
 1. 从 [GitHub Releases](https://github.com/drl990114/MarkFlowy/releases/latest) 下载适合设备的安装包。<!--zh-->
 2. 打开 Markdown 文件，或打开文件夹作为工作区。<!--zh-->
 3. 在编辑器的**更多**菜单中切换模式；按 **Cmd/Ctrl + P** 快速打开文件，按 **Cmd/Ctrl + Shift + P** 查找命令。<!--zh-->
 4. 在**设置**中调整外观和快捷键，需要 AI 时再配置服务商。<!--zh-->
 <!--zh-->
-[使用指南](./docs/zh/intro.md)包含编辑、搜索、历史、导出和常用快捷键。独立的 Web App Beta 有自己的存储与工作区行为；这里的截图与说明面向桌面版。<!--zh-->
+[使用指南](./docs/zh/intro.md)包含编辑、搜索、历史、导出和常用快捷键。<!--zh-->
 <!--zh-->
 ## 下载<!--zh-->
 <!--zh-->
@@ -501,13 +525,15 @@ MarkFlowy 是一个产品，也是一段人生旅程的见证。并在一路的�
 <!--ja-->
 <h4 align="center"><a href="./README.md">English</a> | <a href="./README_CN.md">简体中文</a> | <strong>日本語</strong></h4><!--ja-->
 <!--ja-->
-MarkFlowy は **macOS、Windows、Linux** 向けのローカル優先 Markdown エディターです。ビジュアル編集とソース編集を切り替え、自分のフォルダーで文書を管理し、必要なときに AI を使えます。ローカル編集にアカウントや AI の設定は不要です。<!--ja-->
+MarkFlowy はローカル優先の Markdown エディターです。**macOS、Windows、Linux** でローカルの文書を編集したり、VS Code でプロジェクトの README を直接編集したりできます。<!--ja-->
 <!--ja-->
-[ダウンロード](https://github.com/drl990114/MarkFlowy/releases/latest) · [公式サイト](https://www.markflowy.cc) · [使い方（英語）](./docs/en/intro.md) · [更新履歴](./apps/desktop/UPDATE_LOG.md)<!--ja-->
+[デスクトップ版をダウンロード](https://github.com/drl990114/MarkFlowy/releases/latest) · [VS Code 拡張機能](#markflowy-for-vs-code) · [公式サイト](https://www.markflowy.cc) · [使い方（英語）](./docs/en/intro.md) · [更新履歴](./apps/desktop/UPDATE_LOG.md)<!--ja-->
 <!--ja-->
 ![MarkFlowy Desktop のファイルツリー、ビジュアルエディター、アウトライン](./public/home.png)<!--ja-->
 <!--ja-->
 ## 機能<!--ja-->
+<!--ja-->
+### デスクトップ版<!--ja-->
 <!--ja-->
 - **好きな方法で書く。** ビジュアル編集、Markdown ソース、閲覧を切り替えられます。表、タスクリスト、コード、数式、Mermaid、スニペットに対応。集中したいときは Zen モードを使えます。<!--ja-->
 - **高性能な編集。** 大きな Markdown 文書の読み込みと描画を最適化し、開く・スクロールする・編集する操作をスムーズに。<!--ja-->
@@ -519,20 +545,30 @@ MarkFlowy は **macOS、Windows、Linux** 向けのローカル優先 Markdown �
 <!--ja-->
 クラウド AI とリモート接続先には選択したコンテキストが送信されます。ローカル推論には**ローカルの Ollama 接続先とローカルモデル**が必要です。<!--ja-->
 <!--ja-->
-## 画面を見る<!--ja-->
+### MarkFlowy for VS Code<!--ja-->
+<!--ja-->
+プレビュー上で見出しを書き換えたり、タスクにチェックを入れたりできます。編集した箇所以外の Markdown の書式はできる限り保たれます。信頼済みのワークスペースでは、ローカルの `.md` と `.markdown` ファイルが既定でビジュアルエディターで開きます。既存のファイルの関連付けが優先されます。<!--ja-->
+<!--ja-->
+- **ソースと切り替える。** macOS では `Ctrl+Cmd+E`、Windows と Linux では `Ctrl+Alt+E` で、同じタブのまま MarkFlowy と VS Code 標準のテキストエディターを切り替えられます。未保存の変更と元に戻す履歴も引き継がれます。<!--ja-->
+- **ファイルやフォルダーごとに選ぶ。** **Configure MarkFlowy File Associations…** で、たとえば `docs/` 内の文書は MarkFlowy で、`docs/generated/` 内のファイルはテキストエディターで開くように設定できます。<!--ja-->
+- **デスクトップ版で書き続ける。** エディターのタイトルバーから **Open in MarkFlowy Desktop** を選ぶと、同じファイルがデスクトップ版で開きます。<!--ja-->
+<!--ja-->
+VSIX のインストール方法、分割表示での編集、ショートカットは[拡張機能ガイド（英語）](./apps/vscode/README.md)をご覧ください。<!--ja-->
+<!--ja-->
+## デスクトップ版の画面<!--ja-->
 <!--ja-->
 ![MarkFlowy Desktop の Markdown ソース編集](./apps/web/public/screenshots/sourcecode.png)<!--ja-->
 <!--ja-->
 ![同じワークスペースをダークテーマで表示](./apps/web/public/screenshots/darkmode.png)<!--ja-->
 <!--ja-->
-## はじめに<!--ja-->
+## デスクトップ版を使い始める<!--ja-->
 <!--ja-->
 1. [GitHub Releases](https://github.com/drl990114/MarkFlowy/releases/latest) から環境に合うパッケージをインストールします。<!--ja-->
 2. Markdown ファイル、またはワークスペースにするフォルダーを開きます。<!--ja-->
 3. エディターのメニューでモードを切り替えます。**Cmd/Ctrl + P** でファイル、**Cmd/Ctrl + Shift + P** でコマンドを検索できます。<!--ja-->
 4. 設定で外観とショートカットを調整します。AI は必要に応じて設定してください。<!--ja-->
 <!--ja-->
-[使い方（英語）](./docs/en/intro.md)では編集、検索、履歴、書き出しを説明しています。独立した Web App Beta は保存やワークスペースの仕組みが異なります。このページの画面と説明は Desktop 向けです。<!--ja-->
+[使い方（英語）](./docs/en/intro.md)では編集、検索、履歴、書き出しを説明しています。<!--ja-->
 <!--ja-->
 ## ダウンロード<!--ja-->
 <!--ja-->
