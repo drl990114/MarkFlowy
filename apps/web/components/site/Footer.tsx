@@ -11,6 +11,7 @@ export default function SiteFooter() {
       links: [
         [t('navigation.download'), DOWNLOAD_URL],
         [t('site.hero.try'), DEMO_URL],
+        [t('site.vscode.link'), '/#vscode'],
         [t('navigation.releases'), '/releases'],
       ],
     },

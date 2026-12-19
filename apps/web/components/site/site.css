@@ -697,6 +697,13 @@ html:has(.mf-site-header[data-open='true']) {
 .mf-site .mf-hero .mf-actions {
   justify-content: center;
 }
+.mf-site .mf-hero .mf-text-link {
+  padding-inline: 8px;
+}
+.mf-site .mf-hero .mf-text-link i,
+.mf-site .mf-vscode .mf-eyebrow i {
+  font-size: 18px;
+}
 .mf-site .mf-platform-band {
   padding-bottom: 12px;
 }
@@ -1046,7 +1053,8 @@ html:has(.mf-site-header[data-open='true']) {
 .mf-site .mf-shortcut-row + .mf-shortcut-row {
   border-top: 1px solid var(--line-soft);
 }
-.mf-site .mf-shortcut-row kbd {
+.mf-site .mf-shortcut-row kbd,
+.mf-site .mf-vscode-shortcuts kbd {
   border: 1px solid var(--line);
   border-bottom-width: 2px;
   border-radius: 5px;
@@ -1054,6 +1062,80 @@ html:has(.mf-site-header[data-open='true']) {
   background: var(--paper-warm);
   font: 11px var(--mono);
   white-space: nowrap;
+}
+.mf-site .mf-vscode {
+  padding-block: 88px;
+  background: var(--mf-site-surface-tint);
+}
+.mf-site .mf-vscode-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(40px, 7vw, 96px);
+}
+.mf-site .mf-vscode-toggle {
+  margin: 28px 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.mf-site .mf-vscode-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.mf-site .mf-vscode-shortcuts dd {
+  margin: 6px 0 0;
+  white-space: nowrap;
+}
+.mf-site .mf-vscode-shortcuts kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  font: 500 12px/1.6 var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+}
+.mf-site .mf-vscode-install {
+  padding: clamp(22px, 3.5vw, 40px);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.mf-site .mf-vscode-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+.mf-site .mf-vscode-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--mf-site-card-title-size);
+  line-height: var(--mf-site-card-title-leading);
+}
+.mf-site .mf-vscode-install ol {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 20px 0 0 1.75em;
+  border-top: 1px solid var(--line-soft);
+  list-style: decimal-leading-zero;
+}
+.mf-site .mf-vscode-install li {
+  padding-inline-start: 8px;
+}
+.mf-site .mf-vscode-install li::marker {
+  color: var(--seal);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 .mf-site .mf-workflow {
   overflow: clip;
@@ -1346,6 +1428,10 @@ html:has(.mf-site-header[data-open='true']) {
   }
 }
 @media (max-width: 939px) {
+  .mf-site .mf-vscode-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
   .mf-site {
     --mf-site-hero-size: clamp(2.125rem, 6lvh, 2.5rem);
     --mf-site-title-size: 1.75rem;
@@ -1474,6 +1560,7 @@ html:has(.mf-site-header[data-open='true']) {
     padding-block: 24px 56px;
   }
   .mf-site .mf-single-file,
+  .mf-site .mf-vscode,
   .mf-site .mf-features,
   .mf-site .mf-workflow,
   .mf-site .mf-community {

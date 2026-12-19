@@ -22,6 +22,7 @@ export const siteMenus: SiteMenu[] = [
             href: '/docs/intro',
           },
           { title: 'site.hero.try', description: 'site.nav.demoDescription', href: DEMO_URL },
+          { title: 'site.vscode.link', description: 'site.vscode.intro', href: '/#vscode' },
         ],
       },
       {

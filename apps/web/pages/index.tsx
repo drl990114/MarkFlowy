@@ -16,6 +16,7 @@ import ProjectStats from '../components/site/ProjectStats'
 import Reveal from '../components/site/Reveal'
 import Ribbon from '../components/site/Ribbon'
 import SingleFile from '../components/site/SingleFile'
+import VSCodeExtension from '../components/site/VSCodeExtension'
 import Workflow from '../components/site/Workflow'
 import { useSystemType } from '../hooks/useSystemType'
 import { loadContributors, type Contributor } from '../utils/contributors'
@@ -66,6 +67,11 @@ export default function Index({
                 {t('site.hero.try')}
                 <SiteArrow />
               </Link>
+              <a className='mf-text-link' href='#vscode'>
+                <i className='ri-code-s-slash-line' aria-hidden='true' />
+                {t('site.vscode.link')}
+                <SiteArrow />
+              </a>
             </div>
           </div>
           <Platforms />
@@ -89,6 +95,7 @@ export default function Index({
         </section>
         <SingleFile />
         <FeatureList />
+        <VSCodeExtension version={projectStats.vscodeVersion} />
         <Workflow />
         <ProjectStats stats={projectStats} />
         <Contributors contributors={contributors} />

@@ -214,6 +214,19 @@
       "note": "MarkFlowy Desktop · Espaço de trabalho local",
       "screenshotAlt": "MarkFlowy desktop em modo claro, mostrando arquivos locais, o editor visual e o sumário do documento"
     },
+    "vscode": {
+      "link": "Extensão para VS Code",
+      "intro": "Instale a extensão e edite Markdown na visualização",
+      "title": "Edite o README direto na visualização",
+      "body": "Ajuste títulos, marque tarefas e edite tabelas. Alterne para o editor de texto do VS Code, defina o editor padrão por arquivo ou pasta ou continue escrevendo no MarkFlowy para desktop.",
+      "toggle": "Alternar entre visualização e código-fonte",
+      "install": "Instalação rápida",
+      "download": "Baixar VSIX",
+      "pending": "A extensão ainda não foi publicada. Se você já tem um arquivo VSIX, siga estas etapas.",
+      "releases": "Ver versões da extensão no GitHub",
+      "select": "No VS Code, abra Extensões, selecione … → Instalar do VSIX… e escolha o arquivo .vsix.",
+      "open": "Abra um README.md local em um espaço de trabalho confiável. Se o código-fonte aparecer, clique no lápis na barra de título do editor para usar o MarkFlowy."
+    },
     "singleFile": {
       "eyebrow": "MODO DE ARQUIVO ÚNICO",
       "title": "Um arquivo. Sua atenção total.",

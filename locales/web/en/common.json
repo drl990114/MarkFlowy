@@ -214,6 +214,19 @@
       "note": "MarkFlowy Desktop · Local workspace",
       "screenshotAlt": "MarkFlowy desktop in light mode, showing local files, the visual editor, and document outline"
     },
+    "vscode": {
+      "link": "VS Code extension",
+      "intro": "Edit the preview or switch to Markdown source",
+      "title": "Edit your README right in the preview",
+      "body": "Revise headings, check off tasks, and edit tables. Switch to VS Code’s text editor for the source, choose a default editor by file or folder, or keep writing in MarkFlowy Desktop.",
+      "toggle": "Switch between preview and source",
+      "install": "Quick install",
+      "download": "Download VSIX",
+      "pending": "The extension is not public yet. If you already have a VSIX file, follow these steps.",
+      "releases": "Check extension releases on GitHub",
+      "select": "In VS Code, open Extensions, choose … → Install from VSIX…, and select the .vsix file.",
+      "open": "Open a local README.md in a trusted workspace. If it opens as source, click the pencil in the editor title bar to switch to MarkFlowy."
+    },
     "singleFile": {
       "eyebrow": "SINGLE-FILE MODE",
       "title": "One file. Your full attention.",

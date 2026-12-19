@@ -110,9 +110,57 @@ test('project statistics count stable packages, excluding signatures and update 
     Response.json(url.includes('/releases?') ? releases : repositoryStats),
   )
   assert.equal(result.downloads, 360)
+  assert.equal(result.vscodeVersion, null)
   assert.equal(result.stars, 2400)
   assert.equal(result.forks, 100)
   assert.ok(Number.isFinite(Date.parse(result.checkedAt)))
+})
+
+const vscodeRelease = (version, overrides = {}) => ({
+  ...release([{
+    name: `markflowy-vscode-${version}.vsix`,
+    size: 1024,
+    state: 'uploaded',
+    download_count: 123,
+  }]),
+  tag_name: `mf-vscode-v${version}`,
+  ...overrides,
+})
+
+test('homepage finds the highest public VSIX across release pages without extra requests', async () => {
+  const pages = []
+  const stats = await loadProjectStats(async (url) => {
+    if (!url.includes('/releases?')) return Response.json(repositoryStats)
+    const page = new URL(url).searchParams.get('page')
+    pages.push(page)
+    return Response.json(page === '1'
+      ? [vscodeRelease('0.0.9'), ...Array.from({ length: 99 }, () => release([asset('app.dmg', 2)]))]
+      : [vscodeRelease('0.0.10'), vscodeRelease('0.0.8')])
+  })
+  assert.deepEqual(pages, ['1', '2'])
+  assert.equal(stats.vscodeVersion, '0.0.10')
+  assert.equal(stats.downloads, 198)
+})
+
+test('only a complete VSIX for the exact stable tag can be offered for download', async () => {
+  const { assets: [vsix] } = vscodeRelease('1.0.0')
+  const releases = [
+    vscodeRelease('1.0.0', { draft: true }),
+    vscodeRelease('1.0.0', { prerelease: true }),
+    vscodeRelease('1.0.0-rc.1'),
+    vscodeRelease('01.0.0'),
+    vscodeRelease('1.0.0', { tag_name: 'v1.0.0' }),
+    vscodeRelease('1.0.0', { assets: [] }),
+    vscodeRelease('1.0.1', { assets: [vsix] }),
+    vscodeRelease('1.0.0', { assets: [{ ...vsix, state: 'starter' }] }),
+    vscodeRelease('1.0.0', { assets: [{ ...vsix, size: 0 }] }),
+    vscodeRelease('1.0.0', { assets: [{ ...vsix, name: 'another-extension-1.0.0.vsix' }] }),
+  ]
+  const result = await loadProjectStats(async (url) =>
+    Response.json(url.includes('/releases?') ? releases : repositoryStats),
+  )
+  assert.equal(result.vscodeVersion, null)
+  assert.equal(result.downloads, 0)
 })
 
 test('project download totals include every release page, including a full final page', async () => {

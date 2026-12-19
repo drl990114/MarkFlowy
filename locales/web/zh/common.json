@@ -214,6 +214,19 @@
       "note": "MarkFlowy 桌面版 · 本地工作区",
       "screenshotAlt": "MarkFlowy 桌面版浅色界面，包含本地文件、所见即所得编辑器和文档目录"
     },
+    "vscode": {
+      "link": "VS Code 插件",
+      "intro": "直接编辑预览，随时切回源码",
+      "title": "直接在预览里改 README",
+      "body": "在 VS Code 里修改标题、勾选任务、编辑表格，随时切回原生编辑器查看 Markdown 源码。可以按文件或目录设置默认编辑器，也能在 MarkFlowy 桌面版继续写。",
+      "toggle": "切换预览与源码",
+      "install": "快速安装",
+      "download": "下载 VSIX",
+      "pending": "插件还未公开发布。如果你已有 VSIX 安装包，可以按以下步骤安装。",
+      "releases": "在 GitHub 查看插件版本",
+      "select": "在 VS Code 的「扩展」面板中，点击「…」→「从 VSIX 安装…」，选择 .vsix 文件。",
+      "open": "在受信任的工作区打开本地 README.md。如果看到的是源码，点击编辑器标题栏的铅笔图标切换到 MarkFlowy。"
+    },
     "singleFile": {
       "eyebrow": "单文件模式",
       "title": "打开一个文件，专注眼前的内容。",

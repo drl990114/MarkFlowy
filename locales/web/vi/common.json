@@ -214,6 +214,19 @@
       "note": "MarkFlowy Desktop · Không gian làm việc cục bộ",
       "screenshotAlt": "MarkFlowy Desktop ở chế độ sáng, hiển thị tệp trên máy, trình soạn thảo trực quan và dàn ý tài liệu"
     },
+    "vscode": {
+      "link": "Tiện ích VS Code",
+      "intro": "Cách cài đặt và chỉnh sửa Markdown trong bản xem trước",
+      "title": "Sửa README ngay trong bản xem trước",
+      "body": "Sửa tiêu đề, đánh dấu việc đã làm và chỉnh sửa bảng. Bạn có thể xem mã nguồn trong trình soạn thảo của VS Code, chọn trình soạn thảo mặc định cho từng tệp hoặc thư mục, hay viết tiếp trong ứng dụng MarkFlowy trên máy tính.",
+      "toggle": "Chuyển giữa bản xem trước và mã nguồn",
+      "install": "Cài đặt nhanh",
+      "download": "Tải VSIX",
+      "pending": "Tiện ích chưa được phát hành công khai. Nếu đã có tệp VSIX, bạn có thể làm theo các bước sau.",
+      "releases": "Xem các bản phát hành trên GitHub",
+      "select": "Trong VS Code, mở Extensions, chọn … → Install from VSIX… rồi chọn tệp .vsix.",
+      "open": "Mở tệp README.md cục bộ trong không gian làm việc đáng tin cậy. Nếu tệp mở ở chế độ mã nguồn, hãy nhấp vào biểu tượng bút chì trên thanh tiêu đề để chuyển sang MarkFlowy."
+    },
     "singleFile": {
       "eyebrow": "CHẾ ĐỘ TỆP ĐƠN",
       "title": "Một tệp. Trọn vẹn sự chú ý của bạn.",
