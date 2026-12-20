@@ -46,9 +46,10 @@ test('Next routes and next-i18next server props load the Russian web dictionary'
   assert.equal(_nextI18Next.initialI18nStore.ru.common.home.hero.download, 'Скачать MarkFlowy')
 })
 
-test('the VS Code quick start renders localized instructions and only offers published VSIX files', async () => {
+test('the localized VS Code quick start always links to Marketplace and only offers public VSIX files', async () => {
   const website = await loadModule('utils/website.ts')
   const manifest = JSON.parse(await readFile(new URL('../vscode/package.json', webRoot), 'utf8'))
+  const marketplace = `https://marketplace.visualstudio.com/items?itemName=${manifest.publisher}.${manifest.name}`
   const toggle = manifest.contributes.keybindings.find((item) => item.command === 'markflowy.toggleEditor')
   const nav = await loadModule('components/site/navigation.ts', { '../../utils/website': website })
   const links = nav.siteMenus.flatMap((menu) => menu.sections.flatMap((section) => section.links))
@@ -66,23 +67,27 @@ test('the VS Code quick start renders localized instructions and only offers pub
       './Reveal': ({ children }) => children,
     })
     const render = (version) => renderToStaticMarkup(React.createElement(Extension, { version }))
-    const pending = render(null)
-    assert.match(pending, /id="vscode" aria-labelledby="vscode-title"/)
-    assert.ok(pending.includes(t('site.vscode.install')))
-    assert.ok(pending.includes(t('site.vscode.pending')))
-    assert.ok(pending.includes(manifest.engines.vscode.slice(1, -2) + '+'))
-    assert.match(pending, /README\.md/)
-    assert.doesNotMatch(pending, /href=.*\/download\//)
-    const keys = pending.replace(/<[^>]*>|\s/g, '').toLowerCase()
-    assert.ok(keys.includes(toggle.key) && keys.includes(toggle.mac))
+    // GitHub can have a public VSIX, only a draft, or no release data at all.
+    for (const version of ['0.1.2', null, undefined]) {
+      const html = render(version)
+      assert.match(html, /id="vscode" aria-labelledby="vscode-title"/)
+      assert.ok(html.includes(t('site.vscode.install')))
+      assert.ok(html.includes(manifest.engines.vscode.slice(1, -2) + '+'))
+      assert.match(html, /README\.md/)
+      const keys = html.replace(/<[^>]*>|\s/g, '').toLowerCase()
+      assert.ok(keys.includes(toggle.key) && keys.includes(toggle.mac))
 
-    const published = render('0.1.2')
-    assert.ok(published.includes(`href="${website.DOWNLOAD_URL}/download/mf-vscode-v0.1.2/${manifest.name}-0.1.2.vsix"`))
-    assert.ok(published.includes(t('site.vscode.download')))
-    assert.ok(!published.includes(t('site.vscode.pending')))
-    const offline = render(undefined)
-    assert.ok(offline.includes(`href="${website.DOWNLOAD_URL}?q=mf-vscode-v"`))
-    assert.ok(!offline.includes(t('site.vscode.pending')))
+      assert.equal(html.match(/<a [^>]*href="([^"]+)"/)?.[1], marketplace)
+      assert.ok(html.includes(t('site.vscode.marketplace')))
+      assert.ok(html.includes(t('site.vscode.confirm')))
+      if (version) {
+        assert.ok(html.includes(`href="${website.DOWNLOAD_URL}/download/mf-vscode-v${version}/${manifest.name}-${version}.vsix"`))
+        assert.ok(html.includes(t('site.vscode.download')))
+        assert.ok(html.includes(t('site.vscode.select')))
+      } else {
+        assert.doesNotMatch(html, /VSIX|\.vsix|mf-vscode-v/)
+      }
+    }
   }
 })
 

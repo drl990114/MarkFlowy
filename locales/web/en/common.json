@@ -221,9 +221,9 @@
       "body": "Revise headings, check off tasks, and edit tables. Switch to VS Code’s text editor for the source, choose a default editor by file or folder, or keep writing in MarkFlowy Desktop.",
       "toggle": "Switch between preview and source",
       "install": "Quick install",
+      "marketplace": "Install from Marketplace",
+      "confirm": "Select Install, open VS Code when prompted, and confirm the installation.",
       "download": "Download VSIX",
-      "pending": "The extension is not public yet. If you already have a VSIX file, follow these steps.",
-      "releases": "Check extension releases on GitHub",
       "select": "In VS Code, open Extensions, choose … → Install from VSIX…, and select the .vsix file.",
       "open": "Open a local README.md in a trusted workspace. If it opens as source, click the pencil in the editor title bar to switch to MarkFlowy."
     },

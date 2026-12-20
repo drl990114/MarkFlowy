@@ -1137,6 +1137,14 @@ html:has(.mf-site-header[data-open='true']) {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
+.mf-site .mf-vscode-vsix {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.mf-site .mf-vscode-vsix p {
+  margin-bottom: 0;
+}
 .mf-site .mf-workflow {
   overflow: clip;
   padding: 96px 0;

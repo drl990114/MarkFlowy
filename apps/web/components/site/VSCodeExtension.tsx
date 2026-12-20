@@ -1,5 +1,5 @@
 import { useTranslation } from 'next-i18next'
-import { DOWNLOAD_URL } from '../../utils/website'
+import { DOWNLOAD_URL, VSCODE_MARKETPLACE_URL } from '../../utils/website'
 import SiteArrow from './Arrow'
 import Reveal from './Reveal'
 
@@ -39,26 +39,26 @@ export default function VSCodeExtension({ version }: { version?: string | null }
             <h3>{t('site.vscode.install')}</h3>
             <span>VS Code 1.150+</span>
           </div>
-          {version ? (
-            <a
-              className='mf-button'
-              href={`${DOWNLOAD_URL}/download/mf-vscode-v${version}/markflowy-vscode-${version}.vsix`}
-            >
-              <i className='ri-download-line' aria-hidden='true' />
-              {t('site.vscode.download')} · v{version}
-            </a>
-          ) : version === null ? (
-            <p>{t('site.vscode.pending')}</p>
-          ) : (
-            <a className='mf-text-link' href={`${DOWNLOAD_URL}?q=mf-vscode-v`}>
-              {t('site.vscode.releases')}
-              <SiteArrow />
-            </a>
-          )}
+          <a className='mf-button' href={VSCODE_MARKETPLACE_URL}>
+            {t('site.vscode.marketplace')}
+            <SiteArrow />
+          </a>
           <ol>
-            <li>{t('site.vscode.select')}</li>
+            <li>{t('site.vscode.confirm')}</li>
             <li>{t('site.vscode.open')}</li>
           </ol>
+          {version && (
+            <div className='mf-vscode-vsix'>
+              <a
+                className='mf-text-link'
+                href={`${DOWNLOAD_URL}/download/mf-vscode-v${version}/markflowy-vscode-${version}.vsix`}
+              >
+                <i className='ri-download-line' aria-hidden='true' />
+                {t('site.vscode.download')} · v{version}
+              </a>
+              <p>{t('site.vscode.select')}</p>
+            </div>
+          )}
         </Reveal>
       </div>
     </section>

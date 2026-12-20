@@ -221,9 +221,9 @@
       "body": "Ajuste títulos, marque tarefas e edite tabelas. Alterne para o editor de texto do VS Code, defina o editor padrão por arquivo ou pasta ou continue escrevendo no MarkFlowy para desktop.",
       "toggle": "Alternar entre visualização e código-fonte",
       "install": "Instalação rápida",
+      "marketplace": "Instalar pelo Marketplace",
+      "confirm": "Clique em Install no Marketplace, abra o VS Code quando solicitado e confirme a instalação.",
       "download": "Baixar VSIX",
-      "pending": "A extensão ainda não foi publicada. Se você já tem um arquivo VSIX, siga estas etapas.",
-      "releases": "Ver versões da extensão no GitHub",
       "select": "No VS Code, abra Extensões, selecione … → Instalar do VSIX… e escolha o arquivo .vsix.",
       "open": "Abra um README.md local em um espaço de trabalho confiável. Se o código-fonte aparecer, clique no lápis na barra de título do editor para usar o MarkFlowy."
     },

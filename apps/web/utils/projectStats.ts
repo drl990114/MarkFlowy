@@ -3,7 +3,7 @@ export type ProjectStats = {
   forks: number
   downloads: number
   checkedAt: string
-  /** Null means no public package yet. The offline snapshot has no release data. */
+  /** Optional GitHub VSIX download. Marketplace installation is independent of GitHub releases. */
   vscodeVersion?: string | null
 }
 

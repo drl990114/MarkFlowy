@@ -221,9 +221,9 @@
       "body": "Sửa tiêu đề, đánh dấu việc đã làm và chỉnh sửa bảng. Bạn có thể xem mã nguồn trong trình soạn thảo của VS Code, chọn trình soạn thảo mặc định cho từng tệp hoặc thư mục, hay viết tiếp trong ứng dụng MarkFlowy trên máy tính.",
       "toggle": "Chuyển giữa bản xem trước và mã nguồn",
       "install": "Cài đặt nhanh",
+      "marketplace": "Cài từ Marketplace",
+      "confirm": "Chọn Install trên Marketplace, mở VS Code khi được nhắc rồi xác nhận cài đặt.",
       "download": "Tải VSIX",
-      "pending": "Tiện ích chưa được phát hành công khai. Nếu đã có tệp VSIX, bạn có thể làm theo các bước sau.",
-      "releases": "Xem các bản phát hành trên GitHub",
       "select": "Trong VS Code, mở Extensions, chọn … → Install from VSIX… rồi chọn tệp .vsix.",
       "open": "Mở tệp README.md cục bộ trong không gian làm việc đáng tin cậy. Nếu tệp mở ở chế độ mã nguồn, hãy nhấp vào biểu tượng bút chì trên thanh tiêu đề để chuyển sang MarkFlowy."
     },
