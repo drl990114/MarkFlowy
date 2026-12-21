@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, waitFor } from '@testing-library/react'
+import { act, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createCapricornRuntime } from 'virtual:markflowy-capricorn-runtime'
 import type { CapricornRuntimeFactory, CapricornRuntimeSession } from '@/components/EditorArea/capricornRuntimeAdapter'
 import { createCapricornResumeApi } from '@/components/EditorArea/capricornResume'
+import { getCapricornRuntimeInput } from '@/components/EditorArea/capricornRuntimeDom'
 import { canInsertCapricornBlock, createCapricornBlockInsertApi } from '@/components/EditorArea/capricornBlockInsert'
 
 let session: CapricornRuntimeSession | undefined
@@ -41,6 +42,25 @@ async function mount(markdown: string, anchor: number, head = anchor, path = [0,
 }
 
 describe('block insertion in the installed Capricorn runtime', () => {
+  it('keeps the new task item when pasting through the desktop input after Enter', async () => {
+    const { container } = await mount('- [x] First', 5)
+    const input = getCapricornRuntimeInput(container)!
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 })
+    const checkboxes = () =>
+      container.querySelectorAll<HTMLInputElement>('.capricorn-markdown-task-checkbox')
+    await waitFor(() => expect(checkboxes()).toHaveLength(2))
+    fireEvent.paste(input, {
+      clipboardData: {
+        files: [],
+        types: ['text/plain'],
+        items: [{ kind: 'string', type: 'text/plain' }],
+        getData: (type: string) => (type === 'text/plain' ? 'Second' : ''),
+      },
+    })
+    await waitFor(() => expect(session!.getMarkdown()).toBe('- [x] First\n- [ ] Second'))
+    expect(Array.from(checkboxes(), (box) => box.checked)).toEqual([true, false])
+  })
+
   it.each(['code', 'math'] as const)('inserts an empty %s at the end and focuses its source editor', async (kind) => {
     const { container, insert } = await mount('Tail', 4)
     await act(async () => expect(await insert(kind, '', () => true)).toBe(true))
