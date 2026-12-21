@@ -1,5 +1,25 @@
 # UPDATE LOG
 
+## v1.5.2
+
+### Improvements and Fixes
+
+- In WYSIWYG mode, undoing an edit now returns the cursor to where you were typing. This fixes a jump to the top of the document that could send your next keystrokes into the YAML front matter.
+
+- After you press `Enter` to start a new list item, pasting text now preserves its bullet, number, or task checkbox.
+
+- Fixed a case where following a link to a heading or HTML anchor left the target section folded. In WYSIWYG and Preview modes, the editor now expands the target section and any folded parent sections.
+
+---
+
+### 改进与修复
+
+- 在所见即所得模式下撤销时，页面不再突然跳回文首。光标会回到刚才编辑的位置，继续输入时不会误改 YAML 属性。
+
+- 在列表中按 `Enter` 新建一项后粘贴文字，项目符号、编号或任务复选框都会保留。
+
+- 修复了跳转到标题或 HTML 锚点后仍看不到正文的问题。在所见即所得和预览模式下，编辑器会自动展开目标章节和已折叠的上级章节。
+
 ## v1.5.1
 
 ### Features
