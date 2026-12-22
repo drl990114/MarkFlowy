@@ -4,7 +4,13 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { extensionRoot } from '../scripts/bundle.mts'
 import { dependencyRoots, marketplaceReadme, thirdPartyNotices } from '../scripts/package.mts'
-import { planVersion, runtimePin, shouldDraft, stableVersion } from '../scripts/release.mts'
+import {
+  planVersion,
+  runtimePin,
+  shouldDraft,
+  stableVersion,
+  vsixFilename,
+} from '../scripts/release.mts'
 import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
 
 const installer = readFileSync(
@@ -15,11 +21,18 @@ const installer = readFileSync(
 test('the Marketplace guide identifies the packaged extension and omits maintainer notes', () => {
   const manifest = JSON.parse(readFileSync(resolve(extensionRoot, 'package.json'), 'utf8'))
   const readme = marketplaceReadme(readFileSync(resolve(extensionRoot, 'README.md'), 'utf8'))
-  assert.equal(manifest.publisher + '.' + manifest.name, 'halodong.markflowy-vscode')
+  assert.equal(manifest.publisher + '.' + manifest.name, 'rhysdong.markflowy')
+  assert.equal(manifest.displayName, 'MarkFlowy Markdown Editor')
+  assert.ok(readme.includes('halodong.markflowy-vscode'))
   assert.ok(readme.includes('@id:' + manifest.publisher + '.' + manifest.name))
   assert.match(readme, /Current limitations/)
   assert.doesNotMatch(readme, /maintainer-notes|Run locally|VSCE_PAT/)
   assert.throws(() => marketplaceReadme('A guide without a boundary'), /boundary/)
+})
+
+test('VSIX filenames keep the existing release asset prefix when the extension moves', () => {
+  assert.equal(vsixFilename('0.0.10'), 'markflowy-vscode-0.0.10.vsix')
+  assert.throws(() => vsixFilename('../0.0.10'))
 })
 
 test('only changes to the verified runtime pin trigger automatic drafts', () => {

@@ -60,7 +60,7 @@ jobs:
           printf '%s  %s\n' "$SHA256" "$RUNNER_TEMP/$file" | sha256sum --check -
           unzip -p "$RUNNER_TEMP/$file" extension/package.json |
             jq -e --arg version "$VERSION" '
-              .publisher == "halodong" and .name == "markflowy-vscode" and .version == $version' >/dev/null
+              .publisher == "rhysdong" and .name == "markflowy" and .version == $version' >/dev/null
 
       - name: Publish the verified package to VS Code Marketplace
         env:

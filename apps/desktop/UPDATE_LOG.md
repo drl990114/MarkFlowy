@@ -32,7 +32,7 @@
 
 - **Link to a section with an HTML anchor.** Place `<a id="intro"></a>` before a heading and link to it with `[Introduction](#intro)`. The link still works if you rename the heading. In WYSIWYG and Preview modes, following the link automatically expands the section if it’s folded.
 
-- **Use MarkFlowy in VS Code.** [Install the extension from Marketplace](https://marketplace.visualstudio.com/items?itemName=halodong.markflowy-vscode) to edit Markdown directly in the preview. Switch to source in the same tab or open the file in MarkFlowy Desktop to keep writing.
+- **Use MarkFlowy in VS Code.** [Install the extension from Marketplace](https://marketplace.visualstudio.com/items?itemName=rhysdong.markflowy) to edit Markdown directly in the preview. Switch to source in the same tab or open the file in MarkFlowy Desktop to keep writing.
 
 ### Improvements and Fixes
 
@@ -56,7 +56,7 @@
 
 - **用 HTML 锚点链接到指定章节。** 在标题前加上 `<a id="intro"></a>`，再用 `[简介](#intro)` 跳转到该章节。即使修改标题，链接依然有效。在所见即所得和预览模式下，跳转时会自动展开已折叠的目标章节。
 
-- **在 VS Code 中使用 MarkFlowy。** [从 Marketplace 安装插件](https://marketplace.visualstudio.com/items?itemName=halodong.markflowy-vscode)后，即可直接在 Markdown 预览中编辑。你可以在同一标签页切换到源码，也可以在 MarkFlowy 桌面版中打开当前文件继续写。
+- **在 VS Code 中使用 MarkFlowy。** [从 Marketplace 安装插件](https://marketplace.visualstudio.com/items?itemName=rhysdong.markflowy)后，即可直接在 Markdown 预览中编辑。你可以在同一标签页切换到源码，也可以在 MarkFlowy 桌面版中打开当前文件继续写。
 
 ### 改进与修复
 

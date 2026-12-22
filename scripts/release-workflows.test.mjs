@@ -399,7 +399,7 @@ test('VS Code release runs only on main and checks the installed package before 
     'scripts/release.mts',
     'install:capricorn-runtime',
     'typecheck',
-    'markflowy-vscode test\n',
+    'yarn workspace markflowy test\n',
     'package:vsix',
     'test:vsix',
     'gh release create',
@@ -478,7 +478,7 @@ test('Marketplace checks the draft, successful CI, reviewed bytes and extension 
   const sha = 'a'.repeat(40)
   const version = '0.0.6'
   const invoke = async ({ manifest, draft, success = true, checksum } = {}) => {
-    const pkg = { name: 'markflowy-vscode', publisher: 'halodong', version, ...manifest }
+    const pkg = { name: 'markflowy', publisher: 'rhysdong', version, ...manifest }
     await writeFile(path.join(cwd, 'extension/package.json'), JSON.stringify(pkg))
     await execFileAsync('zip', ['-q', 'fixture.zip', 'extension/package.json'], { cwd })
     const fixture = await readFile(path.join(cwd, 'fixture.zip'))
@@ -518,6 +518,8 @@ test('Marketplace checks the draft, successful CI, reviewed bytes and extension 
   await assert.rejects(invoke({ draft: { targetCommitish: 'b'.repeat(40) } }))
   await assert.rejects(invoke({ success: false }))
   await assert.rejects(invoke({ checksum: '0'.repeat(64) }))
+  await assert.rejects(invoke({ manifest: { publisher: 'halodong', name: 'markflowy-vscode' } }))
+  await assert.rejects(invoke({ manifest: { name: 'markflowy-vscode' } }))
   await assert.rejects(invoke({ manifest: { publisher: 'drl990114' } }))
   await assert.rejects(invoke({ manifest: { version: '0.0.5' } }))
 })

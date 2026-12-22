@@ -56,10 +56,10 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          yarn workspace markflowy-vscode typecheck
-          yarn workspace markflowy-vscode test
-          yarn workspace markflowy-vscode package:vsix "$VERSION"
-          xvfb-run -a yarn workspace markflowy-vscode test:vsix "$VERSION"
+          yarn workspace markflowy typecheck
+          yarn workspace markflowy test
+          yarn workspace markflowy package:vsix "$VERSION"
+          xvfb-run -a yarn workspace markflowy test:vsix "$VERSION"
 
       # Public Actions artifacts would expose the bundled private runtime.
       - name: Attach the tested VSIX to a draft only

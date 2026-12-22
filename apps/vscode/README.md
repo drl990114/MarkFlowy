@@ -1,10 +1,12 @@
-# MarkFlowy for VS Code
+# MarkFlowy Markdown Editor
 
 Write directly in the Markdown preview. MarkFlowy embeds the Capricorn editor in VS Code, so you can revise a README, check off tasks, and switch back to the Markdown source without leaving the file. The desktop app is optional.
 
 ## Get started
 
-1. In VS Code 1.150 or later, open Extensions, search for `@id:halodong.markflowy-vscode`, and select **Install**. If you already have a VSIX, choose **… → [Install from VSIX…](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)** and select your MarkFlowy `.vsix` file.
+If you installed `halodong.markflowy-vscode`, save your work and disable or uninstall that extension first. Both extensions register the same commands and editor. Your existing `markflowy.*` settings still apply.
+
+1. In VS Code 1.150 or later, open Extensions, search for `@id:rhysdong.markflowy`, and select **Install**. If you already have a VSIX, choose **… → [Install from VSIX…](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)** and select your MarkFlowy `.vsix` file.
 2. Open a local `.md` or `.markdown` file in a trusted workspace. MarkFlowy opens by default unless a user or workspace association takes precedence. If the file opens as source, click the pencil in the editor title bar.
 3. Edit a heading in the preview. Click the code button to see the change in VS Code’s text editor, then click the pencil to return. To keep both views open, press `Cmd+K V` on macOS or `Ctrl+K V` on Windows and Linux from the source editor.
 
@@ -99,15 +101,15 @@ yarn install:capricorn-runtime
 Prepare the development extension and open an Extension Development Host.
 
 ```sh
-yarn workspace markflowy-vscode bundle:dev
+yarn workspace markflowy bundle:dev
 code --extensionDevelopmentPath="$PWD/apps/vscode" --new-window
 ```
 
 ## Checks
 
 ```sh
-yarn workspace markflowy-vscode typecheck
-yarn workspace markflowy-vscode test
+yarn workspace markflowy typecheck
+yarn workspace markflowy test
 ```
 
 ## Prepare a release draft
@@ -128,12 +130,12 @@ The [workflow](https://github.com/drl990114/MarkFlowy/actions/workflows/vscode-r
 To reproduce the packaging and installation checks locally with the pinned runtime, run the following commands. On headless Linux, prefix the second command with `xvfb-run -a`.
 
 ```sh
-yarn workspace markflowy-vscode package:vsix
-yarn workspace markflowy-vscode test:vsix
+yarn workspace markflowy package:vsix
+yarn workspace markflowy test:vsix
 ```
 
 ## Publish to VS Code Marketplace
 
 Review the VSIX from a successful draft run, including distribution of the embedded Capricorn runtime. Run [Publish VS Code extension to Marketplace](https://github.com/drl990114/MarkFlowy/actions/workflows/vscode-marketplace.yml) manually on `main`. Enter the version without a prefix and the 64 lowercase hex digits from `shasum -a 256 path/to/package.vsix`.
 
-The workflow checks the draft, CI result, SHA-256, extension ID and version before publishing the same package as `halodong.markflowy-vscode`. Only the upload step uses the repository's `VSCE_PAT` secret. GitHub Releases remain drafts.
+The workflow checks the draft, CI result, SHA-256, extension ID and version before publishing the same package as `rhysdong.markflowy`. Only the upload step uses the repository's `VSCE_PAT` secret. GitHub Releases remain drafts.

@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import { runTests, runVSCodeCommand } from '@vscode/test-electron'
 import semver from 'semver'
 import { extensionRoot } from './bundle.mts'
-import { stableVersion } from './release.mts'
+import { stableVersion, vsixFilename } from './release.mts'
 
 const manifest = JSON.parse(await readFile(join(extensionRoot, 'package.json'), 'utf8'))
 const version = stableVersion(process.argv[2] ?? manifest.version)
-const vsix = join(extensionRoot, 'dist', manifest.name + '-' + version + '.vsix')
+const vsix = join(extensionRoot, 'dist', vsixFilename(version))
 const scratch = await mkdtemp(join(tmpdir(), 'markflowy-installed-'))
 try {
   const extensions = join(scratch, 'extensions')

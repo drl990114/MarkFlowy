@@ -81,7 +81,7 @@ test('the localized VS Code quick start always links to Marketplace and only off
       assert.ok(html.includes(t('site.vscode.marketplace')))
       assert.ok(html.includes(t('site.vscode.confirm')))
       if (version) {
-        assert.ok(html.includes(`href="${website.DOWNLOAD_URL}/download/mf-vscode-v${version}/${manifest.name}-${version}.vsix"`))
+        assert.ok(html.includes(`href="${website.DOWNLOAD_URL}/download/mf-vscode-v${version}/markflowy-vscode-${version}.vsix"`))
         assert.ok(html.includes(t('site.vscode.download')))
         assert.ok(html.includes(t('site.vscode.select')))
       } else {

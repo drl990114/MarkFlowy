@@ -16,6 +16,11 @@ export function stableVersion(value: string): string {
   return value
 }
 
+// Keep draft assets and direct download links stable across Marketplace name changes.
+export function vsixFilename(version: string) {
+  return `markflowy-vscode-${stableVersion(version)}.vsix`
+}
+
 export function runtimePin(source: string) {
   const version = /^const CAPRICORN_VERSION = ['"]([^'"]+)['"]/m.exec(source)?.[1]
   const digest = /^const CAPRICORN_SHA256 = ['"]([0-9a-f]{64})['"]/m.exec(source)?.[1]
@@ -62,7 +67,7 @@ export function planVersion(
     if (semver.gt(version, latest)) latest = version
     const existing = forCommit.get(tag)
     if (!existing) continue
-    if (!existing.draft || existing.assets.includes('markflowy-vscode-' + version + '.vsix')) {
+    if (!existing.draft || existing.assets.includes(vsixFilename(version))) {
       return { action: 'skip', version, tag }
     }
     return { action: 'resume', version, tag }

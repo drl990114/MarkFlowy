@@ -1,8 +1,8 @@
 {
-  "name": "markflowy-vscode",
-  "displayName": "MarkFlowy",
+  "name": "markflowy",
+  "displayName": "MarkFlowy Markdown Editor",
   "description": "%description%",
-  "publisher": "halodong",
+  "publisher": "rhysdong",
   "version": "0.0.4",
   "categories": ["Other"],
   "keywords": ["markdown", "wysiwyg", "markdown editor", "markdown preview", "MarkFlowy"],

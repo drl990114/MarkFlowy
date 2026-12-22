@@ -22094,9 +22094,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"markflowy-vscode@workspace:apps/vscode":
+"markflowy@workspace:apps/vscode":
   version: 0.0.0-use.local
-  resolution: "markflowy-vscode@workspace:apps/vscode"
+  resolution: "markflowy@workspace:apps/vscode"
   dependencies:
     "@codemirror/merge": "npm:6.12.1"
     "@lezer/markdown": "npm:^1.0.0"

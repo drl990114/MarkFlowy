@@ -3,6 +3,7 @@ const { realpathSync } = require('node:fs')
 const { dirname } = require('node:path')
 const { setTimeout: delay } = require('node:timers/promises')
 const vscode = require('vscode')
+const { name, publisher } = require('../package.json')
 
 async function waitFor(predicate, message) {
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -13,7 +14,7 @@ async function waitFor(predicate, message) {
 }
 
 exports.run = async () => {
-  const extension = vscode.extensions.getExtension('halodong.markflowy-vscode')
+  const extension = vscode.extensions.getExtension(`${publisher}.${name}`)
   assert.equal(extension?.packageJSON.version, process.env.MF_EXPECTED_VERSION)
   assert.equal(
     realpathSync(dirname(extension.extensionPath)),

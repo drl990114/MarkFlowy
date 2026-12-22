@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
 import { bundle, extensionRoot, runtimeRoot } from './bundle.mts'
-import { stableVersion } from './release.mts'
+import { stableVersion, vsixFilename } from './release.mts'
 
 export function dependencyRoots(inputs: string[]) {
   const roots = new Set<string>()
@@ -66,11 +66,7 @@ async function packageVsix() {
     await writeFile(join(stage, 'THIRD_PARTY_NOTICES.txt'), await thirdPartyNotices(inputs))
     await writeFile(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
     await mkdir(join(extensionRoot, 'dist'), { recursive: true })
-    const packagePath = join(
-      extensionRoot,
-      'dist',
-      manifest.name + '-' + manifest.version + '.vsix',
-    )
+    const packagePath = join(extensionRoot, 'dist', vsixFilename(manifest.version))
     await createVSIX({ cwd: stage, packagePath, dependencies: false })
     console.log(packagePath)
   } finally {
