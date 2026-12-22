@@ -4,43 +4,58 @@ import { t } from './messages.ts'
 import { registerCommands } from './commands.ts'
 import { isMarkdown, visualEditor } from './associations.ts'
 import { isValidEdit, type HostMessage } from './document.ts'
+import { readEditorSettings, type EditorLanguage } from './editor-settings.ts'
+import { editorNotices } from './editor-notices.ts'
 
-function editorHtml(webview: vscode.Webview, media: vscode.Uri) {
+function editorHtml(webview: vscode.Webview, media: vscode.Uri, language: EditorLanguage) {
   const nonce = randomBytes(16).toString('hex')
   const script = webview.asWebviewUri(vscode.Uri.joinPath(media, 'webview.js'))
+  const styles = webview.asWebviewUri(vscode.Uri.joinPath(media, 'webview.css'))
   // Capricorn injects its own CSS. Only the extension module and its imports
   // may execute. Markdown is sent via postMessage, never interpolated here.
   return `<!doctype html>
-    <html lang="${t('en', 'zh-CN')}"><head>
+    <html lang="${language}"><head>
       <meta charset="UTF-8">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'unsafe-inline'; img-src data:; font-src data:;">
-      <style>
-        body { padding: 0; color: var(--vscode-editor-foreground); background: var(--vscode-editor-background); }
-        main { max-width: 820px; margin: auto; padding: 24px clamp(12px, 5vw, 52px); }
-        #status { padding: 12px; color: var(--vscode-editorWarning-foreground); }
-        #recover { margin: 0 12px 8px; padding: 4px 10px; border: 1px solid var(--vscode-button-border, transparent);
-          background: var(--vscode-button-background); color: var(--vscode-button-foreground); cursor: pointer; }
-        #recover:hover { background: var(--vscode-button-hoverBackground); }
-        #recover:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
-      </style>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'unsafe-inline' ${webview.cspSource}; img-src data:; font-src data:;">
+      <link rel="stylesheet" href="${styles}">
     </head><body>
-      <div id="status" role="status">${t('Loading MarkFlowy…', '正在加载 MarkFlowy…')}</div>
-      <button type="button" id="recover" hidden>${t('Recover Draft in VS Code', '在 VS Code 中恢复草稿')}</button>
-      <main id="editor"></main>
+      <div id="mf-workspace">
+        <div id="mf-controls"></div>
+        <div id="mf-scroll">
+          <div id="status" role="status" dir="auto">${editorNotices[language].loading}</div>
+          <button type="button" id="recover" dir="auto" hidden></button>
+          <main id="editor"></main>
+        </div>
+      </div>
       <script type="module" nonce="${nonce}" src="${script}"></script>
     </body></html>`
 }
 
+interface EditorView {
+  panel: vscode.WebviewPanel
+  flush: () => Promise<boolean>
+  toggleOutline: () => void
+}
+
 export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
   private readonly media: vscode.Uri
-  private readonly views = new Map<vscode.TextDocument, Set<() => Promise<boolean>>>()
+  private readonly views = new Map<vscode.TextDocument, Set<EditorView>>()
+
+  toggleOutline(uri?: vscode.Uri) {
+    for (const [document, views] of this.views) {
+      if (uri && uri.toString() !== document.uri.toString()) continue
+      const active = [...views].find(({ panel }) => panel.active)
+      if (active) return active.toggleOutline()
+      if (uri) return [...views].find(({ panel }) => panel.visible)?.toggleOutline()
+    }
+  }
 
   async flush(uri: vscode.Uri) {
     const document = vscode.workspace.textDocuments.find(
       (doc) => doc.uri.toString() === uri.toString(),
     )
     const views = document && this.views.get(document)
-    return !views || (await Promise.all([...views].map((request) => request()))).every(Boolean)
+    return !views || (await Promise.all([...views].map((view) => view.flush()))).every(Boolean)
   }
 
   constructor(extensionUri: vscode.Uri) {
@@ -66,6 +81,18 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
     const post = (message: HostMessage) => {
       if (!disposed) void webview.postMessage(message)
     }
+    const readSettings = () =>
+      readEditorSettings(
+        vscode.workspace.getConfiguration('markflowy.editor', document.uri),
+        vscode.env.language,
+      )
+    let settings = readSettings()
+    // Title-bar changes belong to this tab. Preserve them across unrelated
+    // configuration updates, including a language change or a panel reveal.
+    let showOutline = settings.showOutline
+    const sendSettings = () => {
+      if (ready) post({ type: 'settings', settings: { ...settings, showOutline } })
+    }
     const sendDocument = () => {
       if (!ready) return
       post({
@@ -76,7 +103,7 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
       })
     }
 
-    const views = this.views.get(document) ?? new Set<() => Promise<boolean>>()
+    const views = this.views.get(document) ?? new Set<EditorView>()
     this.views.set(document, views)
     let sequence = 0
     const waiters = new Map<number, (ok: boolean) => void>()
@@ -101,22 +128,46 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
         )
       })
     }
-    views.add(flush)
+    const view = {
+      panel,
+      flush,
+      toggleOutline() {
+        showOutline = !showOutline
+        sendSettings()
+      },
+    }
+    views.add(view)
     const subscriptions = [
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (!event.affectsConfiguration('markflowy.editor', document.uri)) return
+        const next = readSettings()
+        if (next.showOutline !== settings.showOutline) showOutline = next.showOutline
+        settings = next
+        sendSettings()
+      }),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document === document && event.contentChanges.length) sendDocument()
       }),
       panel.onDidChangeViewState(() => {
-        if (panel.visible) sendDocument()
+        if (panel.visible) {
+          sendSettings()
+          sendDocument()
+        }
       }),
       webview.onDidReceiveMessage(async (message: unknown) => {
         if (!message || typeof message !== 'object' || !('type' in message)) return
         if (message.type === 'ready') {
           ready = true
+          sendSettings()
           sendDocument()
           return
         }
         if (!ready || disposed) return
+        if (message.type === 'closeOutline') {
+          showOutline = false
+          sendSettings()
+          return
+        }
         if (message.type === 'flushed' && 'id' in message && typeof message.id === 'number') {
           waiters.get(message.id)?.('ok' in message && message.ok === true)
           return
@@ -175,12 +226,12 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
     ]
     panel.onDidDispose(() => {
       disposed = true
-      views.delete(flush)
+      views.delete(view)
       if (!views.size) this.views.delete(document)
       for (const finish of waiters.values()) finish(false)
       for (const subscription of subscriptions) subscription.dispose()
     })
-    webview.html = editorHtml(webview, this.media)
+    webview.html = editorHtml(webview, this.media, settings.language)
   }
 }
 
@@ -188,6 +239,9 @@ export function activate(context: vscode.ExtensionContext) {
   const editor = new MarkFlowyEditor(context.extensionUri)
   registerCommands(context, (uri) => editor.flush(uri))
   context.subscriptions.push(
+    vscode.commands.registerCommand('markflowy.toggleOutline', (uri?: vscode.Uri) =>
+      editor.toggleOutline(uri),
+    ),
     vscode.window.registerCustomEditorProvider(visualEditor, editor, {
       webviewOptions: { retainContextWhenHidden: true },
     }),

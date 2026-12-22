@@ -1,0 +1,118 @@
+@import '../../../packages/zens/src/styles.css';
+@source './editor-controls.tsx';
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+}
+
+/* Capricorn mounts its input and floating menus directly under body. */
+#mf-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+}
+
+#mf-controls {
+  display: contents;
+  --mf-text-primary: var(--vscode-foreground);
+  --mf-text-secondary: var(--vscode-icon-foreground, var(--vscode-foreground));
+  --mf-text-muted: var(--vscode-descriptionForeground);
+  --mf-primary: var(--vscode-textLink-foreground);
+  --mf-control-focus: var(--vscode-focusBorder);
+  --mf-control-border: var(--vscode-panel-border, var(--vscode-widget-border));
+  --mf-control-ghost-hover: var(--vscode-toolbar-hoverBackground);
+  --mf-control-ghost-pressed: var(--vscode-toolbar-activeBackground);
+  --mf-ui-font-control: var(--vscode-font-size);
+  font-family: var(--vscode-font-family);
+  color: var(--mf-text-primary);
+}
+
+#mf-controls button:enabled {
+  cursor: pointer;
+}
+#mf-controls button:focus-visible {
+  outline: 1px solid var(--mf-control-focus);
+  outline-offset: -1px;
+}
+
+.mf-toolbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--mf-control-border);
+}
+.mf-toolbar button[aria-pressed='true'],
+.mf-toolbar button[aria-pressed='mixed'] {
+  color: var(--mf-primary);
+  background: var(--vscode-toolbar-activeBackground, var(--vscode-toolbar-hoverBackground));
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+
+.mf-outline {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  width: clamp(180px, 24vw, 280px);
+  min-height: 0;
+  border-left: 1px solid var(--mf-control-border);
+  --mf-control-ghost-hover: var(--vscode-list-hoverBackground);
+  --mf-control-ghost-pressed: var(--vscode-list-inactiveSelectionBackground);
+}
+
+#mf-scroll {
+  grid-column: 1;
+  grid-row: 2;
+  overflow: auto;
+  min-width: 0;
+}
+#editor {
+  max-width: 820px;
+  margin: auto;
+  padding: 24px clamp(12px, 5vw, 52px);
+}
+
+/* Keep the full line width in a split editor. The outline scrolls separately. */
+@media (max-width: 680px) {
+  #mf-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .mf-outline {
+    grid-column: 1;
+    width: auto;
+    max-height: 32vh;
+    border-left: none;
+    border-bottom: 1px solid var(--mf-control-border);
+  }
+  #mf-scroll {
+    grid-row: 3;
+  }
+}
+
+#status {
+  padding: 12px;
+  color: var(--vscode-editorWarning-foreground);
+}
+#recover {
+  margin: 0 12px 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  cursor: pointer;
+}
+#recover:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+#recover:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}

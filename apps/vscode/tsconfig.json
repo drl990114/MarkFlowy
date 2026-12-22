@@ -12,5 +12,12 @@
       ]
     }
   },
-  "include": ["src/**/*.ts", "scripts/*.mts", "test/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "scripts/*.mts",
+    "vitest.config.ts",
+    "test/**/*.ts",
+    "test/**/*.tsx"
+  ]
 }

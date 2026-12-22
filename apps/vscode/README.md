@@ -16,6 +16,7 @@ Write directly in the Markdown preview. MarkFlowy embeds the Capricorn editor in
 | Preview and Edit in MarkFlowy | From source, click the pencil or press `Cmd+Shift+V` on macOS or `Ctrl+Shift+V` on Windows and Linux. You can also use the Explorer context menu. |
 | Preview and Edit in MarkFlowy to the Side | From source, press `Cmd+K V` on macOS or `Ctrl+K V` on Windows and Linux. Both panes share the same document. |
 | Edit Source in VS Code | Click the code button on a MarkFlowy tab to reopen the file in VS Code’s built-in text editor. |
+| Toggle Table of Contents | Click the tree icon in the MarkFlowy editor title bar or run the command from the Command Palette. Select a heading to jump to it. |
 | Switch in either direction | Press `Ctrl+Cmd+E` on macOS or `Ctrl+Alt+E` on Windows and Linux. Rebind `markflowy.toggleEditor` in Keyboard Shortcuts. |
 | Configure MarkFlowy File Associations… | Open the Command Palette, the editor title overflow menu, or the context menu for a file or folder. |
 
@@ -24,6 +25,30 @@ You can type directly in the preview. Both preview commands open the same Capric
 Editing text preserves the original Markdown outside your change, including task checkbox case, list numbering, heading suffixes, table padding and line endings. A notice appears when the visual editor cannot represent part of the source exactly. For example, a table row might have more cells than the header. You can still edit other parts of the document. Use the code button to inspect or edit the original Markdown.
 
 If an edit could overwrite preserved source text, MarkFlowy reverts that edit and keeps the attempted change in a draft. You can continue editing elsewhere. Concurrent edits from another view can still pause synchronization to prevent data loss. Choose **Recover Draft in VS Code** before closing the visual editor. Each draft opens in a separate, unsaved Markdown tab. It contains the visual editor's version, so review it alongside the original before copying any changes.
+
+## Customize the visual editor
+
+Open **Settings** and search for `markflowy.editor`. Changes apply to open MarkFlowy tabs. You can set defaults for your profile, workspace, or workspace folder.
+
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| `markflowy.editor.showToolbar` | `true` | Show the formatting toolbar above the document. The selection and table menus remain available independently. |
+| `markflowy.editor.toolbarItems` | All buttons | Choose and reorder buttons. An empty array hides the toolbar. |
+| `markflowy.editor.showOutline` | `false` | Open the table of contents by default. The title bar button toggles it for one tab, even when the toolbar is hidden. |
+| `markflowy.editor.outlineDepth` | `6` | Include headings through this level. Set it to `2` for H1 and H2 only. |
+| `markflowy.editor.language` | `"auto"` | Follow VS Code, or choose `en`, `zh-CN`, `ja`, `fr-FR`, `es`, `pt-BR`, `ru`, `vi`, or `ar-EG`. Unsupported display languages fall back to English. VS Code menus and commands keep the workbench language. |
+
+For a short toolbar and a two-level outline, add these entries to `settings.json`.
+
+```json
+{
+  "markflowy.editor.toolbarItems": ["h1", "h2", "bold", "italic", "code", "taskList"],
+  "markflowy.editor.showOutline": true,
+  "markflowy.editor.outlineDepth": 2
+}
+```
+
+The outline follows heading edits and moves above the document in narrow panes. Opening it leaves the Markdown unchanged.
 
 ## Choose default editors
 

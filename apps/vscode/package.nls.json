@@ -1,6 +1,13 @@
 {
   "description": "Preview and edit Markdown in one view in VS Code or open files in MarkFlowy for desktop.",
   "editor": "MarkFlowy WYSIWYG Editor",
+  "showToolbar": "Show the formatting toolbar above the MarkFlowy editor.",
+  "toolbarItems": "Choose the toolbar buttons in display order. An empty list hides the formatting toolbar.",
+  "showOutline": "Open the table of contents by default. Toggle it in the editor title bar for the current tab.",
+  "outlineDepth": "Show headings through this level in the table of contents. For example, 2 shows H1 and H2.",
+  "editorLanguage": "Display language for the MarkFlowy editor, including its toolbar and table of contents. VS Code commands keep the VS Code display language.",
+  "followVSCode": "Follow VS Code",
+  "toggleOutline": "Toggle Table of Contents",
   "extensions": "File extensions available for Open in MarkFlowy Desktop. An empty list disables this shortcut.",
   "executable": "Absolute path to MarkFlowy, its macOS app bundle or its CLI. Leave blank for automatic detection. On Windows, choose markflowy.exe.",
   "openInDesktop": "Open in MarkFlowy Desktop",

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
@@ -18,7 +18,7 @@ export function dependencyRoots(inputs: string[]) {
   return [...roots].sort()
 }
 
-async function thirdPartyNotices(inputs: string[]) {
+export async function thirdPartyNotices(inputs: string[]) {
   const notices = [
     'The MarkFlowy source license is in LICENSE.txt. The embedded Capricorn runtime ' +
       CAPRICORN_VERSION +
@@ -26,7 +26,12 @@ async function thirdPartyNotices(inputs: string[]) {
   ]
   for (const directory of dependencyRoots(inputs)) {
     const { name, version } = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
-    const license = await readFile(join(directory, 'LICENSE'), 'utf8')
+    // clsx ships "license", and tailwind-merge ships "LICENSE.md".
+    const filename = (await readdir(directory)).find((file) =>
+      /^license(?:\.(md|txt))?$/i.test(file),
+    )
+    if (!filename) throw new Error('Missing license for ' + name)
+    const license = await readFile(join(directory, filename), 'utf8')
     notices.push(name + '@' + version + '\n' + license.trim())
   }
   return notices.join('\n\n') + '\n'

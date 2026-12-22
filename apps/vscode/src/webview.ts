@@ -1,12 +1,19 @@
 import type { CapricornEditorSession } from '@drl990114/capricorn-runtime'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import type { HostMessage, Snapshot, ViewMessage } from './document.ts'
+import { EditorControls } from './editor-controls.tsx'
+import { createEditorLocalization } from './editor-localization.ts'
+import { editorNotices } from './editor-notices.ts'
+import { editorLanguage, type EditorSettings } from './editor-settings.ts'
 import { DocumentSync } from './sync.ts'
 
 declare function acquireVsCodeApi(): { postMessage: (message: ViewMessage) => void }
 
 const host = acquireVsCodeApi()
-const chinese = document.documentElement.lang === 'zh-CN'
+const initialLanguage = editorLanguage(undefined, document.documentElement.lang)
 const container = document.getElementById('editor')!
+const scroll = document.getElementById('mf-scroll')!
 const status = document.getElementById('status')!
 const recover = document.querySelector<HTMLButtonElement>('#recover')!
 const isDark = () =>
@@ -15,10 +22,14 @@ const isDark = () =>
 
 async function start() {
   const { createCapricornRuntime } = await import('@drl990114/capricorn-runtime')
+  const controls = createRoot(document.getElementById('mf-controls')!)
+  const { localization, setLanguage } = createEditorLocalization(initialLanguage)
+  let settings: EditorSettings | undefined
+  let notices = editorNotices[initialLanguage]
   let editor: CapricornEditorSession | undefined
   let sync: DocumentSync | undefined
   let applying = false
-  let stopped = false
+  let stopped: 'conflict' | 'loadFailed' | undefined
   let conflict = false
   let partial = false
   let recovering = false
@@ -38,25 +49,28 @@ async function start() {
   }
 
   function updateNotice() {
+    recover.textContent = notices.recover
     recover.hidden = !drafts.length
-    if (stopped) return
-    status.hidden = !partial && !drafts.length
-    if (drafts.length) {
-      status.textContent = chinese
-        ? '这次修改可能覆盖原文，已撤回并保留草稿。其他位置仍可编辑。'
-        : 'This edit could overwrite source text. It was reverted and kept as a draft. You can still edit elsewhere.'
-    } else if (partial) {
-      status.textContent = chinese
-        ? '部分内容仅在源码中完整显示，已按原文保留。其他位置可正常编辑。'
-        : 'Some content is only fully visible in the source. It is preserved while you edit elsewhere.'
-    }
+    const notice =
+      stopped ?? (!editor ? 'loading' : drafts.length ? 'draft' : partial ? 'partial' : undefined)
+    status.hidden = !notice
+    status.textContent = notice ? notices[notice] : ''
   }
 
-  function stop(reason: string, draft?: string) {
-    stopped = true
+  function renderControls() {
+    if (!editor || !settings) return
+    controls.render(
+      createElement(EditorControls, {
+        editor,
+        settings,
+        postMessage: (message) => host.postMessage(message),
+      }),
+    )
+  }
+
+  function stop(reason: 'conflict' | 'loadFailed', draft?: string) {
+    stopped = reason
     if (draft !== undefined) drafts.push(draft)
-    status.textContent = reason
-    status.hidden = false
     updateNotice()
     editor?.setReadOnly(true)
     confirmFlush()
@@ -84,12 +98,7 @@ async function start() {
   function publish() {
     if (!editor || !sync || stopped || applying || editor.isComposing()) return
     if (conflict) {
-      stop(
-        chinese
-          ? '文件已在其他地方修改。请在 VS Code 中恢复未同步的草稿。'
-          : 'The document changed elsewhere. Recover your unsynced draft in VS Code.',
-        editor.getMarkdown(),
-      )
+      stop('conflict', editor.getMarkdown())
       return
     }
     const markdown = editor.getMarkdown()
@@ -111,7 +120,8 @@ async function start() {
           markdown: snapshot.text,
           mode: 'edit',
           autoFocus: true,
-          getScrollableContainer: () => window,
+          localization,
+          getScrollableContainer: () => scroll,
           virtualize: {
             enable: true,
             bufferRange: 3600,
@@ -136,23 +146,29 @@ async function start() {
           handleLinkClick: () => {},
         })
         editor.subscribeDocumentChange(publish)
+        renderControls()
       } else {
         editor.setMarkdown(snapshot.text)
       }
       partial = !sync?.bind(editor.getMarkdown())
       updateNotice()
     } catch {
-      stop(
-        chinese
-          ? '加载文档失败，请切换到源码编辑。'
-          : 'Unable to load this document. Reopen with Text Editor.',
-      )
+      stop('loadFailed')
     } finally {
       applying = false
     }
   }
 
   window.addEventListener('message', ({ data }: MessageEvent<HostMessage>) => {
+    if (data?.type === 'settings') {
+      settings = data.settings
+      document.documentElement.lang = settings.language
+      notices = editorNotices[settings.language]
+      setLanguage(settings.language)
+      updateNotice()
+      renderControls()
+      return
+    }
     if (data?.type === 'draftOpened' && recovering) {
       recovering = false
       recover.disabled = false
@@ -214,6 +230,7 @@ async function start() {
     'pagehide',
     () => {
       theme.disconnect()
+      controls.unmount()
       editor?.destroy()
     },
     { once: true },
@@ -222,7 +239,5 @@ async function start() {
 }
 
 void start().catch(() => {
-  status.textContent = chinese
-    ? 'MarkFlowy 未能启动，请切换到源码编辑。'
-    : 'MarkFlowy could not start. Reopen with Text Editor.'
+  status.textContent = editorNotices[initialLanguage].startFailed
 })

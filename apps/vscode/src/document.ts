@@ -1,3 +1,5 @@
+import type { EditorSettings } from './editor-settings.ts'
+
 export interface Snapshot {
   type: 'snapshot'
   version: number
@@ -15,12 +17,14 @@ export interface Edit {
 
 export type HostMessage =
   | Snapshot
+  | { type: 'settings'; settings: EditorSettings }
   | { type: 'rejected' }
   | { type: 'draftOpened'; ok: boolean }
   | { type: 'flush'; id: number }
 export type ViewMessage =
   | Edit
   | { type: 'ready' }
+  | { type: 'closeOutline' }
   | { type: 'recoverDraft'; text: string }
   | { type: 'undo' | 'redo' }
   | { type: 'flushed'; id: number; ok: boolean }

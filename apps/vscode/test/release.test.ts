@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { extensionRoot } from '../scripts/bundle.mts'
-import { dependencyRoots, marketplaceReadme } from '../scripts/package.mts'
+import { dependencyRoots, marketplaceReadme, thirdPartyNotices } from '../scripts/package.mts'
 import { planVersion, runtimePin, shouldDraft, stableVersion } from '../scripts/release.mts'
 import { CAPRICORN_VERSION } from '../../desktop/capricornRuntimeResolver.ts'
 
@@ -77,4 +77,12 @@ test('license collection covers the actual bundled packages, leaving Capricorn t
       resolve(extensionRoot, '../../node_modules', name),
     ),
   )
+})
+
+test('notices include the different license filenames used by Webview components', async () => {
+  const packages = ['clsx', 'tailwind-merge', 'lucide-react', '@tanstack/react-virtual']
+  const notices = await thirdPartyNotices(
+    packages.map((name) => '../../node_modules/' + name + '/index.js'),
+  )
+  for (const name of packages) assert.ok(notices.includes(name + '@'))
 })

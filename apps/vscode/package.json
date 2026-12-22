@@ -55,6 +55,101 @@
     "configuration": {
       "title": "MarkFlowy",
       "properties": {
+        "markflowy.editor.showToolbar": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "%showToolbar%"
+        },
+        "markflowy.editor.toolbarItems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "undo",
+              "redo",
+              "h1",
+              "h2",
+              "h3",
+              "bold",
+              "italic",
+              "strike",
+              "highlight",
+              "code",
+              "quote",
+              "bulletList",
+              "orderedList",
+              "taskList",
+              "codeBlock",
+              "table"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "undo",
+            "redo",
+            "h1",
+            "h2",
+            "h3",
+            "bold",
+            "italic",
+            "strike",
+            "highlight",
+            "code",
+            "quote",
+            "bulletList",
+            "orderedList",
+            "taskList",
+            "codeBlock",
+            "table"
+          ],
+          "scope": "resource",
+          "description": "%toolbarItems%"
+        },
+        "markflowy.editor.showOutline": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "%showOutline%"
+        },
+        "markflowy.editor.outlineDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 6,
+          "scope": "resource",
+          "description": "%outlineDepth%"
+        },
+        "markflowy.editor.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "zh-CN",
+            "ja",
+            "fr-FR",
+            "es",
+            "pt-BR",
+            "ru",
+            "vi",
+            "ar-EG"
+          ],
+          "enumItemLabels": [
+            "%followVSCode%",
+            "English",
+            "简体中文",
+            "日本語",
+            "Français",
+            "Español",
+            "Português (Brasil)",
+            "Русский",
+            "Tiếng Việt",
+            "العربية"
+          ],
+          "default": "auto",
+          "scope": "resource",
+          "description": "%editorLanguage%"
+        },
         "markflowy.desktop.extensions": {
           "type": "array",
           "items": {
@@ -103,6 +198,12 @@
         "icon": "$(code)"
       },
       {
+        "command": "markflowy.toggleOutline",
+        "title": "%toggleOutline%",
+        "category": "MarkFlowy",
+        "icon": "$(list-tree)"
+      },
+      {
         "command": "markflowy.toggleEditor",
         "title": "%toggleEditor%",
         "category": "MarkFlowy"
@@ -147,6 +248,11 @@
           "alt": "markflowy.openInEditorToSide",
           "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)",
           "group": "navigation@1"
+        },
+        {
+          "command": "markflowy.toggleOutline",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor)",
+          "group": "navigation@0"
         },
         {
           "command": "markflowy.openSource",
@@ -212,6 +318,10 @@
           "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeEditor == workbench.editors.files.textFileEditor || activeEditor == workbench.editors.textResourceEditor)"
         },
         {
+          "command": "markflowy.toggleOutline",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor)"
+        },
+        {
           "command": "markflowy.openSource",
           "when": "resourceScheme == file && resourceExtname =~ /^\\.(md|markdown)$/i && !textCompareEditorActive && !sideBySideEditorActive && (activeCustomEditorId == markflowy.editor || activeEditor == markflowy.editor)"
         },
@@ -227,21 +337,33 @@
     "package:vsix": "node --experimental-strip-types scripts/package.mts",
     "test:vsix": "node --experimental-strip-types scripts/test-vsix.mts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts && vitest run test/ui"
   },
   "devDependencies": {
     "@codemirror/merge": "6.12.1",
     "@lezer/markdown": "^1.0.0",
+    "@tailwindcss/postcss": "4.3.2",
+    "@tanstack/react-virtual": "^3.13.18",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "16.0.1",
     "@types/node": "^22.19.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@types/semver": "^7.3.12",
     "@types/vscode": "1.150.0",
     "@vscode/test-electron": "4.0.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "^0.28.2",
+    "happy-dom": "^20.14.5",
+    "i18next": "23.16.8",
+    "lucide-react": "^1.24.0",
+    "postcss": "^8.5.28",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "semver": "^7.8.5",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.11",
+    "zens": "workspace:*"
   },
   "activationEvents": [
     "onStartupFinished"

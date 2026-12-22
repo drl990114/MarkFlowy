@@ -1,6 +1,13 @@
 {
   "description": "在 VS Code 的同一视图中预览和编辑 Markdown，或用 MarkFlowy 桌面端打开文件。",
   "editor": "MarkFlowy 所见即所得编辑器",
+  "showToolbar": "在 MarkFlowy 编辑器顶部显示格式工具栏。",
+  "toolbarItems": "按显示顺序选择工具栏按钮。列表为空时隐藏格式工具栏。",
+  "showOutline": "默认展开文档目录。可在编辑器标题栏单独切换当前标签页的目录。",
+  "outlineDepth": "目录显示到第几级标题。例如，设为 2 时只显示一级和二级标题。",
+  "editorLanguage": "设置 MarkFlowy 编辑器、工具栏和目录的界面语言。VS Code 命令仍跟随 VS Code 的显示语言。",
+  "followVSCode": "跟随 VS Code",
+  "toggleOutline": "切换文档目录",
   "extensions": "允许在 MarkFlowy 桌面端打开的文件扩展名。空列表会禁用此快捷入口。",
   "executable": "MarkFlowy 可执行文件、macOS 应用包或 CLI 的绝对路径。留空自动查找。Windows 请选择 markflowy.exe。",
   "openInDesktop": "在 MarkFlowy 桌面端打开",
