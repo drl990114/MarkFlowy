@@ -355,7 +355,7 @@
     "@vscode/vsce": "4.1.1",
     "esbuild": "^0.28.2",
     "happy-dom": "^20.14.5",
-    "i18next": "23.16.8",
+    "i18next": "26.3.4",
     "lucide-react": "^1.24.0",
     "postcss": "^8.5.28",
     "react": "^19.3.1",
