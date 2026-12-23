@@ -1,7 +1,7 @@
 import type { CapricornEditorSession } from '@drl990114/capricorn-runtime'
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { HostMessage, Snapshot, ViewMessage } from './document.ts'
+import type { HistoryDirection, HostMessage, Snapshot, ViewMessage } from './document.ts'
 import { EditorControls } from './editor-controls.tsx'
 import { createEditorLocalization } from './editor-localization.ts'
 import { editorNotices } from './editor-notices.ts'
@@ -34,6 +34,7 @@ async function start() {
   let partial = false
   let recovering = false
   const drafts: string[] = []
+  const historyRequests: HistoryDirection[] = []
   recover.addEventListener('click', () => {
     if (recovering || !drafts.length) return
     recovering = true
@@ -63,7 +64,10 @@ async function start() {
       createElement(EditorControls, {
         editor,
         settings,
-        postMessage: (message) => host.postMessage(message),
+        postMessage: (message) => {
+          if (message.type === 'undo' || message.type === 'redo') requestHistory(message.type)
+          else host.postMessage(message)
+        },
       }),
     )
   }
@@ -104,11 +108,42 @@ async function start() {
     const markdown = editor.getMarkdown()
     const change = sync.edit(markdown)
     if (change === 'ambiguous') {
+      historyRequests.length = 0
       revertEdit(editor, sync, markdown)
       return
     }
-    if (change) host.postMessage(change)
+    if (change) {
+      // Each WorkspaceEdit is an undo step, even during continuous typing.
+      editor.commands.pushUndoStop()
+      host.postMessage(change)
+    }
+    if (!sync.waitingForHost) {
+      for (const type of historyRequests.splice(0)) host.postMessage({ type })
+    }
     confirmFlush()
+  }
+
+  function requestHistory(direction: HistoryDirection) {
+    if (!editor || stopped || applying || editor.isComposing()) return
+    // Finish input (including any edits coalesced while waiting for VS Code)
+    // before asking the shared TextDocument to move through its history.
+    historyRequests.push(direction)
+    publish()
+  }
+
+  function replay(direction: HistoryDirection) {
+    if (!editor) return
+    applying = true
+    try {
+      // Reuse Capricorn's selection and virtual layout for a matching edit.
+      // The host may also be undoing a source edit absent from this session.
+      editor.commands[direction]()
+      return editor.getMarkdown()
+    } catch {
+      return undefined
+    } finally {
+      applying = false
+    }
   }
 
   function load(snapshot: Snapshot) {
@@ -190,7 +225,7 @@ async function start() {
     }
     if (data.type !== 'snapshot') return
     if (!sync || !editor) return load(data)
-    const action = sync.receive(data, editor.isComposing())
+    const action = sync.receive(data, editor.isComposing(), replay)
     if (action === 'replace') load(data)
     if (action === 'conflict') conflict = true
     if (action === 'conflict' || action === 'acknowledged') publish()
@@ -204,7 +239,7 @@ async function start() {
       if (event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo') return
       event.preventDefault()
       event.stopPropagation()
-      host.postMessage({ type: event.inputType === 'historyUndo' ? 'undo' : 'redo' })
+      requestHistory(event.inputType === 'historyUndo' ? 'undo' : 'redo')
     },
     true,
   )
@@ -217,7 +252,7 @@ async function start() {
       if (key !== 'z' && !(event.ctrlKey && key === 'y')) return
       event.preventDefault()
       event.stopPropagation()
-      host.postMessage({ type: key === 'y' || event.shiftKey ? 'redo' : 'undo' })
+      requestHistory(key === 'y' || event.shiftKey ? 'redo' : 'undo')
     },
     true,
   )

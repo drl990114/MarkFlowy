@@ -9,6 +9,6 @@ export default defineConfig({
   resolve: { alias: runtime ? { '@drl990114/capricorn-runtime': runtime } : {} },
   test: {
     include: ['test/ui/**/*.test.{ts,tsx}'],
-    exclude: runtime ? [] : ['test/ui/webview.test.ts'],
+    exclude: runtime ? [] : ['test/ui/webview*.test.ts'],
   },
 })

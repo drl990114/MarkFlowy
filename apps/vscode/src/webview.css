@@ -74,6 +74,8 @@ body {
   min-width: 0;
 }
 #editor {
+  /* Contain Capricorn's absolutely positioned status nodes inside #mf-scroll. */
+  position: relative;
   max-width: 820px;
   margin: auto;
   padding: 24px clamp(12px, 5vw, 52px);

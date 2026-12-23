@@ -1,5 +1,11 @@
 import { diff } from '@codemirror/merge'
-import { isBoundary, isValidEdit, type Edit, type Snapshot } from './document.ts'
+import {
+  isBoundary,
+  isValidEdit,
+  type Edit,
+  type HistoryDirection,
+  type Snapshot,
+} from './document.ts'
 import { tableFormatting } from './table-formatting.ts'
 
 function difference(version: number, text: string, next: string): Edit {
@@ -137,6 +143,11 @@ function formattingGaps(model: string, source: string): FormattingGap[] {
   return gaps
 }
 
+// Capricorn retains at most 100 local undo entries. Keep only step counts,
+// never another copy of the documents or a separate source history.
+const historyLimit = 100
+type Replay = (direction: HistoryDirection) => string | undefined
+
 // One unacknowledged change per panel. While VS Code applies it, Capricorn
 // remains editable. Read the newest revision when the document echo arrives.
 export class DocumentSync {
@@ -144,6 +155,9 @@ export class DocumentSync {
   private model: string
   private gaps: FormattingGap[] = []
   private pending?: string
+  private queuedSteps = 0
+  private readonly undoSteps: number[] = []
+  private readonly redoSteps: number[] = []
 
   constructor(initial: Snapshot) {
     this.base = initial
@@ -171,9 +185,33 @@ export class DocumentSync {
   }
 
   edit(markdown: string): Edit | 'ambiguous' | undefined {
-    if (this.pending !== undefined) return
+    if (this.waitingForHost) {
+      // Multiple input events can share one WorkspaceEdit. Capricorn may
+      // merge adjacent typing too, so this is an upper bound, not a count
+      // of commands to run unconditionally.
+      if (this.queuedSteps || !this.matches(markdown)) this.queuedSteps++
+      return
+    }
+    const change = this.project(markdown)
+    if (change && change !== 'ambiguous') {
+      this.undoSteps.push(Math.max(1, this.queuedSteps))
+      if (this.undoSteps.length > historyLimit) this.undoSteps.shift()
+      this.redoSteps.length = 0
+    } else if (!change && this.queuedSteps && this.undoSteps.length) {
+      // Queued changes can cancel out (e.g. Enter followed by Backspace).
+      this.undoSteps[this.undoSteps.length - 1] += this.queuedSteps
+    }
+    this.queuedSteps = 0
+    return change
+  }
+
+  private project(markdown: string, expectedSource?: string): Edit | 'ambiguous' | undefined {
     const next = markdown.replace(/\r?\n/g, this.base.eol)
     if (next === this.model) return
+    // A mapped edit changes source and model lengths by the same amount.
+    const delta = next.length - this.model.length
+    if (expectedSource !== undefined && delta !== expectedSource.length - this.base.text.length)
+      return
     const change = difference(this.base.version, this.model, next)
     const { start, end } = change
     let shift = 0
@@ -210,27 +248,76 @@ export class DocumentSync {
     )
       return 'ambiguous'
 
+    // Intermediate history states must not move the mapping or be published.
+    const pending = this.gaps.length
+      ? source.slice(0, change.start) + change.text + source.slice(change.end)
+      : next
+    if (expectedSource !== undefined && pending !== expectedSource) return 'ambiguous'
+
     // Only positions after the patch move. Both sides changed by the same length.
     if (unchecked) this.gaps.splice(following, 1)
-    const delta = next.length - this.model.length
     for (let i = following; i < this.gaps.length; i++) {
       this.gaps[i].start += delta
       this.gaps[i].end += delta
     }
     this.model = next
-    this.pending = this.gaps.length
-      ? source.slice(0, change.start) + change.text + source.slice(change.end)
-      : next
+    this.pending = pending
     return change
   }
 
-  receive(snapshot: Snapshot, composing: boolean) {
+  private replayEdit(snapshot: Snapshot, markdown: string) {
+    // Project history through the same source mapping as typing. The edit
+    // stays here and is accepted only if it reproduces the host's text.
+    if (!this.project(markdown, snapshot.text)) return
+    if (this.pending === snapshot.text || snapshot.history !== 'undo') return
+
+    // Some edits discard a formatting gap: unchecking [X], for example,
+    // replays as [x]. Verify the original forward edit against both sources.
+    const original = new DocumentSync(snapshot)
+    original.bind(markdown)
+    original.project(this.model, this.base.text)
+    if (original.pending === this.base.text) {
+      this.base = snapshot
+      this.bind(markdown)
+      this.pending = snapshot.text
+    }
+  }
+
+  private replayHistory(snapshot: Snapshot, replay: Replay) {
+    if (!snapshot.history) return
+    const undo = snapshot.history === 'undo'
+    const from = undo ? this.undoSteps : this.redoSteps
+    const to = undo ? this.redoSteps : this.undoSteps
+    const limit = Math.min(from.pop() ?? 0, historyLimit)
+    for (let step = 1; step <= limit; step++) {
+      const markdown = replay(snapshot.history)
+      if (markdown === undefined) return
+      // Redo must consume exactly the entries that the matching undo moved,
+      // even if an intermediate edit happens to have identical text.
+      if (!undo && step < limit) continue
+      this.replayEdit(snapshot, markdown)
+      if (this.pending === snapshot.text) {
+        to.push(step)
+        return
+      }
+    }
+  }
+
+  receive(snapshot: Snapshot, composing: boolean, replay?: Replay) {
     if (snapshot.version <= this.base.version) return 'ignore'
+    if (this.pending !== snapshot.text) {
+      if (this.waitingForHost || composing) return 'conflict'
+      if (replay) this.replayHistory(snapshot, replay)
+    }
     const acknowledged = this.pending === snapshot.text
-    if (!acknowledged && (this.pending !== undefined || composing)) return 'conflict'
     this.base = snapshot
     this.pending = undefined
     if (acknowledged) return 'acknowledged'
+    // The source view or an older session owns this change. Loading it also
+    // clears Capricorn's local history.
+    this.undoSteps.length = 0
+    this.redoSteps.length = 0
+    this.queuedSteps = 0
     this.model = snapshot.text
     this.gaps = []
     return 'replace'

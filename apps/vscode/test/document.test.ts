@@ -159,9 +159,18 @@ test('an uppercase checked task can be unchecked without rewriting other markers
   assert.deepEqual(sync.edit(next), { type: 'edit', version: 1, start: 3, end: 4, text: ' ' })
   const raw = original.replace('[X]', '[ ]')
   assert.equal(sync.receive(snapshot(raw, 2), false), 'acknowledged')
+  assert.equal(
+    sync.receive({ ...snapshot(original, 3), history: 'undo' }, false, () => model),
+    'acknowledged',
+  )
+  assert.equal(sync.edit(model), undefined)
+  assert.equal(
+    sync.receive({ ...snapshot(raw, 4), history: 'redo' }, false, () => next),
+    'acknowledged',
+  )
   assert.deepEqual(sync.edit(next + '!'), {
     type: 'edit',
-    version: 2,
+    version: 4,
     start: raw.length,
     end: raw.length,
     text: '!',
@@ -381,6 +390,124 @@ test('source changes and undo replace a clean view without bouncing back', () =>
   assert.equal(sync.edit('after'), undefined)
   assert.equal(sync.receive(snapshot('before', 5), false), 'replace')
   assert.equal(sync.edit('before'), undefined)
+})
+
+test('host undo and redo accept a matching local replay including preserved source formatting', () => {
+  const before = 'A😀\r\n- One\r\n'
+  const model = 'A😀\n\n- One\n'
+  const after = before.replace('One', 'One!')
+  const sync = new DocumentSync(snapshot(before))
+  assert.ok(sync.bind(model))
+  assert.ok(sync.edit(model.replace('One', 'One!')))
+  assert.equal(sync.receive(snapshot(after, 2), false), 'acknowledged')
+  for (const history of ['undo', 'redo'] as const) {
+    const undo = history === 'undo'
+    const next = snapshot(undo ? before : after, undo ? 3 : 4)
+    const markdown = undo ? model : model.replace('One', 'One!')
+    const result = sync.receive({ ...next, history }, false, (direction) => {
+      assert.equal(direction, history)
+      return markdown
+    })
+    assert.equal(result, 'acknowledged')
+    assert.equal(sync.waitingForHost, false)
+    assert.equal(sync.snapshot.text, next.text)
+    assert.equal(sync.edit(markdown), undefined)
+  }
+})
+
+test('coalesced history checks the complete source and keeps CRLF and hidden formatting intact', () => {
+  const raw = 'Title\r\n- [X] '
+  const model = 'Title\n\n- [x] '
+  const sync = new DocumentSync(snapshot(raw + 'start'))
+  assert.ok(sync.bind(model + 'start'))
+  assert.ok(sync.edit(model + 'first'))
+  sync.edit(model + 'other')
+  sync.edit(model + 'final')
+  assert.equal(sync.receive(snapshot(raw + 'first', 2), false), 'acknowledged')
+  assert.ok(sync.edit(model + 'final'))
+  assert.equal(sync.receive(snapshot(raw + 'final', 3), false), 'acknowledged')
+
+  for (const [direction, target, version] of [
+    ['undo', 'first', 4],
+    ['redo', 'final', 5],
+  ] as const) {
+    const steps = ['other', target]
+    const next = { ...snapshot(raw + target, version), history: direction }
+    assert.equal(
+      sync.receive(next, false, () => model + steps.shift()),
+      'acknowledged',
+    )
+    assert.deepEqual(steps, [])
+    assert.equal(sync.edit(model + target), undefined)
+  }
+  assert.deepEqual(sync.edit(model + 'final!'), {
+    type: 'edit',
+    version: 5,
+    start: raw.length + 5,
+    end: raw.length + 5,
+    text: '!',
+  })
+})
+
+test('coalesced typing can replay in one step and an external change invalidates local history', () => {
+  const sync = new DocumentSync(snapshot(''))
+  assert.ok(sync.edit('a'))
+  sync.edit('ab')
+  sync.edit('abc')
+  assert.equal(sync.receive(snapshot('a', 2), false), 'acknowledged')
+  assert.ok(sync.edit('abc'))
+  assert.equal(sync.receive(snapshot('abc', 3), false), 'acknowledged')
+  let calls = 0
+  const replay = () => {
+    calls++
+    return 'a'
+  }
+  assert.equal(
+    sync.receive({ ...snapshot('a', 4), history: 'undo' }, false, replay),
+    'acknowledged',
+  )
+  assert.equal(calls, 1)
+  assert.equal(sync.receive(snapshot('source', 5), false), 'replace')
+  assert.equal(sync.receive({ ...snapshot('a', 6), history: 'undo' }, false, replay), 'replace')
+  assert.equal(calls, 1)
+})
+
+test('input canceled while awaiting the host stays with the preceding undo step', () => {
+  const sync = new DocumentSync(snapshot('word'))
+  assert.ok(sync.edit('word!'))
+  sync.edit('word!\n\n')
+  sync.edit('word!')
+  assert.equal(sync.receive(snapshot('word!', 2), false), 'acknowledged')
+  assert.equal(sync.edit('word!'), undefined)
+  const steps = ['word!\n\n', 'word!', 'word']
+  assert.equal(
+    sync.receive({ ...snapshot('word', 3), history: 'undo' }, false, () => steps.shift()),
+    'acknowledged',
+  )
+  assert.deepEqual(steps, [])
+  const redo = ['word!', 'word!\n\n', 'word!']
+  assert.equal(
+    sync.receive({ ...snapshot('word!', 4), history: 'redo' }, false, () => redo.shift()),
+    'acknowledged',
+  )
+  assert.deepEqual(redo, [])
+})
+
+test('never replays stale snapshots, competing input, local acknowledgements or source edits', () => {
+  const sync = new DocumentSync(snapshot('a'))
+  const undo = { ...snapshot('b', 2), history: 'undo' as const }
+  const unexpected = (): never => assert.fail('unexpected replay')
+  assert.equal(sync.receive(undo, true, unexpected), 'conflict')
+  assert.ok(sync.edit('ab'))
+  assert.equal(sync.receive(undo, false, unexpected), 'conflict')
+  assert.equal(sync.receive({ ...undo, text: 'ab' }, false, unexpected), 'acknowledged')
+  assert.equal(sync.receive(undo, false, unexpected), 'ignore')
+  assert.equal(sync.receive(snapshot('c', 3), false, unexpected), 'replace')
+  assert.equal(sync.receive({ ...undo, version: 4 }, false, () => 'wrong'), 'replace')
+  assert.equal(sync.snapshot.text, 'b')
+  assert.equal(sync.waitingForHost, false)
+  assert.equal(sync.edit('b'), undefined)
+  assert.equal(sync.receive({ ...undo, version: 5 }, false, () => undefined), 'replace')
 })
 
 test('a competing source edit cannot overwrite queued input or an IME candidate', () => {

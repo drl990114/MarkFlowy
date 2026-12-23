@@ -1,4 +1,4 @@
-import type { TextDocument, Uri, WebviewPanel } from 'vscode'
+import type { Range, TextDocument, TextDocumentChangeEvent, Uri, WebviewPanel } from 'vscode'
 import { expect, it, vi } from 'vitest'
 import { MarkFlowyEditor } from '../../src/extension.ts'
 import type { HostMessage, ViewMessage } from '../../src/document.ts'
@@ -6,7 +6,9 @@ import type { HostMessage, ViewMessage } from '../../src/document.ts'
 const workspace = vi.hoisted(() => ({
   getConfiguration: vi.fn(),
   onDidChangeConfiguration: vi.fn(),
-  onDidChangeTextDocument: vi.fn(() => ({ dispose: vi.fn() })),
+  onDidChangeTextDocument: vi
+    .fn<(listener: (event: TextDocumentChangeEvent) => void) => { dispose: () => void }>()
+    .mockReturnValue({ dispose: vi.fn() }),
 }))
 
 vi.mock('vscode', () => ({
@@ -14,6 +16,7 @@ vi.mock('vscode', () => ({
   env: { language: 'zh-cn' },
   Uri: { joinPath: (uri: string, ...parts: string[]) => [uri, ...parts].join('/') },
   EndOfLine: { CRLF: 2 },
+  TextDocumentChangeReason: { Undo: 1, Redo: 2 },
 }))
 
 it('sends resource settings before the snapshot and keeps tab toggles independent of document sync', async () => {
@@ -84,6 +87,15 @@ it('sends resource settings before the snapshot and keeps tab toggles independen
   expect(postMessage).not.toHaveBeenCalled()
   onDidChangeViewState.mock.calls[0][0]()
   expect(postMessage.mock.calls.map(([message]) => message.type)).toEqual(['settings', 'snapshot'])
+  postMessage.mockClear()
+  const changed = workspace.onDidChangeTextDocument.mock.calls[0][0]
+  const contentChanges = [{ range: {} as Range, rangeOffset: 0, rangeLength: 1, text: 't' }]
+  for (const reason of [1, 2, undefined]) {
+    changed({ document, reason, contentChanges })
+  }
+  expect(
+    postMessage.mock.calls.map(([message]) => message.type === 'snapshot' && message.history),
+  ).toEqual(['undo', 'redo', undefined])
   onDidDispose.mock.calls[0][0]()
   expect(dispose).toHaveBeenCalledOnce()
 })

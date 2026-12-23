@@ -1,10 +1,13 @@
 import type { EditorSettings } from './editor-settings.ts'
 
+export type HistoryDirection = 'undo' | 'redo'
+
 export interface Snapshot {
   type: 'snapshot'
   version: number
   text: string
   eol: '\n' | '\r\n'
+  history?: HistoryDirection
 }
 
 export interface Edit {
@@ -26,7 +29,7 @@ export type ViewMessage =
   | { type: 'ready' }
   | { type: 'closeOutline' }
   | { type: 'recoverDraft'; text: string }
-  | { type: 'undo' | 'redo' }
+  | { type: HistoryDirection }
   | { type: 'flushed'; id: number; ok: boolean }
 
 // VS Code uses UTF-16 offsets. positionAt cannot represent the middle of CRLF.

@@ -3,7 +3,7 @@ import * as vscode from 'vscode'
 import { t } from './messages.ts'
 import { registerCommands } from './commands.ts'
 import { isMarkdown, visualEditor } from './associations.ts'
-import { isValidEdit, type HostMessage } from './document.ts'
+import { isValidEdit, type HistoryDirection, type HostMessage } from './document.ts'
 import { readEditorSettings, type EditorLanguage } from './editor-settings.ts'
 import { editorNotices } from './editor-notices.ts'
 
@@ -93,13 +93,14 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
     const sendSettings = () => {
       if (ready) post({ type: 'settings', settings: { ...settings, showOutline } })
     }
-    const sendDocument = () => {
+    const sendDocument = (history?: HistoryDirection) => {
       if (!ready) return
       post({
         type: 'snapshot',
         version: document.version,
         text: document.getText(),
         eol: document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
+        ...(history && { history }),
       })
     }
 
@@ -146,7 +147,10 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
         sendSettings()
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document === document && event.contentChanges.length) sendDocument()
+        if (event.document !== document || !event.contentChanges.length) return
+        if (event.reason === vscode.TextDocumentChangeReason.Undo) sendDocument('undo')
+        else if (event.reason === vscode.TextDocumentChangeReason.Redo) sendDocument('redo')
+        else sendDocument()
       }),
       panel.onDidChangeViewState(() => {
         if (panel.visible) {
