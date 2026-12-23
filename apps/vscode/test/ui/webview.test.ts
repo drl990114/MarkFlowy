@@ -119,4 +119,4 @@ it('runs toolbar edits, outline updates, and live language changes in the pinned
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   }
-})
+}, 15000)

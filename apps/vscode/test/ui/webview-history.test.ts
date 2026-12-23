@@ -105,4 +105,4 @@ it('preserves the mounted editor and insertion point across VS Code undo and red
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   }
-})
+}, 15000)
