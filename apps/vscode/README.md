@@ -24,6 +24,8 @@ If you installed `halodong.markflowy-vscode`, save your work and disable or unin
 
 You can type directly in the preview. Both preview commands open the same Capricorn editor that MarkFlowy uses when you open a file. Source editing uses VS Code's standard text editor and Markdown features. Switching in the same tab keeps unsaved changes and undo history. Diffs continue to use your configured diff editor.
 
+Click a link to follow it. To edit its text or destination, hover over it and choose **Edit link**. Web and email links open through VS Code. Relative paths start from the current file's folder. Links such as `#installation` and `./guide.md#installation` jump to the heading in MarkFlowy.
+
 Editing text preserves the original Markdown outside your change, including task checkbox case, list numbering, heading suffixes, table padding and line endings. A notice appears when the visual editor cannot represent part of the source exactly. For example, a table row might have more cells than the header. You can still edit other parts of the document. Use the code button to inspect or edit the original Markdown.
 
 If an edit could overwrite preserved source text, MarkFlowy reverts that edit and keeps the attempted change in a draft. You can continue editing elsewhere. Concurrent edits from another view can still pause synchronization to prevent data loss. Choose **Recover Draft in VS Code** before closing the visual editor. Each draft opens in a separate, unsaved Markdown tab. It contains the visual editor's version, so review it alongside the original before copying any changes.
@@ -84,7 +86,7 @@ Directory globs using `**` can match several folders with the same name, includi
 
 ## Current limitations
 
-The visual editor supports local `.md` and `.markdown` files in trusted desktop workspaces. Local and remote images are not loaded, and external links are not opened from the visual editor.
+The visual editor supports local `.md` and `.markdown` files in trusted desktop workspaces. Local and remote images are not loaded. External links are limited to `https:`, `http:` and `mailto:`.
 
 [Report an issue](https://github.com/drl990114/MarkFlowy/issues) · [MarkFlowy website](https://www.markflowy.cc)
 

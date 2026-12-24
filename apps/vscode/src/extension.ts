@@ -6,6 +6,7 @@ import { isMarkdown, visualEditor } from './associations.ts'
 import { isValidEdit, type HistoryDirection, type HostMessage } from './document.ts'
 import { readEditorSettings, type EditorLanguage } from './editor-settings.ts'
 import { editorNotices } from './editor-notices.ts'
+import { resolveEditorLink } from './links.ts'
 
 function editorHtml(webview: vscode.Webview, media: vscode.Uri, language: EditorLanguage) {
   const nonce = randomBytes(16).toString('hex')
@@ -40,6 +41,8 @@ interface EditorView {
 export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
   private readonly media: vscode.Uri
   private readonly views = new Map<vscode.TextDocument, Set<EditorView>>()
+  private navigation = 0
+  private pendingAnchor?: { path: string; fragment: string }
 
   toggleOutline(uri?: vscode.Uri) {
     for (const [document, views] of this.views) {
@@ -60,6 +63,41 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
 
   constructor(extensionUri: vscode.Uri) {
     this.media = vscode.Uri.joinPath(extensionUri, 'dist', 'media')
+  }
+
+  private async openLink(source: vscode.Uri, href: string, post: (message: HostMessage) => void) {
+    const request = ++this.navigation
+    this.pendingAnchor = undefined
+    try {
+      const link = resolveEditorLink(href, source.fsPath)
+      if (!link) return false
+      if (link.kind === 'external') {
+        return await vscode.env.openExternal(vscode.Uri.parse(link.href, true))
+      }
+      const target = vscode.Uri.file(link.path)
+      if (target.authority) return false
+      if (target.fsPath === source.fsPath) {
+        post({ type: 'revealAnchor', fragment: link.fragment || '#' })
+        return true
+      }
+      const stat = await vscode.workspace.fs.stat(target)
+      if (request !== this.navigation) return true
+      if (stat.type & vscode.FileType.Directory) {
+        await vscode.commands.executeCommand('revealInExplorer', target)
+      } else if (link.fragment && isMarkdown(target.path)) {
+        // The target can be an existing tab or a new Webview that's still loading.
+        // Deliver the fragment to its active panel after the document snapshot.
+        this.pendingAnchor = { path: target.fsPath, fragment: link.fragment }
+        await vscode.commands.executeCommand('vscode.openWith', target, visualEditor)
+      } else {
+        await vscode.commands.executeCommand('vscode.open', target, { preview: false })
+      }
+      return true
+    } catch {
+      if (request !== this.navigation) return true
+      this.pendingAnchor = undefined
+      return false
+    }
   }
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
@@ -102,6 +140,15 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
         eol: document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
         ...(history && { history }),
       })
+    }
+    const showView = () => {
+      sendSettings()
+      sendDocument()
+      const anchor = this.pendingAnchor
+      if (ready && panel.active && anchor && anchor.path === document.uri.fsPath) {
+        this.pendingAnchor = undefined
+        post({ type: 'revealAnchor', fragment: anchor.fragment })
+      }
     }
 
     const views = this.views.get(document) ?? new Set<EditorView>()
@@ -153,20 +200,36 @@ export class MarkFlowyEditor implements vscode.CustomTextEditorProvider {
         else sendDocument()
       }),
       panel.onDidChangeViewState(() => {
-        if (panel.visible) {
-          sendSettings()
-          sendDocument()
-        }
+        if (panel.visible) showView()
       }),
       webview.onDidReceiveMessage(async (message: unknown) => {
         if (!message || typeof message !== 'object' || !('type' in message)) return
         if (message.type === 'ready') {
           ready = true
-          sendSettings()
-          sendDocument()
+          showView()
           return
         }
         if (!ready || disposed) return
+        if (message.type === 'openLink' || message.type === 'anchorNotFound') {
+          if (!panel.active || document.isClosed) return
+          if (message.type === 'anchorNotFound') {
+            void vscode.window.showWarningMessage(
+              t(
+                'MarkFlowy could not find the linked heading or anchor.',
+                '未找到链接指向的标题或锚点。',
+              ),
+            )
+            return
+          }
+          if (!('href' in message) || typeof message.href !== 'string') return
+          const opened = await this.openLink(document.uri, message.href, post)
+          if (!opened) {
+            void vscode.window.showWarningMessage(
+              t('MarkFlowy could not open this link.', 'MarkFlowy 无法打开此链接。'),
+            )
+          }
+          return
+        }
         if (message.type === 'closeOutline') {
           showOutline = false
           sendSettings()

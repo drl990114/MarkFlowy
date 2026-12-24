@@ -94,9 +94,22 @@ it('retains the selection, reflects mixed and active formats, and routes history
 it('respects custom order and subscribes only to visible features', () => {
   const { session, props, unsubscribeHeadings, unsubscribeUi } = setup()
   const view = render(
-    <EditorControls {...props} settings={{ ...settings, toolbarItems: ['strike', 'bold'] }} />,
+    <EditorControls
+      {...props}
+      settings={{ ...settings, toolbarItems: ['strike', 'bold', 'undo', 'redo', 'italic'] }}
+    />,
   )
-  expect(view.getAllByRole('button').map((item) => item.title)).toEqual(['Strikethrough', 'Bold'])
+  const buttons = view.getAllByRole('button')
+  expect(buttons.map((item) => item.title)).toEqual([
+    'Strikethrough',
+    'Bold',
+    'Undo',
+    'Redo',
+    'Italic',
+  ])
+  expect(view.queryByRole('separator')).toBeNull()
+  const groups = buttons.filter((item) => item.classList.contains('mfc:ms-2'))
+  expect(groups.map((item) => item.title)).toEqual(['Undo', 'Italic'])
   expect(session.headings.getAll).not.toHaveBeenCalled()
   expect(session.headings.subscribe).not.toHaveBeenCalled()
   view.rerender(

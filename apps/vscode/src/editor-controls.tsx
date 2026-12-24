@@ -20,9 +20,9 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from 'zens/src/components/button'
-import { Toolbar, ToolbarButton, ToolbarSeparator } from 'zens/src/components/toolbar'
+import { Toolbar, ToolbarButton } from 'zens/src/components/toolbar'
 import type { ViewMessage } from './document.ts'
 import { editorLabels } from './editor-localization.ts'
 import type { EditorSettings, ToolbarItem } from './editor-settings.ts'
@@ -107,31 +107,31 @@ function FormattingToolbar({ editor, settings, postMessage }: ControlsProps) {
       <Toolbar
         dir={settings.language === 'ar-EG' ? 'rtl' : 'ltr'}
         aria-label={capricorn.selectionToolbar.label}
-        className='mfc:mx-auto mfc:w-fit mfc:gap-0.5 mfc:p-1'
+        className='mfc:mx-auto mfc:w-fit mfc:gap-0.5 mfc:rounded-lg mfc:bg-surface-muted mfc:p-1'
       >
         {settings.toolbarItems.map((id, index, items) => {
           const { icon: Icon, group, pressed, run } = actions[id]
+          const startsGroup = index > 0 && group !== actions[items[index - 1]].group
           return (
-            <Fragment key={id}>
-              {index > 0 && group !== actions[items[index - 1]].group && <ToolbarSeparator />}
-              <ToolbarButton
-                asChild
-                disabled={ui.readOnly || ui.mode !== 'edit'}
-                aria-label={labels[id]}
-                aria-pressed={pressed}
-                title={labels[id]}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  if (editor.isComposing() || editor.getUiState().readOnly) return
-                  run()
-                  editor.focus()
-                }}
-              >
-                <Button variant='chrome' size='icon-sm'>
-                  <Icon size={16} aria-hidden />
-                </Button>
-              </ToolbarButton>
-            </Fragment>
+            <ToolbarButton
+              key={id}
+              asChild
+              className={startsGroup ? 'mfc:ms-2' : undefined}
+              disabled={ui.readOnly || ui.mode !== 'edit'}
+              aria-label={labels[id]}
+              aria-pressed={pressed}
+              title={labels[id]}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (editor.isComposing() || editor.getUiState().readOnly) return
+                run()
+                editor.focus()
+              }}
+            >
+              <Button variant='chrome' size='icon-sm'>
+                <Icon size={16} aria-hidden />
+              </Button>
+            </ToolbarButton>
           )
         })}
       </Toolbar>
@@ -157,12 +157,12 @@ function Outline({ editor, settings, postMessage }: ControlsProps) {
 
   return (
     <nav
-      className='mf-outline'
+      className='mf-outline mfc:rounded-lg mfc:bg-surface-muted mfc:p-1'
       aria-label={sidebar.table_of_contents}
       dir={settings.language === 'ar-EG' ? 'rtl' : 'ltr'}
     >
       <div className='mfc:flex mfc:items-center mfc:justify-between mfc:gap-2 mfc:ps-3 mfc:pe-1 mfc:py-1'>
-        <strong className='mfc:text-ui-control mfc:font-semibold'>
+        <strong className='mfc:text-ui-caption mfc:font-semibold mfc:text-content-muted'>
           {sidebar.table_of_contents}
         </strong>
         <Button

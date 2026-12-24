@@ -33,8 +33,14 @@ it('runs toolbar edits, outline updates, and live language changes in the pinned
     await send({ type: 'settings', settings })
     await send({ type: 'snapshot', version: 1, text: 'Title\n\n## Section', eol: '\n' })
     const editor = create.mock.results[0].value as runtime.CapricornEditorSession
-    const documentNode = document.querySelector('[data-cap-content]')
+    const documentNode = document.querySelector<HTMLElement>('[data-cap-content]')!
     expect(documentNode).toBeTruthy()
+    expect(documentNode.style.getPropertyValue('--cap-surface-subtle')).toBe(
+      'var(--mf-surface-muted)',
+    )
+    expect(documentNode.style.getPropertyValue('--cap-code-border')).toBe(
+      'var(--vscode-contrastBorder, transparent)',
+    )
     const jump = vi.spyOn(editor.headings, 'jumpTo')
     fireEvent.click(controls.getByRole('button', { name: 'Section' }))
     expect(jump).toHaveBeenCalledWith(editor.headings.getAll()[0].id, { offset: 12 })

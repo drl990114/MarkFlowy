@@ -146,6 +146,36 @@ async function start() {
     }
   }
 
+  async function revealAnchor(fragment: string) {
+    if (!editor) return
+    // The heading may be outside the virtualized DOM or inside a folded section.
+    if (fragment !== '#' && (await editor.headings.jumpToAnchor(fragment).catch(() => false))) {
+      return
+    }
+    if (fragment === '#' || fragment.toLowerCase() === '#top') scroll.scrollTop = 0
+    else host.postMessage({ type: 'anchorNotFound' })
+  }
+
+  function openLink(href: string) {
+    if (href.startsWith('#')) return revealAnchor(href)
+    host.postMessage({ type: 'openLink', href })
+  }
+
+  // VS Code's window click listener follows links even after preventDefault().
+  // Let Capricorn act first, then handle unclaimed links and middle clicks here.
+  function handleLinkEvent(event: MouseEvent) {
+    if (event.button !== (event.type === 'auxclick' ? 1 : 0)) return
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+    if (!link || !container.contains(link)) return
+    event.stopPropagation()
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    const href = link.getAttribute('href')?.trim()
+    if (href) void openLink(href)
+  }
+  scroll.addEventListener('click', handleLinkEvent)
+  scroll.addEventListener('auxclick', handleLinkEvent)
+
   function load(snapshot: Snapshot) {
     applying = true
     try {
@@ -166,8 +196,20 @@ async function start() {
           colorScheme: isDark() ? 'dark' : 'light',
           style: {
             '--cap-surface': 'var(--vscode-editor-background)',
+            '--cap-surface-subtle': 'var(--mf-surface-muted)',
+            '--cap-surface-raised': 'var(--vscode-editorWidget-background, var(--cap-surface))',
             '--cap-text': 'var(--vscode-editor-foreground)',
+            '--cap-text-muted': 'var(--vscode-descriptionForeground)',
+            '--cap-border':
+              'var(--vscode-contrastBorder, color-mix(in srgb, var(--cap-text) 15%, transparent))',
+            '--cap-border-strong':
+              'var(--vscode-contrastBorder, color-mix(in srgb, var(--cap-text) 40%, transparent))',
+            '--cap-code-border': 'var(--vscode-contrastBorder, transparent)',
+            '--cap-frontmatter-border': 'var(--cap-border-subtle)',
             '--cap-accent': 'var(--vscode-textLink-foreground)',
+            '--cap-focus': 'var(--vscode-focusBorder)',
+            '--cap-control-ghost-hover': 'var(--vscode-toolbar-hoverBackground)',
+            '--cap-font-ui': 'var(--vscode-font-family)',
             '--cap-font-mono': 'var(--vscode-editor-font-family)',
           },
           // Keep history in the TextDocument, including after a source edit.
@@ -178,7 +220,8 @@ async function start() {
               { type: 'disable', targetRuleId: 'editor.history.redo.default' },
             ],
           },
-          handleLinkClick: () => {},
+          linkOpenMode: 'click',
+          handleLinkClick: openLink,
         })
         editor.subscribeDocumentChange(publish)
         renderControls()
@@ -195,6 +238,10 @@ async function start() {
   }
 
   window.addEventListener('message', ({ data }: MessageEvent<HostMessage>) => {
+    if (data?.type === 'revealAnchor') {
+      void revealAnchor(data.fragment)
+      return
+    }
     if (data?.type === 'settings') {
       settings = data.settings
       document.documentElement.lang = settings.language
@@ -265,6 +312,8 @@ async function start() {
     'pagehide',
     () => {
       theme.disconnect()
+      scroll.removeEventListener('click', handleLinkEvent)
+      scroll.removeEventListener('auxclick', handleLinkEvent)
       controls.unmount()
       editor?.destroy()
     },

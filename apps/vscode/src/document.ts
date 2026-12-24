@@ -21,12 +21,15 @@ export interface Edit {
 export type HostMessage =
   | Snapshot
   | { type: 'settings'; settings: EditorSettings }
+  | { type: 'revealAnchor'; fragment: string }
   | { type: 'rejected' }
   | { type: 'draftOpened'; ok: boolean }
   | { type: 'flush'; id: number }
 export type ViewMessage =
   | Edit
   | { type: 'ready' }
+  | { type: 'openLink'; href: string }
+  | { type: 'anchorNotFound' }
   | { type: 'closeOutline' }
   | { type: 'recoverDraft'; text: string }
   | { type: HistoryDirection }
