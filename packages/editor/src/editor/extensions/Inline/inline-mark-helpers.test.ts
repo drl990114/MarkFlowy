@@ -114,6 +114,7 @@ const parserRules: ParserRule[] = [
   { getText: (token) => token.content, token: 'text', type: ParserRuleType.text },
   { getText: (token) => token.content, token: 'inline', type: ParserRuleType.text },
   { getText: () => '\n', token: 'softbreak', type: ParserRuleType.text },
+  { getText: (token) => token.content, token: 'hardbreak', type: ParserRuleType.text },
   ...excludeHtmlInlineNodes.map(
     (token): ParserRule => ({ token, type: ParserRuleType.inline }),
   ),
@@ -278,6 +279,11 @@ const inlineSyntaxCases = [
     name: 'code nested in strong',
   },
   { expectedMarks: ['mdText'], markdown: 'line  \nbreak', name: 'hard line break source' },
+  {
+    expectedMarks: ['mdText', 'mdMark'],
+    markdown: 'line\\\nbreak',
+    name: 'hard line break with a backslash',
+  },
   { expectedMarks: ['mdText'], markdown: 'line\nbreak', name: 'soft line break source' },
   { expectedMarks: ['mdText'], markdown: 'AT&amp;T', name: 'character entity source' },
   { expectedMarks: ['mdText'], markdown: '\\*escaped punctuation\\*', name: 'escaped punctuation' },

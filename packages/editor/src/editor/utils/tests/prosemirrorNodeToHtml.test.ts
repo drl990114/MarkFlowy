@@ -461,4 +461,21 @@ describe('enhanceProsemirrorHtml', () => {
       delegate.manager.destroy()
     }
   })
+
+  test('renders the text after a hard line break in preview HTML', async () => {
+    const delegate = createWysiwygDelegate()
+
+    try {
+      const doc = delegate.stringToDoc('Name: Ann  \nCity: Rome\\\nAge: 30\n\nNext')
+      const container = parseHtml(await rmeProsemirrorNodeToHtml(doc, {}))
+      const paragraphs = container.querySelectorAll('p')
+
+      expect(paragraphs).toHaveLength(2)
+      expect(paragraphs[0].textContent).toBe('Name: Ann  \nCity: Rome\\\nAge: 30')
+      expect(paragraphs[0].querySelectorAll('.md-mark')).toHaveLength(1)
+      expect(paragraphs[0].querySelector('.md-mark')?.textContent).toBe('\\')
+    } finally {
+      delegate.manager.destroy()
+    }
+  })
 })
