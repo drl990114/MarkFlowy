@@ -10,10 +10,9 @@ vi.mock('@/i18n', () => ({
   i18n: { language: 'en', dir: () => 'ltr', on: () => {}, off: () => {}, t: (key: string) => key },
 }))
 afterEach(cleanup)
-const rangeGeometry = ['getClientRects', 'getBoundingClientRect'].map((name) => [
-  name,
-  Object.getOwnPropertyDescriptor(Range.prototype, name),
-] as const)
+const rangeGeometry = ['getClientRects', 'getBoundingClientRect'].map(
+  (name) => [name, Object.getOwnPropertyDescriptor(Range.prototype, name)] as const,
+)
 beforeAll(() => {
   // CodeMirror needs Range geometry, which jsdom does not implement.
   Object.defineProperties(Range.prototype, {
@@ -109,9 +108,11 @@ describe('Capricorn instance themes', () => {
       expectRuntimeBinding(highlighted, 'color', '--cap-highlight-foreground')
     }
     view.rerender(content(dark))
-    await waitFor(() => expect(instance.style.getPropertyValue('--cap-highlight-background')).toBe(
-      `var(--mf-theme-editor-highlight-background, ${dark['editor.highlight.background']})`,
-    ))
+    await waitFor(() =>
+      expect(instance.style.getPropertyValue('--cap-highlight-background')).toBe(
+        `var(--mf-theme-editor-highlight-background, ${dark['editor.highlight.background']})`,
+      ),
+    )
     expect(instance.style.getPropertyValue('--cap-highlight-foreground')).toBe(
       `var(--mf-theme-editor-highlight-foreground, ${dark['editor.highlight.foreground']})`,
     )
@@ -217,20 +218,37 @@ describe('Capricorn instance themes', () => {
     const view = render(
       <Host tokens={dark} colorScheme='dark' markdown={markdown} onEditor={onEditor} />,
     )
-    await waitFor(() => {
-      expect(view.container.querySelector('.capricorn-live-preview-block--math button[aria-expanded]')).toBeTruthy()
-      expect(onEditor).toHaveBeenCalled()
-    }, { timeout: 15000 })
+    await waitFor(
+      () => {
+        expect(
+          view.container.querySelector('.capricorn-live-preview-block--math button[aria-expanded]'),
+        ).toBeTruthy()
+        expect(onEditor).toHaveBeenCalled()
+      },
+      { timeout: 15000 },
+    )
     const adapter = onEditor.mock.calls.find((call) => call[0])![0] as CapricornRuntimeAdapter
     const initialHistory = adapter.getUiState().canUndo
-    fireEvent.click(view.container.querySelector('.capricorn-live-preview-block--math button[aria-expanded]')!)
+    const toggle = view.container.querySelector<HTMLButtonElement>(
+      '.capricorn-live-preview-block--math button[aria-expanded]',
+    )!
+    // A synthetic click alone leaves jsdom's document unfocused, so the source pane closes.
+    toggle.focus()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
     const tokenWithText = (role: string, text: string) =>
-      Array.from(view.container.querySelectorAll(`.capricorn-live-preview-block--math .cm-line .cap-syntax-${role}`))
-        .find((token) => token.textContent === text)
-    await waitFor(() => {
-      expect(tokenWithText('tag', '\\begin')).toBeTruthy()
-      expect(tokenWithText('keyword', 'bmatrix')).toBeTruthy()
-    }, { timeout: 15000 })
+      Array.from(
+        view.container.querySelectorAll(
+          `.capricorn-live-preview-block--math .cm-line .cap-syntax-${role}`,
+        ),
+      ).find((token) => token.textContent === text)
+    await waitFor(
+      () => {
+        expect(tokenWithText('tag', '\\begin')).toBeTruthy()
+        expect(tokenWithText('keyword', 'bmatrix')).toBeTruthy()
+      },
+      { timeout: 15000 },
+    )
     const instance = view.container.querySelector<HTMLElement>('[data-cap-content]')!
     expect(instance.getAttribute('data-cap-color-scheme')).toBe('dark')
     expect(instance.style.getPropertyValue('--cap-code-token-tag')).toBe(

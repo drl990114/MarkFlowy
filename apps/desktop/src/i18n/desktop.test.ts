@@ -41,6 +41,10 @@ it.each(Object.keys(locales))(
   async (language) => {
     await i18nInit({ lng: language })
     for (const key of [
+      'livePreview.done',
+      'livePreview.empty',
+      'livePreview.updating',
+      'livePreview.previous',
       'image.title',
       'image.properties',
       'image.resize',
