@@ -1,5 +1,6 @@
 import type { LazyStore } from '@tauri-apps/plugin-store'
 import { z } from 'zod'
+import { EditorComposingError } from '@/components/EditorArea/editorSnapshotRegistry'
 import useFileCacheStore, { getFileObject } from '@/helper/files'
 import { createFile } from '@/helper/filesys'
 import { logger } from '@/helper/logger'
@@ -124,7 +125,15 @@ export function createWindowSessionPersistence(store: SessionStore, windowLabel:
     const rootPath = initial.folderData?.[0]?.path
     const metadataRevision = useFileCacheStore.getState().metadataRevision
     const dirtyStates = useEditorStateStore.getState().idStateMap
-    const drafts = await captureProtectedDraftSession()
+    let drafts: WindowSession['drafts']
+    try {
+      drafts = await captureProtectedDraftSession()
+    } catch (error) {
+      // A forced flush clears the timer too. Reject it, but keep the next
+      // background snapshot scheduled even if the composition is canceled.
+      if (error instanceof EditorComposingError) schedule()
+      throw error
+    }
     const state = useEditorStore.getState()
     if (
       state.editorLayout !== initial.editorLayout ||
@@ -163,7 +172,9 @@ export function createWindowSessionPersistence(store: SessionStore, windowLabel:
     if (disposed) return
     clearTimeout(timer)
     timer = setTimeout(() => {
-      void flush().catch((error) => logger.error('Failed to preserve window session', error))
+      void flush().catch((error) => {
+        if (!(error instanceof EditorComposingError)) logger.error('Failed to preserve window session', error)
+      })
     }, 800)
   }
   const unsubscribe = useEditorStore.subscribe((state, previous) => {
@@ -200,9 +211,9 @@ export function createWindowSessionPersistence(store: SessionStore, windowLabel:
       unsubscribeRecent()
       window.removeEventListener('focus', focus)
       window.removeEventListener('blur', blur)
-      await tail.catch((error) =>
-        logger.error('Failed to finish window session persistence', error),
-      )
+      await tail.catch((error) => {
+        if (!(error instanceof EditorComposingError)) logger.error('Failed to finish window session persistence', error)
+      })
     },
   }
 }

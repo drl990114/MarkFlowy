@@ -1,5 +1,11 @@
 import { InstanceResourceRegistry } from './instanceResourceRegistry'
 
+export class EditorComposingError extends Error {
+  constructor() {
+    super('Finish composing before using this action.')
+  }
+}
+
 export interface EditorSnapshotSource {
   canRead: () => boolean
   flush: () => boolean
@@ -102,7 +108,7 @@ export class EditorSnapshotRegistry {
   }
 
   flushForRead(fileId: string): void {
-    if (!this.canRead(fileId)) throw new Error('Finish composing before using this action.')
+    if (!this.canRead(fileId)) throw new EditorComposingError()
     if (!this.flush(fileId)) {
       throw new Error('Could not read the latest editor content. Please try again.')
     }

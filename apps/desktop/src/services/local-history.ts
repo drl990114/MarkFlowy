@@ -7,7 +7,7 @@ import { create } from 'zustand'
 import { fileSaveCoordinator } from '@/components/EditorArea/fileSaveCoordinator'
 import { getFileObject, releaseFileContent } from '@/helper/files'
 import type { IFile } from '@/helper/filesys'
-import { editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
+import { EditorComposingError, editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
 import { getPathIdentityKey, rebaseFilePath } from '@/helper/pathIdentity'
 import { logger } from '@/helper/logger'
 import useEditorStore from '@/stores/useEditorStore'
@@ -254,6 +254,11 @@ function captureLatest(fileId: string): Promise<void> {
       state.pending = false
       await capture(fileId)
     }
+  }).catch((error) => {
+    // Cancellation may produce no new edit. Keep the pending task even when
+    // an explicit flush canceled its timer, but still reject that flush.
+    if (error instanceof EditorComposingError) tasks.get(fileId)?.()
+    throw error
   }).finally(() => {
     if (captures.get(fileId) === state) captures.delete(fileId)
   })
@@ -291,6 +296,7 @@ export function protectLocalEdit(fileId: string) {
     task = debounce(
       () => {
         void captureLatest(fileId).catch((error) => {
+          if (error instanceof EditorComposingError) return
           status(fileId, 'failed')
           logger.error('Draft protection failed', error)
         })

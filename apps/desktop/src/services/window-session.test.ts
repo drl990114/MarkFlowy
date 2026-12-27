@@ -3,6 +3,8 @@ import { invoke } from '@tauri-apps/api/core'
 import type { LazyStore } from '@tauri-apps/plugin-store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import useFileCacheStore, { getFileObject } from '@/helper/files'
+import { editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
+import { logger } from '@/helper/logger'
 import { updateFile } from '@/helper/filesys'
 import useEditorStore, { type EditorLayoutNode } from '@/stores/useEditorStore'
 import useEditorStateStore from '@/stores/useEditorStateStore'
@@ -70,6 +72,36 @@ const disk = () => {
 }
 
 describe('document-first sessions', () => {
+  it('retries a scheduled snapshot after canceled composition without another edit', async () => {
+    vi.useFakeTimers()
+    const { store, data } = disk()
+    restoreWindowDocuments({
+      version: 1, windowLabel: 'main',
+      files: [{ id: 'a', name: 'a.md', path: '/a.md' }],
+      editorLayout: { type: 'leaf', id: 'group', opened: ['a'], activeId: 'a' },
+      drafts: { version: 1, documents: [] },
+    })
+    updateFile({ id: 'a', content: 'committed text' })
+    useEditorStateStore.getState().setIdStateMap('a', { hasUnsavedChanges: true })
+    let composing = true
+    const unregister = editorSnapshotRegistry.register('a', 'view', {
+      canRead: () => !composing, isVisible: () => true, hasPending: () => false,
+      flush: () => true, onSyncDemandChanged: () => {},
+    })
+    cleanups.push(async () => unregister())
+    vi.mocked(logger.error).mockClear()
+    const persistence = createWindowSessionPersistence(store, 'main')
+    cleanups.push(persistence.dispose)
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(data.has(windowSessionKey('main'))).toBe(false)
+    expect(logger.error).not.toHaveBeenCalled()
+    await expect(persistence.flush()).rejects.toThrow('Finish composing')
+    composing = false
+    await vi.advanceTimersByTimeAsync(800)
+    expect((await readWindowSession(store, 'main'))?.drafts.documents)
+      .toMatchObject([{ id: 'a', content: 'committed text' }])
+  })
+
   it('preserves closed recent files and the active file across an update restart', async () => {
     const { store } = disk()
     restoreWindowDocuments({

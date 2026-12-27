@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as SnapshotModule from '@/components/EditorArea/editorSnapshotRegistry'
 import type * as HistoryModule from './local-history'
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +24,8 @@ vi.mock('@/helper/files', () => ({
   getFileObject: () => mocks.file ?? { id: 'file', name: 'note.md', path: mocks.path, kind: 'file' },
   releaseFileContent: mocks.release,
 }))
-vi.mock('@/components/EditorArea/editorSnapshotRegistry', () => ({
+vi.mock('@/components/EditorArea/editorSnapshotRegistry', async (importOriginal) => ({
+  ...(await importOriginal<typeof SnapshotModule>()),
   editorSnapshotRegistry: { hasSources: mocks.hasSources },
 }))
 vi.mock('@/stores/useEditorStore', () => ({
@@ -236,6 +238,24 @@ describe('background draft protection', () => {
     expect(history.isHistoryAutosavePaused('file')).toBe(false)
     expect(calls('finishDraft').at(-1)).toMatchObject({ writer: saved.writer })
     expect(calls('finishDraft').at(-1).sequence).toBeGreaterThan(saved.sequence)
+  })
+
+  it('retries a pending draft after IME cancellation even without another edit', async () => {
+    const { EditorComposingError } = await import('@/components/EditorArea/editorSnapshotRegistry')
+    let composing = true
+    mocks.read.mockImplementation(() => {
+      if (composing) throw new EditorComposingError()
+      return mocks.content
+    })
+    history.protectLocalEdit('file')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(calls('draft')).toEqual([])
+    expect(history.useHistoryProtection.getState().status.file).toBe('pending')
+    await expect(history.flushDraftProtection('file')).rejects.toThrow(EditorComposingError)
+    composing = false
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls('draft')).toMatchObject([{ content: 'draft' }])
+    expect(history.useHistoryProtection.getState().status.file).toBe('protected')
   })
 
   it('reports disk failures and retries the newest text', async () => {
