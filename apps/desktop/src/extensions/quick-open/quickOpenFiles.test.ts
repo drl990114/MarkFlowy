@@ -47,6 +47,19 @@ beforeEach(() => {
 })
 
 describe('Quick Open file inventory', () => {
+  it('relativizes Windows paths by component even when the root expands in lowercase', () => {
+    const root = 'C:\\İzmir'
+    const path = root + '\\docs\\Not.md'
+    useRecentFilesStore.setState({ rootPath: root, entries: [{ path }] })
+    const recent = getRecentQuickOpenFiles(root)
+    expect(recent[0]).toMatchObject({ relativePath: 'docs/Not.md', path })
+    const note = createFile({ name: 'Not.md', path, content: 'note' })
+    useEditorStore.getState().openFileInGroup('group', note.id)
+    const opened = getOpenedQuickOpenFiles(root)
+    expect(opened[0]).toMatchObject({ relativePath: 'docs/Not.md', path })
+    expect(rankQuickOpenFiles(opened, 'docs/not')).toEqual(opened)
+  })
+
   it('shows shared recent files regardless of the active workspace', () => {
     useRecentFilesStore.setState({
       shared: true,

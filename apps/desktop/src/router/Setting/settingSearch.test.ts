@@ -3,7 +3,6 @@ import { getSettingMap } from './settingMap'
 import {
   createSettingSearchIndex,
   filterSettingSearchEntries,
-  getSettingSearchPath,
 } from './settingSearch'
 
 vi.mock('@/services/windows', () => ({
@@ -31,19 +30,68 @@ const translations: Record<string, string> = {
 const translate = (key: string) => translations[key] ?? key
 
 describe('settings search index', () => {
-  const entries = createSettingSearchIndex(getSettingMap())
+  const entries = createSettingSearchIndex(getSettingMap(), translate)
+
+  it('reuses translated labels for every query and refreshes them for the next language', () => {
+    const t = vi.fn(translate)
+    const index = createSettingSearchIndex(getSettingMap(), t)
+    const labels = new Set(t.mock.calls.map(([key]) => key))
+    expect(t).toHaveBeenCalledTimes(labels.size)
+    t.mockClear()
+    for (const query of ['save', 'save interval', 'general', 'google']) {
+      expect(filterSettingSearchEntries(index, query).length).toBeGreaterThan(0)
+    }
+    expect(t).not.toHaveBeenCalled()
+
+    const localized = createSettingSearchIndex(getSettingMap(), (key) => {
+      if (key === 'settings.general.autosave.autosaveInterval.label') return 'İlk satır'
+      if (key === 'settings.general.label') return 'Yapı'
+      return translate(key)
+    })
+    for (const query of ['ilk satır', 'İlk Satır', 'ILK SATIR', 'I\u0307lk satir']) {
+      expect(filterSettingSearchEntries(localized, query)).toContainEqual(
+        expect.objectContaining({ settingKey: 'autosave_interval', title: 'İlk satır' }),
+      )
+    }
+    expect(filterSettingSearchEntries(localized, 'api key').length).toBeGreaterThan(0)
+    expect(filterSettingSearchEntries(localized, 'API').map((entry) => entry.categoryKey))
+      .not.toContain('general')
+    expect(filterSettingSearchEntries(localized, 'save interval')).toEqual([])
+  })
+
+  it('finds an ASCII initialism typed with a Turkish dotless i when no literal result exists', () => {
+    const index = createSettingSearchIndex(getSettingMap(), (key) =>
+      key === 'settings.ai.Google.api_key.label' ? 'API Anahtarı' : translate(key),
+    )
+    expect(filterSettingSearchEntries(index, 'apı anahtarı')).toContainEqual(
+      expect.objectContaining({ title: 'API Anahtarı' }),
+    )
+  })
+
+  it.each(['Görünüm', 'الأول'])('matches canonically equivalent %s labels without changing the title', (word) => {
+    for (const title of [word, word.normalize('NFD')]) {
+      const localized = createSettingSearchIndex(getSettingMap(), (key) =>
+        key === 'settings.general.autosave.autosaveInterval.label' ? title : translate(key),
+      )
+      for (const query of [word, word.normalize('NFD')]) {
+        expect(filterSettingSearchEntries(localized, query)).toContainEqual(
+          expect.objectContaining({ settingKey: 'autosave_interval', title }),
+        )
+      }
+    }
+  })
 
   it('matches field titles and descriptions and preserves their path', () => {
-    const titleResult = filterSettingSearchEntries(entries, 'save interval', translate).find(
+    const titleResult = filterSettingSearchEntries(entries, 'save interval').find(
       (entry) => entry.settingKey === 'autosave_interval',
     )
-    const descriptionResult = filterSettingSearchEntries(entries, 'how often', translate).find(
+    const descriptionResult = filterSettingSearchEntries(entries, 'how often').find(
       (entry) => entry.settingKey === 'autosave_interval',
     )
 
     expect(titleResult).toBeDefined()
     expect(descriptionResult).toBeDefined()
-    expect(getSettingSearchPath(titleResult!, translate)).toEqual(['General', 'Auto Save'])
+    expect(titleResult!.path).toEqual(['General', 'Auto Save'])
   })
 
   it('keeps provider identity so a result can open and focus the right AI tab', () => {
@@ -54,11 +102,11 @@ describe('settings search index', () => {
       childId: 'google',
       settingKey: 'extensions_google_apikey',
     })
-    expect(getSettingSearchPath(result!, translate)).toEqual(['AI', 'Provider', 'Google'])
+    expect(result!.path).toEqual(['AI', 'Provider', 'Google'])
   })
 
   it('includes fields rendered outside the declarative setting map', () => {
-    const results = filterSettingSearchEntries(entries, 'dark theme', translate)
+    const results = filterSettingSearchEntries(entries, 'dark theme')
 
     expect(results).toContainEqual(
       expect.objectContaining({ categoryKey: 'display', settingKey: 'dark_theme' }),
@@ -66,21 +114,21 @@ describe('settings search index', () => {
   })
 
   it('returns no results for a blank query', () => {
-    expect(filterSettingSearchEntries(entries, '   ', translate)).toEqual([])
+    expect(filterSettingSearchEntries(entries, '   ')).toEqual([])
   })
 
   it('finds Theme Store as a separate settings category', () => {
     expect(getSettingMap()).toHaveProperty('themeStore')
-    expect(filterSettingSearchEntries(entries, 'Theme Store', translate)).toContainEqual(
+    expect(filterSettingSearchEntries(entries, 'Theme Store')).toContainEqual(
       expect.objectContaining({ categoryKey: 'themeStore', kind: 'category' }),
     )
   })
 
   it('finds the PDF browser setting from browser names and reveals the PDF group', () => {
-    const result = filterSettingSearchEntries(entries, 'chromium', translate).find(
+    const result = filterSettingSearchEntries(entries, 'chromium').find(
       (entry) => entry.settingKey === 'pdf_browser_executable_path',
     )
     expect(result).toMatchObject({ categoryKey: 'export', groupKey: 'pdf' })
-    expect(getSettingSearchPath(result!, translate)).toEqual(['Export', 'PDF export'])
+    expect(result!.path).toEqual(['Export', 'PDF export'])
   })
 })

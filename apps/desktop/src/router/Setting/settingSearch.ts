@@ -138,7 +138,20 @@ const createFieldEntry = ({
   }
 }
 
-export const createSettingSearchIndex = (settingMap: SettingData): SettingSearchEntry[] => {
+interface LocalizedSettingEntry extends SettingSearchEntry {
+  title: string
+  description?: string
+  path: string[]
+  searchText: string
+}
+
+// Lowercasing İ can produce i + combining dot, independently of the OS locale.
+const normalizeSearch = (text: string) => text.normalize('NFC').toLowerCase().replaceAll('i\u0307', 'i')
+
+export const createSettingSearchIndex = (
+  settingMap: SettingData,
+  translate: Translate,
+): LocalizedSettingEntry[] => {
   const entries: SettingSearchEntry[] = []
   const categories = Object.entries(settingMap) as [SettingCategoryKey, unknown][]
 
@@ -224,34 +237,41 @@ export const createSettingSearchIndex = (settingMap: SettingData): SettingSearch
     if (!existingFieldIds.has(entry.id)) entries.push(entry)
   })
 
-  return entries
-}
+  const labels = new Map<string, string>()
+  const label = (key: string) => {
+    let text = labels.get(key)
+    if (text === undefined) {
+      text = translate(key)
+      labels.set(key, text)
+    }
+    return text
+  }
 
-export const getSettingSearchPath = (entry: SettingSearchEntry, translate: Translate): string[] => {
-  return [entry.categoryI18nKey, entry.groupI18nKey, entry.childI18nKey]
-    .filter((key): key is string => Boolean(key))
-    .map(translate)
-}
-
-export const filterSettingSearchEntries = (
-  entries: SettingSearchEntry[],
-  query: string,
-  translate: Translate,
-): SettingSearchEntry[] => {
-  const normalizedQuery = query.trim().toLocaleLowerCase()
-  if (!normalizedQuery) return []
-
-  return entries.filter((entry) => {
-    const searchableText = [
-      translate(entry.titleI18nKey),
-      entry.descI18nKey ? translate(entry.descI18nKey) : '',
-      ...getSettingSearchPath(entry, translate),
-    ]
-      .join('\n')
-      .toLocaleLowerCase()
-
-    return searchableText.includes(normalizedQuery)
+  return entries.map((entry) => {
+    const title = label(entry.titleI18nKey)
+    const description = entry.descI18nKey ? label(entry.descI18nKey) : undefined
+    const path = [entry.categoryI18nKey, entry.groupI18nKey, entry.childI18nKey]
+      .filter((key): key is string => Boolean(key))
+      .map(label)
+    return {
+      ...entry,
+      title,
+      description,
+      path,
+      searchText: normalizeSearch([title, description, ...path].join('\n')),
+    }
   })
+}
+
+export const filterSettingSearchEntries = (entries: LocalizedSettingEntry[], query: string) => {
+  const normalizedQuery = normalizeSearch(query.trim())
+  if (!normalizedQuery) return []
+  const matches = entries.filter((entry) => entry.searchText.includes(normalizedQuery))
+  // Allow either keyboard to find "satır" or "API". Prefer literal matches
+  // so a search for "API" does not also return unrelated words like "yapı".
+  if (matches.length || !/[iı]/.test(normalizedQuery)) return matches
+  const fallback = normalizedQuery.replaceAll('ı', 'i')
+  return entries.filter((entry) => entry.searchText.replaceAll('ı', 'i').includes(fallback))
 }
 
 const normalizeAnchorPart = (value: string) =>

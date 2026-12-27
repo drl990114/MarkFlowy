@@ -1,4 +1,4 @@
-import { defaultFilter } from 'cmdk'
+import { commandFilter } from '@/components/ui/command-filter'
 
 export interface SearchableCommand {
   id: string
@@ -21,9 +21,9 @@ export function rankPaletteCommands<T extends SearchableCommand>(
       index,
       score: Math.max(
         ...[command.label, ...command.keywords, command.categoryLabel, command.id].map((label) =>
-          defaultFilter(label, search),
+          commandFilter(label, search),
         ),
-        defaultFilter(`${command.categoryLabel} ${command.label}`, search, [...command.keywords]) *
+        commandFilter(`${command.categoryLabel} ${command.label}`, search, [...command.keywords]) *
           0.95,
       ),
     }))

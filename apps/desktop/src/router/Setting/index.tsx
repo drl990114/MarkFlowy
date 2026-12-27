@@ -30,7 +30,6 @@ import {
   createSettingSearchIndex,
   filterSettingSearchEntries,
   getSettingGroupAnchorId,
-  getSettingSearchPath,
   type SettingCategoryKey,
   type SettingSearchEntry,
 } from './settingSearch'
@@ -99,10 +98,12 @@ function Setting({ navigationRequest }: SettingProps) {
   const categoryHeadingRef = useRef<HTMLHeadingElement>(null)
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const normalizedSearchQuery = deferredSearchQuery.trim()
-  const searchEntries = useMemo(() => createSettingSearchIndex(settingMap), [settingMap])
-  const searchResults = normalizedSearchQuery
-    ? filterSettingSearchEntries(searchEntries, normalizedSearchQuery, t)
-    : []
+  const searching = Boolean(normalizedSearchQuery)
+  const searchEntries = useMemo(
+    () => (searching ? createSettingSearchIndex(settingMap, t) : []),
+    [searching, settingMap, t],
+  )
+  const searchResults = filterSettingSearchEntries(searchEntries, normalizedSearchQuery)
 
   const curGroup = settingMap[curGroupKey] as Setting.SettingGroup
   const contentGroupKey = curGroupKey === 'themeStore' ? 'display' : curGroupKey
@@ -383,7 +384,7 @@ function Setting({ navigationRequest }: SettingProps) {
               <ul className='m-0 list-none p-0'>
                 {searchResults.map((entry) => {
                   const navigationItemId = getNavigationItemId('setting-search-result', entry.id)
-                  const path = [t('settings.label'), ...getSettingSearchPath(entry, t)]
+                  const path = [t('settings.label'), ...entry.path]
 
                   return (
                     <li key={entry.id}>
@@ -400,11 +401,11 @@ function Setting({ navigationRequest }: SettingProps) {
                         onClick={() => handleSearchResultSelect(entry)}
                       >
                         <span className='block w-full truncate text-ui-control font-medium'>
-                          {t(entry.titleI18nKey)}
+                          {entry.title}
                         </span>
-                        {entry.descI18nKey ? (
+                        {entry.description ? (
                           <span className='mt-0.5 block w-full truncate text-ui-caption text-muted-foreground'>
-                            {t(entry.descI18nKey)}
+                            {entry.description}
                           </span>
                         ) : null}
                         <span className='mt-0.5 block w-full truncate text-ui-caption text-muted-foreground'>

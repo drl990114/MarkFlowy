@@ -3,8 +3,13 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { SearchIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '../lib/cn';
+import { commandFilter } from './command-filter';
 
-export function CommandRoot({ className, ...props }: ComponentProps<typeof CommandPrimitive>) {
+// cmdk scores a newly registered item even with shouldFilter=false.
+// The host already ranked those items and owns the result order.
+const matchAll = () => 1;
+
+export function CommandRoot({ className, filter, ...props }: ComponentProps<typeof CommandPrimitive>) {
   const componentStyle = useComponentThemeStyle(props.style);
 
   return (
@@ -15,6 +20,7 @@ export function CommandRoot({ className, ...props }: ComponentProps<typeof Comma
       )}
       data-mf-component=""
       data-slot="command"
+      filter={filter ?? (props.shouldFilter === false ? matchAll : commandFilter)}
       {...props}
       style={componentStyle}
     />

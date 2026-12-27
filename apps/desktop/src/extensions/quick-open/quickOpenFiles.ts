@@ -1,6 +1,6 @@
 import { getFileObject, getFileObjectByPath, getFileIdsByPathIdentity } from '@/helper/files'
 import { createFile, type IFile } from '@/helper/filesys'
-import { getPathIdentityKey } from '@/helper/pathIdentity'
+import { getPathIdentityKey, getRelativeFilePath } from '@/helper/pathIdentity'
 import useEditorStore from '@/stores/useEditorStore'
 import useRecentFilesStore, { getRecentFileKey } from '@/stores/useRecentFilesStore'
 import { invoke } from '@tauri-apps/api/core'
@@ -18,9 +18,7 @@ interface SearchFile {
 
 function relativePath(path: string, rootPath?: string): string {
   if (!rootPath) return path
-  const root = getPathIdentityKey(rootPath)
-  const prefix = root.endsWith('/') ? root : `${root}/`
-  return getPathIdentityKey(path).startsWith(prefix) ? path.slice(prefix.length) : path
+  return getRelativeFilePath(path, rootPath) ?? path
 }
 
 export function getOpenedQuickOpenFiles(rootPath?: string): QuickOpenFile[] {

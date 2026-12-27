@@ -8,6 +8,24 @@ const commands = [
 ]
 
 describe('command palette search', () => {
+  it.each(['Özet', 'أوراق'])('matches decomposed %s labels and keywords', (word) => {
+    const label = word.normalize('NFD')
+    const entries = [{ id: 'first', label, categoryLabel: '', keywords: [] }]
+    expect(rankPaletteCommands(entries, word, [])).toEqual(entries)
+    const alias = [{ id: 'next', label: 'Item', categoryLabel: '', keywords: [word] }]
+    expect(rankPaletteCommands(alias, label, [])).toEqual(alias)
+  })
+
+  it('scores Turkish labels and repeated characters without overflowing cmdk', () => {
+    const entries = [
+      { id: 'first', label: 'İlk', categoryLabel: 'Düzen', keywords: ['İstanbul'] },
+    ]
+    for (const query of ['ilk', 'İll', 'İss', 'İstanbul']) {
+      expect(rankPaletteCommands(entries, query, [])).toEqual(entries)
+    }
+    expect(rankPaletteCommands(entries, 'İzmir', [])).toEqual([])
+  })
+
   it('matches local names, English names, aliases, categories and IDs', () => {
     for (const query of ['粗体', 'bold', 'STRONG', '编辑'])
       expect(rankPaletteCommands(commands, query, [])[0].id).toBe('bold')

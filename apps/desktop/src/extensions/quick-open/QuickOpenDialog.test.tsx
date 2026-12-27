@@ -168,6 +168,16 @@ describe('Quick Open dialog', () => {
     expect(openQuickOpenFile).toHaveBeenCalledWith(file('docs/beta.md'))
   })
 
+  it('mounts and opens a ranked Turkish result without a second fuzzy match on its ID', async () => {
+    const note = file('Archive/İstanbul.md')
+    vi.mocked(loadQuickOpenFiles).mockResolvedValue([note])
+    await open()
+    await type('İss')
+    expect(names()).toEqual(['İstanbul.mdArchive/İstanbul.md'])
+    await key('Enter')
+    expect(openQuickOpenFile).toHaveBeenCalledWith(note)
+  })
+
   it('allows a pointer to open a result', async () => {
     await open()
     await act(async () => document.querySelector<HTMLElement>('[cmdk-item]')!.click())

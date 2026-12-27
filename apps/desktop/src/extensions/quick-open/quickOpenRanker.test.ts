@@ -32,6 +32,43 @@ class WorkerStub {
 afterEach(() => vi.useRealTimers())
 
 describe('Quick Open asynchronous ranking', () => {
+  it.each(['Özet', 'أوراق', 'Şablon'])('matches composed and decomposed %s across paths', async (word) => {
+    for (const [name, query] of [[word, word.normalize('NFD')], [word.normalize('NFD'), word]]) {
+      const file = { id: 'original', name: name + '.md', relativePath: name + '/doc.md' }
+      const candidates = createQuickOpenCandidates([file])
+      for (const search of [query + '.md', query + '/doc']) {
+        expect(rankQuickOpenFiles([file], search)[0]).toBe(file)
+        expect(await runQuickOpenRanking(candidates, search, [], () => false)).toEqual([0])
+      }
+      expect(candidates[0]).toMatchObject(file)
+    }
+  })
+
+  it('normalizes dotted I for scoring without changing the displayed name or path', async () => {
+    const note = { id: 'tr', name: 'İstanbul.md', relativePath: 'İlk/İstanbul.md' }
+    const candidates = createQuickOpenCandidates([note])
+    for (const query of ['İss', 'İst', 'ist', 'İlk\\İstanbul', 'I\u0307stanbul']) {
+      expect(rankQuickOpenFiles([note], query)).toEqual([note])
+      expect(await runQuickOpenRanking(candidates, query, [], () => false)).toEqual([0])
+    }
+    expect(rankQuickOpenFiles([note], 'İz')).toEqual([])
+    expect(candidates[0]).toMatchObject(note)
+  })
+
+  it('keeps cmdk matches for transpositions, duplicate keys, punctuation and non-Latin names', () => {
+    const samples = ['abc.md', 'bc-a.md', 'a-bc.md', 'aba.md', 'ملف.md', '学习.md', 'Kelvin.md']
+      .map((name, index) => ({ id: String(index), name, relativePath: index % 2 ? 'folder/' + name : name }))
+    for (const query of ['acb', 'abb', 'a-b', 'a b', 'f/ab', 'K', 'k', 'مل', '学', '.md', 'z']) {
+      const expected = samples.map((file) => ({
+        file,
+        score: Math.max(defaultFilter(file.name, query), defaultFilter(file.relativePath, query) * 0.9),
+      })).filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score || a.file.relativePath.localeCompare(b.file.relativePath))
+        .map(({ file }) => file)
+      expect(rankQuickOpenFiles(samples, query)).toEqual(expected)
+    }
+  })
+
   it.each(['md', '备忘', 'src\\note', '', 'note-1.md', '[missing]'])(
     'preserves complete cmdk scoring, stable ties and recency for %s',
     (query) => {
