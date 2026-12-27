@@ -2,107 +2,71 @@
 
 ## v1.6.0
 
-### Writing with AI
+### Features
 
-- **Review a rewrite before applying it.** Select a passage and choose **Rewrite with AI** to polish, shorten, expand, or translate it. You can also write your own instructions. MarkFlowy sends only the selected Markdown from your document. Compare the two versions, then replace the selection or insert the result below it.
+- Preview AI rewrites, ask about specific Markdown sections, and insert answers into your document.
 
-- **Ask about one section.** Attach a Markdown file in chat and click its name to choose a heading. Pin the section for follow-up questions. If MarkFlowy can no longer identify it, your message stays in the input box until you choose again.
+- Add multiple OpenAI-compatible services, fetch model lists, and test models. Credentials are encrypted locally and cleared when you change the service URL.
 
-- **Bring an answer into your document.** Choose **Use answer** to insert it at the cursor, append it to the document, open it as a new Markdown draft, or quote it in a follow-up.
+- Request Copilot suggestions on demand or pause automatic suggestions for the current window.
 
-- **Decide when Copilot suggests text.** Pause automatic suggestions for the current window from the status bar. In WYSIWYG mode, place the cursor at the end of a paragraph and choose **Suggest now** to request a completion.
+- WYSIWYG mode now auto-closes brackets and wraps selected text in paired symbols.
 
-### AI Connections
+- Math, Mermaid, and HTML blocks now show the source and live preview side by side when space allows.
 
-- Under **Settings → AI → OpenAI**, save multiple named connections to OpenAI-compatible services. Fetch models or enter a model ID manually. **Test model** sends a short message and may incur a charge.
+- Open the current file’s folder in the sidebar from the status bar.
 
-- MarkFlowy uses a key from your system credential store to encrypt saved API keys and custom header values on this device. If prompted, unlock the credential store and save again. **Changing a connection’s address clears its previous credentials.**
+- Choose the body text size for PDF exports. The new default is 11 pt.
 
-- Past conversations stay readable when a model is unavailable. If you choose a model at a different service address, MarkFlowy asks you to confirm the switch.
+- Added Turkish to the desktop app and VS Code extension and improved search for Turkish names.
 
-- File attachments no longer include absolute local paths in the metadata sent to the model.
+### Fixes
 
-### Editing and Navigation
+- Improved editor performance.
 
-- **Wrap selected text as you type.** In WYSIWYG mode, select a word and type `(` to surround it with parentheses, or type `*` twice to make it bold. Opening brackets such as `(`, `[`, and `{` also close automatically at the end of a paragraph.
+- Fixed issues with restoring reading position, highlighting the current heading, indenting lists, and syncing zoom across windows.
 
-- When editing a formula block, Mermaid diagram, or HTML block, the source and preview sit side by side in wide panes and stack in narrow ones. If an edit temporarily breaks the preview, you can still see the last successful result.
+- Fixed incorrect unsaved indicators after undo and missed draft saves when canceling text composition.
 
-- On an empty list item, press `Enter` or `Backspace` to move up one level at a time. At the outermost level, press again to return to a paragraph.
+- Fixed document loading when local images are missing.
 
-- Open a single file’s containing folder from the status bar to browse nearby files in the sidebar. Your current tab and unsaved edits stay in place.
+- Fixed AI model selection and prevented attachments from sending absolute local paths in their metadata.
 
-- Switching tabs or reopening a long document restores the passage you were reading, even if the cursor was elsewhere. The table of contents also follows jumps between sections more reliably.
-
-- Changing the zoom in one window now updates the other windows too.
-
-- Undoing back to the saved version clears the unsaved indicator after MarkFlowy verifies the file on disk. If the file changed externally, your draft stays available.
-
-- When you cancel text composition with an input method, pending edits are still saved to your draft, even if you stop typing.
-
-- A missing local image no longer interrupts document loading. Restore the image and retry it without reopening the file.
-
-### Export and Languages
-
-- **Choose the body text size for PDFs.** In **Print / Export PDF**, choose 10, 11, 12, or 14 pt, or select **Match editor**. The new default is 11 pt.
-
-- PDF, HTML, and image exports omit the vertical guides beside nested lists while keeping bullets, numbers, and task checkboxes.
-
-- Exports preserve paragraph direction in multilingual documents. Arabic letters now join more reliably in JPG images.
-
-- **Turkish is now available** in MarkFlowy Desktop and the VS Code extension. Quick Open, the command palette, and Settings search now handle Turkish names more reliably.
+- Fixed stray list guides, incorrect text direction, and disconnected Arabic letters in exports.
 
 ---
 
-### AI 写作
+### 特性
 
-- **先看改动，再决定是否采用。** 选中文字，点击 **AI 改写**，可以润色、精简、扩写、翻译，也可以自己写修改要求。MarkFlowy 只会把文档中选中的 Markdown 发给模型。对比两个版本后，选择**替换选区**或**插入到下方**。
+- 支持预览 AI 改写结果、引用 Markdown 章节提问，以及将回答直接写入文档。
 
-- **只引用一个章节来提问。** 在聊天中添加 Markdown 文件，点击文件名即可按标题选择章节。后续还要围绕这一节提问，可以将它**固定到当前会话**。如果章节已无法准确定位，MarkFlowy 会保留输入框里的问题，提示你重新选择。
+- 支持配置多个兼容 OpenAI 的服务，获取模型列表并测试模型。凭据在本机加密保存，更改服务地址后需重新填写。
 
-- **把 AI 回答写进文档。** 点击**使用回答**，可以把内容插入到光标处、追加到文末，或用它新建一份 Markdown 草稿。也可以引用这段回答继续追问。
+- Copilot 支持手动补全，也可暂停当前窗口的自动补全。
 
-- **按需使用 Copilot 补全。** 在状态栏里可以暂停当前窗口的自动补全。在所见即所得模式下，把光标放到段尾，选择**立即补全**即可手动获取建议。
+- 所见即所得模式支持自动补全括号，也可用成对符号包裹选中的文字。
 
-### AI 连接
+- 公式块、Mermaid 图表和 HTML 块支持并排显示源码和实时预览。
 
-- 在**设置 → AI → OpenAI** 中，可以为多个兼容 OpenAI 接口的服务分别命名并保存配置。点击**获取模型**或手动输入模型 ID 即可添加模型。**测试模型**会发送一条短消息，可能产生费用。
+- 可在侧栏打开当前文件所在的文件夹。
 
-- MarkFlowy 使用系统凭据库中的密钥，在本机加密保存 API Key 和自定义请求头的值。如果收到提示，请解锁系统凭据库并重新保存配置。**更改并保存服务地址后，原来的密钥和请求头会被清除。**
+- 导出 PDF 时可设置正文字号，默认为 11 pt。
 
-- 模型暂时不可用时，仍可阅读历史对话。切换到其他服务地址的模型前，MarkFlowy 会先请你确认。
+- 桌面版和 VS Code 插件新增土耳其语支持，并优化了土耳其语搜索。
 
-- 发送文件附件时，MarkFlowy 不再把文件在本机的绝对路径作为附件信息发给模型。
+### 修复
 
-### 编辑与导航
+- 编辑器性能优化。
 
-- **给选中的文字加上成对符号。** 在所见即所得模式下，选中一个词，输入 `(` 就能给它加上括号，连按两次 `*` 即可加粗。在段尾输入 `(`、`[` 或 `{` 时，编辑器也会自动补上右括号。
+- 修复阅读位置恢复、目录高亮、列表缩进和多窗口缩放同步问题。
 
-- 编辑块级公式、Mermaid 图表或 HTML 块时，源码和预览在宽栏中左右并排，在窄栏中上下排列。源码暂时不完整、无法渲染时，仍能看到上一次成功的预览。
+- 修复撤销后未保存标记异常、取消输入法选词后草稿可能未及时保存的问题。
 
-- 在空列表项上按 `Enter` 或 `Backspace`，每次只减少一级缩进。退到最外层后再按一次，即可回到普通段落。
+- 修复本地图片缺失导致文档加载中断的问题。
 
-- 单独打开文件后，点击状态栏的**在侧栏打开文件所在文件夹**，就能浏览同一目录下的其他文件。当前标签页和未保存的修改都会保留。
+- 修复 AI 模型选择不生效、附件信息包含本地绝对路径的问题。
 
-- 切回标签页或重新打开长文档时，即使光标停在别处，也能回到上次读到的段落。通过目录跳转时，当前章节的高亮也更准确。
-
-- 在一个窗口调整缩放比例，其他窗口也会同步更新。
-
-- 撤销到上次保存的版本后，MarkFlowy 会核对磁盘文件，确认一致后清除未保存标记。如果文件已被其他程序修改，草稿会继续保留。
-
-- 使用输入法时，即使取消选词后没有继续打字，之前尚未写入草稿的修改也会自动保存到草稿中。
-
-- 缺少本地图片时，文档仍能正常打开。补回图片后可以直接重试，无需重新打开文档。
-
-### 导出与语言
-
-- **自选 PDF 正文字号。** 在**打印 / 导出 PDF** 中，可以选择 10、11、12 或 14 pt，也可以选择**跟随编辑器**。默认字号调整为 11 pt。
-
-- 导出 PDF、HTML 和图片时，嵌套列表旁的竖线会隐藏，项目符号、编号和任务复选框都会保留。
-
-- 导出多语言文档时会保留各段落的文字方向。修复了导出 JPG 时部分阿拉伯字母断开的问题。
-
-- **新增土耳其语界面。** MarkFlowy 桌面版和 VS Code 插件均可选择土耳其语。快速打开、命令面板和设置搜索也能更准确地匹配土耳其语名称。
+- 修复导出时出现多余的列表竖线、文字方向错误和阿拉伯字母断开的问题。
 
 ## v1.5.2
 
