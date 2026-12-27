@@ -2,15 +2,14 @@ import { getPreferredAIModelKey } from '@/extensions/ai/aiModelPreference'
 import {
   aiProviderRegistry,
   aiProviders,
+  getAIConnections,
   isAIProviderConfigured,
   parseAIModelKey,
   parseConfiguredModels,
 } from '@/extensions/ai/aiProvidersService'
+import { resolveSelectedAIModelConfig } from '@/extensions/ai/copilotModelConfig'
 import { aiGenerateTextRequest } from '@/extensions/ai/api'
-import {
-  resolveCopilotModelConfig,
-  resolveSelectedAIModelConfig,
-} from '@/extensions/ai/copilotModelConfig'
+import { getModelRequestOptions } from '@/extensions/ai/providerCredentials'
 import { sleep } from '@/helper'
 import { clipboardRead } from '@/helper/clipboard'
 import { getFileObject } from '@/helper/files'
@@ -19,7 +18,7 @@ import { getImageUrlInTauri } from '@/helper/image'
 import { logger } from '@/helper/logger'
 import type { RemoteImageResources } from '@/helper/remoteImageResources'
 import { useEditorKeybindingStore } from '@/hooks/useKeyboard'
-import { locales } from '@/i18n'
+import { streamCompletion } from '@/extensions/ai/copilot'
 import useAppSettingStore from '@/stores/useAppSettingStore'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { CreateWysiwygDelegateOptions } from 'rme'
@@ -62,8 +61,12 @@ export const createWysiwygDelegateOptions = (
     }
   })
 
-  const preferredProvider = parseAIModelKey(getPreferredAIModelKey())?.providerId
-  const firstConfiguredProvider = aiProviders.find(
+  for (const [id, item] of Object.entries(getAIConnections(settingData))) {
+    supportProviderInfosMap[id] = { models: parseConfiguredModels(item.models) }
+  }
+  const preferred = parseAIModelKey(getPreferredAIModelKey())
+  const preferredProvider = preferred?.connectionId ?? preferred?.providerId
+  const firstConfiguredProvider = Object.keys(supportProviderInfosMap).find(
     (providerId) => supportProviderInfosMap[providerId]?.models.length,
   )
   const defaultSelectProvider =
@@ -124,59 +127,15 @@ export const createWysiwygDelegateOptions = (
                 nodeType: string
               }
             }) => {
-              const currentSettingData = useAppSettingStore.getState().settingData
-              const modelConfig = resolveCopilotModelConfig(currentSettingData)
-
-              const contextPrompt = [
-                context.prevParagraph ? `Previous paragraph: ${context.prevParagraph}` : '',
-                `Current paragraph context:`,
-                `Text before cursor: ${context.textBefore}`,
-                `Text after cursor: ${context.textAfter}`,
-                context.nextParagraph ? `Next paragraph: ${context.nextParagraph}` : '',
-              ]
-                .filter(Boolean)
-                .join('\n')
-
-              logger.info('copilot', contextPrompt)
-              const text = await aiGenerateTextRequest({
-                sdkProvider: modelConfig.providerId,
-                url: modelConfig.apiBase,
-                apiKey: modelConfig.apiKey,
-                model: modelConfig.modelId,
-                messages: [
-                  {
-                    role: 'system',
-                    content:
-                      '## Task: Content Completion, Fill Text at the `{CURSOR}` Position.\n' +
-                      '\n' +
-                      '### Instructions:\n' +
-                      '- You are a world class writing assistant.\n' +
-                      '- Given the current text, context, and the `{CURSOR}` position, provide a suggestion for text completion.\n' +
-                      '- The suggestion must be based on the current text, as well as the text before the cursor.\n' +
-                      '- Output ONLY the missing continuation immediately after the cursor, not a full rewrite.\n' +
-                      '- Never repeat or paraphrase any part of the existing text before or after the cursor.\n' +
-                      '- Write in the same language as the user input (auto-detect from the context). If unclear, default to ' +
-                      `${locales[currentSettingData.language as keyof typeof locales]}.\n` +
-                      '- Continue the writing style and tone of the existing text.\n' +
-                      '- Use Markdown only if already present in the paragraph; do not introduce new headings or lists.\n' +
-                      '- Complete ONLY the current paragraph. Do not start a new paragraph or add unrelated content.\n' +
-                      '- Keep the completion short: at most 2 sentences.\n' +
-                      '- THIS IS NOT A CONVERSATION, SO PLEASE DO NOT ASK QUESTIONS OR PROMPT FOR ADDITIONAL INFORMATION.\n' +
-                      '\n' +
-                      '### Notes:\n' +
-                      '- Never include any annotations such as "Suggestion:" or "Suggestions:".\n' +
-                      '- Never suggest a newline after a space or newline.\n' +
-                      '- If you do not have a suggestion, return an empty string.\n' +
-                      '- If text after the cursor is non-empty, return an empty string.\n' +
-                      '- DO NOT RETURN ANY TEXT THAT IS ALREADY PRESENT IN THE CURRENT TEXT.\n',
-                  },
-                  {
-                    role: 'system',
-                    content: 'Context:\n' + '---\n' + contextPrompt + '\n' + '---\n',
-                  },
-                ],
-                headers: modelConfig.headers,
-              })
+              let text = ''
+              for await (const chunk of streamCompletion({
+                currentBlockAfter: context.textAfter,
+                currentBlockBefore: context.textBefore,
+                nextBlock: context.nextParagraph ?? '',
+                previousBlock: context.prevParagraph ?? '',
+              }))
+                text += chunk
+              if (!text) return null
               return text
             },
           }
@@ -189,10 +148,7 @@ export const createWysiwygDelegateOptions = (
           currentSettingData,
         )
         const text = await aiGenerateTextRequest({
-          sdkProvider: modelConfig.providerId,
-          url: modelConfig.apiBase,
-          apiKey: modelConfig.apiKey,
-          model: modelConfig.modelId,
+          ...(await getModelRequestOptions(modelConfig, currentSettingData)),
           messages: [
             {
               role: 'system',
@@ -204,7 +160,6 @@ export const createWysiwygDelegateOptions = (
               content: params.prompt,
             },
           ],
-          headers: modelConfig.headers,
         })
 
         return text

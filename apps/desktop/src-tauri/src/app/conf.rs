@@ -12,6 +12,8 @@ use std::{
 use tauri::{AppHandle, Manager, Theme};
 use tauri_plugin_store::{Store, StoreBuilder};
 
+pub(crate) mod ai_credentials;
+
 macro_rules! pub_struct {
   ($name:ident {$($field:ident: $t:ty,)*}) => {
     #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
@@ -75,6 +77,9 @@ pub_struct!(AppConf {
     embedded_code_editor_line_wrap: Option<String>,
     embedded_code_editor_line_numbers: Option<String>,
     embedded_code_editor_highlight_active_line: Option<String>,
+    ai_connections: Option<BTreeMap<String, ai_credentials::CompatibleConnection>>,
+    ai_credentials: Option<BTreeMap<String, ai_credentials::SealedCredentials>>,
+    extensions_chatgpt_api_style: Option<String>,
     extensions_chatgpt_apibase: Option<String>,
     extensions_chatgpt_apikey: Option<String>,
     extensions_chatgpt_models: Option<String>,
@@ -721,18 +726,21 @@ impl AppConf {
             wysiwyg_editor_codemirror_line_wrap: Some(true),
             wysiwyg_editor_live_preview_block_behavior: Some("auto".to_string()),
             file_exclude_patterns: Some(DEFAULT_EXCLUDE_PATTERNS.to_string()),
+            ai_connections: Some(BTreeMap::new()),
+            ai_credentials: Some(BTreeMap::new()),
+            extensions_chatgpt_api_style: Some("responses".to_string()),
             extensions_chatgpt_apibase: Some("".to_string()),
-            extensions_chatgpt_models: Some("gpt-3.5-turbo,gpt-4-32k,gpt-4".to_string()),
+            extensions_chatgpt_models: Some(String::new()),
             extensions_chatgpt_apikey: Some("".to_string()),
             extensions_chatgpt_request_headers: Some(HashMap::new()),
-            extensions_deepseek_models: Some("deepseek-chat,deepseek-reasoner".to_string()),
+            extensions_deepseek_models: Some(String::new()),
             extensions_deepseek_apibase: Some("".to_string()),
             extensions_deepseek_apikey: Some("".to_string()),
             extensions_deepseek_request_headers: Some(HashMap::new()),
             extensions_ollama_models: Some(String::new()),
             extensions_ollama_apibase: Some("".to_string()),
             extensions_ollama_request_headers: Some(HashMap::new()),
-            extensions_google_models: Some("gemini-2.5-flash".to_string()),
+            extensions_google_models: Some(String::new()),
             extensions_google_apibase: Some("".to_string()),
             extensions_google_apikey: Some("".to_string()),
             extensions_google_request_headers: Some(HashMap::new()),
@@ -782,6 +790,11 @@ impl AppConf {
         } else {
             // Store 中没有配置，尝试从旧文件迁移
             if let Some(migrated_conf) = migrate_from_file(app) {
+                // Never copy legacy secrets to a new file. The credential migration
+                // runs on the blocking command worker and commits the encrypted copy.
+                if ai_credentials::has_legacy(&migrated_conf) {
+                    return Ok(migrated_conf);
+                }
                 // 将迁移的配置写入 Store
                 let value = serde_json::to_value(&migrated_conf)
                     .map_err(|error| format!("Failed to serialize migrated config: {error}"))?;
@@ -802,10 +815,18 @@ impl AppConf {
     pub fn write_to_store(self, app: &AppHandle) -> Result<Self, String> {
         let store = create_store(app)?;
 
+        let migrating_file = !store.has(STORE_KEY)
+            && migrate_from_file(app).is_some_and(|old| ai_credentials::has_legacy(&old));
+        if migrating_file && ai_credentials::has_legacy(&self) {
+            return Err("credentials".into());
+        }
         let value = serde_json::to_value(&self)
             .map_err(|e| format!("Failed to serialize config: {}", e))?;
 
         save_store_value(&store, STORE_KEY, value)?;
+        if migrating_file {
+            let _ = fs::remove_file(Self::file_path());
+        }
         Ok(self)
     }
 
@@ -917,6 +938,9 @@ impl AppConf {
             source_code_editor_spellcheck,
             file_exclude_patterns,
             autosave_interval,
+            ai_connections,
+            ai_credentials,
+            extensions_chatgpt_api_style,
             extensions_chatgpt_apibase,
             extensions_chatgpt_apikey,
             extensions_chatgpt_models,
@@ -1165,7 +1189,7 @@ impl Default for AppConf {
 
 pub mod cmd {
     use super::{
-        invalidate_startup_appearance_snapshot, startup_theme_identity_changed, AppConf,
+        ai_credentials, invalidate_startup_appearance_snapshot, startup_theme_identity_changed, AppConf,
         StartupAppearance, CONFIG_COMMAND_WRITE_QUEUE, CONFIG_STORE_WRITE_LOCK,
         STARTUP_APPEARANCE_COMMAND_WRITE_QUEUE, STARTUP_APPEARANCE_WRITE_LOCK,
     };
@@ -1173,12 +1197,14 @@ pub mod cmd {
     use tauri::{command, AppHandle, Emitter, WebviewUrl, WebviewWindowBuilder};
 
     #[command]
-    pub async fn get_app_conf(app: AppHandle) -> Result<AppConf, String> {
+    pub async fn get_app_conf(app: AppHandle) -> Result<serde_json::Value, String> {
         startup_io::run(move || {
             let _read_guard = CONFIG_STORE_WRITE_LOCK
                 .lock()
                 .map_err(|_| "Failed to lock config store reader".to_string())?;
-            Ok(AppConf::read_with_app(&app))
+            let current = AppConf::read_with_app(&app);
+            let conf = ai_credentials::migrate_once(&app, current);
+            ai_credentials::public_settings(&conf)
         })
         .await
         .map_err(|error| format!("Failed to join config reader: {error}"))?
@@ -1221,7 +1247,11 @@ pub mod cmd {
     }
 
     #[command]
-    pub async fn save_app_conf(app: AppHandle, data: serde_json::Value) -> Result<AppConf, String> {
+    pub async fn save_app_conf(
+        app: AppHandle,
+        data: serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        ai_credentials::validate_public_patch(&data)?;
         let _queue_guard = CONFIG_COMMAND_WRITE_QUEUE.lock().await;
         startup_io::run(move || {
             let _write_guard = CONFIG_STORE_WRITE_LOCK
@@ -1266,7 +1296,7 @@ pub mod cmd {
                     serde_json::json!({"operation":"enabled"}),
                 );
             }
-            result
+            ai_credentials::public_settings(&result?)
         })
         .await
         .map_err(|error| format!("Failed to join config writer: {error}"))?

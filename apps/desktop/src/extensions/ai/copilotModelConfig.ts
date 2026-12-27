@@ -1,4 +1,9 @@
-import { createAIModelKey, normalizeAIProviderId, resolveAIModelConfig } from './aiProvidersService'
+import {
+  createAIModelKey,
+  isConnectionId,
+  normalizeAIProviderId,
+  resolveAIModelConfig,
+} from './aiProvidersService'
 import type { AIResolvedModelConfig } from './aiProvidersService'
 
 export function resolveSelectedAIModelConfig(
@@ -6,7 +11,7 @@ export function resolveSelectedAIModelConfig(
   model: unknown,
   settings: Record<string, unknown>,
 ): AIResolvedModelConfig {
-  const providerId = normalizeAIProviderId(provider)
+  const providerId = isConnectionId(provider) ? provider : normalizeAIProviderId(provider)
   const modelId = typeof model === 'string' ? model.trim() : ''
 
   if (!providerId || !modelId) {

@@ -16,7 +16,11 @@ import type { SettingItemProps } from '.'
 import { SettingItemContainer } from './Container'
 import { SettingLabel } from './Label'
 
-const SelectSettingItem: React.FC<SettingItemProps<Setting.SelectSettingItem>> = (props) => {
+type SelectSettingProps = SettingItemProps<Setting.SelectSettingItem> & {
+  onValueChange?: (value: string) => void
+}
+
+const SelectSettingItem: React.FC<SelectSettingProps> = (props) => {
   const { item } = props
   const settingValue = useAppSettingStore((state) => state.settingData[item.key])
   const layoutValue = useLayoutStore((state) =>
@@ -35,7 +39,9 @@ const SelectSettingItem: React.FC<SettingItemProps<Setting.SelectSettingItem>> =
       <Select
         value={currentValue}
         onValueChange={(value) => {
-          if (item.storage === 'layout') {
+          if (props.onValueChange) {
+            props.onValueChange(value)
+          } else if (item.storage === 'layout') {
             useLayoutStore
               .getState()
               .setStartupPanel(

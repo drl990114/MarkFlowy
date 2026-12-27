@@ -10,7 +10,7 @@ import {
   type Unstable_TriggerItem,
 } from '@assistant-ui/react'
 import { FilePlus2, FileTextIcon } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AskModelSelector, type AskModelCatalogState } from './AskModelSelector'
 import {
   getActiveEditorContextReference,
@@ -32,6 +32,13 @@ export function AskComposerTools({
 }) {
   const { t } = useTranslation()
   const api = useAui()
+  const modelName = modelState.selectedModelKey
+  // Only the chat composer has an assistant-ui runtime. The editor's rewrite
+  // dialog shares the model preference without registering a conversation.
+  useEffect(() => {
+    if (!modelName) return
+    return api.modelContext().register({ getModelContext: () => ({ config: { modelName } }) })
+  }, [api, modelName])
   const activeId = useEditorStore((s) => s.activeId)
   const files = useAuiState((s) => s.composer.attachments)
   return (

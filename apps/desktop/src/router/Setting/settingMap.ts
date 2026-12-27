@@ -1,3 +1,4 @@
+import { aiProviderRegistry, type AIProviderId } from '@/extensions/ai/aiProvidersService'
 import { EditorViewType } from '@/constants/editorViewType'
 import { DEFAULT_CURRENT_DATE_FORMAT } from '@/helper/date'
 import { changeLng, i18n, locales, type Langs } from '@/i18n'
@@ -70,6 +71,32 @@ const getCodeDisplaySettings = (
     })),
   },
 })
+
+// Keep the provider fields in the search index. Their values are edited and
+// committed together by AIProviderSettings, never by generic input autosave.
+function providerGroup(providerId: AIProviderId, label: string) {
+  const keys = aiProviderRegistry[providerId].settingKeys
+  const field = (key: string, path: string) => ({
+    key,
+    type: 'aiProviderField' as const,
+    title: { i18nKey: `${path}.label` },
+    desc: { i18nKey: `${path}.desc` },
+  })
+  const path = `settings.ai.${label}`
+  return {
+    providerId,
+    i18nKey: `${path}.label`,
+    ApiBase: field(keys.apibase, `${path}.api_base`),
+    ApiKey: keys.apikey ? field(keys.apikey, `${path}.api_key`) : undefined,
+    apiStyle: providerId === 'openai' ? {
+      key: 'extensions_chatgpt_api_style',
+      type: 'aiProviderField' as const,
+      title: { i18nKey: 'settings.ai.provider.protocol' },
+    } : undefined,
+    models: field(keys.models, `${path}.models`),
+    requestHeaders: field(keys.requestHeaders, 'request.headers_config'),
+  }
+}
 
 export const getSettingMap = (
   defaults: CodeEditorSettingDefaults = {},
@@ -577,7 +604,7 @@ export const getSettingMap = (
       },
       enable: {
         key: 'copilot_enabled',
-        type: 'switch',
+        type: 'switch' as const,
         title: {
           i18nKey: 'settings.copilot.enable.label',
         },
@@ -587,7 +614,7 @@ export const getSettingMap = (
       },
       provider: {
         key: 'copilot_provider',
-        type: 'select',
+        type: 'select' as const,
         title: {
           i18nKey: 'settings.copilot.provider.label',
         },
@@ -595,7 +622,7 @@ export const getSettingMap = (
           i18nKey: 'settings.copilot.provider.desc',
         },
         options: [
-          { value: 'ChatGPT', title: 'ChatGPT' },
+          { value: 'ChatGPT', title: 'OpenAI' },
           { value: 'DeepSeek', title: 'DeepSeek' },
           { value: 'Ollama', title: 'Ollama' },
           { value: 'Google', title: 'Google' },
@@ -603,7 +630,7 @@ export const getSettingMap = (
       },
       model: {
         key: 'copilot_model',
-        type: 'select',
+        type: 'select' as const,
         title: {
           i18nKey: 'settings.copilot.model.label',
         },
@@ -645,184 +672,10 @@ export const getSettingMap = (
       model: {
         i18nKey: 'settings.ai.model.label',
         children: [
-          {
-            providerId: 'openai' as const,
-            i18nKey: 'settings.ai.ChatGPT.label',
-            ApiBase: {
-              key: 'extensions_chatgpt_apibase',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.ChatGPT.api_base.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.ChatGPT.api_base.desc',
-              },
-            },
-            ApiKey: {
-              key: 'extensions_chatgpt_apikey',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.ChatGPT.api_key.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.ChatGPT.api_key.desc',
-              },
-            },
-            models: {
-              key: 'extensions_chatgpt_models',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.ChatGPT.models.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.ChatGPT.models.desc',
-              },
-            },
-            requestHeaders: {
-              key: 'extensions_chatgpt_request_headers',
-              type: 'stringMapJson',
-              title: {
-                i18nKey: 'request.headers_config.label',
-              },
-              desc: {
-                i18nKey: 'request.headers_config.desc',
-              },
-              i18nProps: {
-                add: 'common.addHeader',
-              },
-            },
-          },
-          {
-            providerId: 'deepseek' as const,
-            i18nKey: 'settings.ai.DeepSeek.label',
-            ApiBase: {
-              key: 'extensions_deepseek_apibase',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.DeepSeek.api_base.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.DeepSeek.api_base.desc',
-              },
-            },
-            ApiKey: {
-              key: 'extensions_deepseek_apikey',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.DeepSeek.api_key.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.DeepSeek.api_key.desc',
-              },
-            },
-            models: {
-              key: 'extensions_deepseek_models',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.DeepSeek.models.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.DeepSeek.models.desc',
-              },
-            },
-            requestHeaders: {
-              key: 'extensions_deepseek_request_headers',
-              type: 'stringMapJson',
-              title: {
-                i18nKey: 'request.headers_config.label',
-              },
-              desc: {
-                i18nKey: 'request.headers_config.desc',
-              },
-              i18nProps: {
-                add: 'common.addHeader',
-              },
-            },
-          },
-          {
-            providerId: 'ollama' as const,
-            i18nKey: 'settings.ai.Ollama.label',
-            ApiBase: {
-              key: 'extensions_ollama_apibase',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.Ollama.api_base.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.Ollama.api_base.desc',
-              },
-            },
-            models: {
-              key: 'extensions_ollama_models',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.Ollama.models.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.Ollama.models.desc',
-              },
-            },
-            requestHeaders: {
-              key: 'extensions_ollama_request_headers',
-              type: 'stringMapJson',
-              title: {
-                i18nKey: 'request.headers_config.label',
-              },
-              desc: {
-                i18nKey: 'request.headers_config.desc',
-              },
-              i18nProps: {
-                add: 'common.addHeader',
-              },
-            },
-          },
-          {
-            providerId: 'google' as const,
-            i18nKey: 'settings.ai.Google.label',
-            ApiBase: {
-              key: 'extensions_google_apibase',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.Google.api_base.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.Google.api_base.desc',
-              },
-            },
-            ApiKey: {
-              key: 'extensions_google_apikey',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.Google.api_key.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.Google.api_key.desc',
-              },
-            },
-            models: {
-              key: 'extensions_google_models',
-              type: 'input',
-              title: {
-                i18nKey: 'settings.ai.Google.models.label',
-              },
-              desc: {
-                i18nKey: 'settings.ai.Google.models.desc',
-              },
-            },
-            requestHeaders: {
-              key: 'extensions_google_request_headers',
-              type: 'stringMapJson',
-              title: {
-                i18nKey: 'request.headers_config.label',
-              },
-              desc: {
-                i18nKey: 'request.headers_config.desc',
-              },
-              i18nProps: {
-                add: 'common.addHeader',
-              },
-            },
-          },
+          providerGroup('openai', 'ChatGPT'),
+          providerGroup('deepseek', 'DeepSeek'),
+          providerGroup('ollama', 'Ollama'),
+          providerGroup('google', 'Google'),
         ],
       },
     },

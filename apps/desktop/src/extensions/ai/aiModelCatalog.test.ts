@@ -37,7 +37,7 @@ describe('AI model catalog', () => {
       ollamaModels: [{ modelId: 'llama', capability: 'completion' }],
     })
     expect(getFirstReadyAIModel(catalog)?.key).toBe('openai:shared')
-    expect(resolvePreferredAIModel(catalog, undefined, 'success')).toBe('openai:shared')
+    expect(resolvePreferredAIModel(catalog, undefined)).toBe('openai:shared')
   })
 
   it('merges configured Ollama models before discovered models and de-duplicates them', () => {
@@ -89,20 +89,31 @@ describe('AI model catalog', () => {
         status: 'unavailable',
       }),
     ])
-    expect(resolvePreferredAIModel(catalog, 'ollama:llama3.2:latest', 'error')).toBe(
+    expect(resolvePreferredAIModel(catalog, 'ollama:llama3.2:latest')).toBe(
       'ollama:llama3.2:latest',
     )
   })
 
-  it('falls back only after successful discovery proves an Ollama model was removed', () => {
+  it('requires an explicit choice after a selected local model disappears', () => {
     const catalog = buildAIModelCatalog(settings, {
       ollamaStatus: 'success',
       ollamaModels: [{ modelId: 'another-model', capability: 'completion' }],
       selectedModelKey: 'ollama:removed-model',
     })
-
-    expect(resolvePreferredAIModel(catalog, 'ollama:removed-model', 'success')).toBe(
-      'openai:shared',
-    )
+    expect(resolvePreferredAIModel(catalog, 'ollama:removed-model')).toBe('ollama:removed-model')
   })
+})
+
+it('retains manual alternatives alongside a previously discovered unavailable model', () => {
+  const catalog = buildAIModelCatalog(
+    { extensions_ollama_models: 'manual' },
+    {
+      selectedModelKey: 'ollama:discovered',
+      ollamaStatus: 'error',
+    },
+  )
+  expect(catalog.models.map(({ key, status }) => [key, status])).toEqual([
+    ['ollama:manual', 'ready'],
+    ['ollama:discovered', 'unavailable'],
+  ])
 })

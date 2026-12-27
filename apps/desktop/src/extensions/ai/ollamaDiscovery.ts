@@ -1,4 +1,12 @@
-import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
+import {
+  discoveryAbort,
+  DiscoveryError,
+  discoveryFetch,
+  readDiscoveryJson,
+  sensitiveHeaderValues,
+  validModelId,
+  validateDiscoveryBase,
+} from './discoveryHttp'
 import { normalizeOllamaApiBaseUrl, normalizeRequestHeaders } from './aiProvidersService'
 
 const DEFAULT_OLLAMA_TIMEOUT_MS = 6_000
@@ -29,39 +37,11 @@ export type OllamaDiscoveryOptions = {
 }
 
 type OllamaTagsResponse = {
-  models?: Array<{ name?: unknown; model?: unknown }>
+  models?: { name?: unknown; model?: unknown }[]
 }
 
 type OllamaShowResponse = {
   capabilities?: unknown
-}
-
-function createCombinedAbortController(signal: AbortSignal | undefined, timeoutMs: number) {
-  const controller = new AbortController()
-  const forwardAbort = () => controller.abort(signal?.reason)
-
-  if (signal?.aborted) forwardAbort()
-  else signal?.addEventListener('abort', forwardAbort, { once: true })
-
-  const timeoutId = setTimeout(
-    () => controller.abort(new DOMException('Ollama request timed out', 'TimeoutError')),
-    timeoutMs,
-  )
-
-  return {
-    signal: controller.signal,
-    dispose: () => {
-      clearTimeout(timeoutId)
-      signal?.removeEventListener('abort', forwardAbort)
-    },
-  }
-}
-
-async function readJsonResponse<T>(response: Response, endpoint: string): Promise<T> {
-  if (!response.ok) {
-    throw new Error(`Ollama ${endpoint} failed with HTTP ${response.status}`)
-  }
-  return response.json() as Promise<T>
 }
 
 async function inspectOllamaModel(
@@ -78,7 +58,11 @@ async function inspectOllamaModel(
       body: JSON.stringify({ model: modelId }),
       signal,
     })
-    const data = await readJsonResponse<OllamaShowResponse>(response, '/api/show')
+    const data = await readDiscoveryJson<OllamaShowResponse>(
+      response,
+      { bytes: 2 * 1024 * 1024 },
+      '/api/show',
+    )
 
     // Older Ollama versions do not expose capabilities. Keep those models;
     // only an explicit capability list without completion is filtered out.
@@ -122,26 +106,35 @@ export async function discoverOllamaModels(
 ): Promise<OllamaDiscoveryResult> {
   const apiBaseUrl = normalizeOllamaApiBaseUrl(options.apiBaseUrl)
   const headers = normalizeRequestHeaders(options.headers)
-  const fetchFn = options.fetchFn ?? (tauriFetch as typeof fetch)
-  const { signal, dispose } = createCombinedAbortController(
+  validateDiscoveryBase(apiBaseUrl, !Object.keys(headers).length)
+  const fetchFn = options.fetchFn ?? discoveryFetch
+  const { signal, dispose } = discoveryAbort(
     options.signal,
     options.timeoutMs ?? DEFAULT_OLLAMA_TIMEOUT_MS,
   )
 
   try {
     const response = await fetchFn(`${apiBaseUrl}/tags`, { headers, signal })
-    const data = await readJsonResponse<OllamaTagsResponse>(response, '/api/tags')
+    const data = await readDiscoveryJson<OllamaTagsResponse>(
+      response,
+      { bytes: 2 * 1024 * 1024 },
+      '/api/tags',
+    )
+    if (!Array.isArray(data?.models)) throw new DiscoveryError('unsupported')
+    if (data.models.length > 512) throw new DiscoveryError('tooLarge')
+    const secrets = sensitiveHeaderValues(headers)
 
     const modelIds: string[] = []
     const seen = new Set<string>()
-    for (const model of data.models ?? []) {
+    for (const model of data.models) {
+      if (!model) continue
       const modelId =
         typeof model.name === 'string'
           ? model.name.trim()
           : typeof model.model === 'string'
             ? model.model.trim()
             : ''
-      if (!modelId || seen.has(modelId)) continue
+      if (!validModelId(modelId, secrets) || seen.has(modelId)) continue
       seen.add(modelId)
       modelIds.push(modelId)
     }
@@ -157,6 +150,10 @@ export async function discoverOllamaModels(
       models: inspected.filter((model): model is OllamaDiscoveredModel => Boolean(model)),
       discoveredAt: Date.now(),
     }
+  } catch (error) {
+    if (signal.aborted) throw new DiscoveryError('timeout')
+    if (error instanceof DiscoveryError) throw error
+    throw new DiscoveryError('unavailable')
   } finally {
     dispose()
   }

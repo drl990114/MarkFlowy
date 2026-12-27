@@ -1,3 +1,4 @@
+import type { ProviderUpdate } from '@/extensions/ai/providerCredentials'
 import { logger } from '@/helper/logger'
 import useAppSettingStore from '@/stores/useAppSettingStore'
 import { syncErrorReportingPreference } from '@/startup/sentry'
@@ -44,6 +45,15 @@ let settingWriteQueue: Promise<void> = Promise.resolve()
 
 /** Commit only changed fields; Rust merges them with the latest shared config. */
 export const writeSettingPatch = (patch: Record<string, unknown>): Promise<void> => {
+  if (
+    Object.keys(patch).some(
+      (key) =>
+        key === 'ai_credentials' ||
+        key === 'ai_connections' ||
+        /^extensions_.*_(apikey|request_headers|apibase)$/.test(key),
+    )
+  )
+    return Promise.reject(new Error('Use saveAIProvider for connection settings'))
   const changesErrorReporting = Object.hasOwn(patch, 'error_reporting_enabled')
   const preferenceRevision = changesErrorReporting ? ++errorReportingPreferenceRevision : undefined
   // Revocation takes effect even while an earlier settings write is pending.
@@ -92,6 +102,19 @@ export const writeSettingData = async (
 ) => {
   await writeSettingPatch({ [item.key]: value })
   item.afterWrite?.(value)
+}
+
+/** Secrets must never enter optimistic state, error logs or cross-window events. */
+export function saveAIProvider(data: ProviderUpdate): Promise<void> {
+  const write = settingWriteQueue.then(async () => {
+    const committed = await invoke<Record<string, unknown>>('save_ai_provider', { data })
+    useAppSettingStore.getState().setSettingData(committed)
+    void emit('app_conf_change').catch((error: unknown) => {
+      logger.error('Failed to notify other windows about saved settings:', error)
+    })
+  })
+  settingWriteQueue = write.catch(() => undefined)
+  return write
 }
 
 const appSettingService = {

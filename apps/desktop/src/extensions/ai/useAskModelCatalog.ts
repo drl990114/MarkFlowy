@@ -1,32 +1,15 @@
 import useAppSettingStore from '@/stores/useAppSettingStore'
-import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import { buildAIModelCatalog, findAIModel, resolvePreferredAIModel } from './aiModelCatalog'
 import { useAIModelPreference } from './aiModelPreference'
-import { aiProviderRegistry, normalizeRequestHeaders } from './aiProvidersService'
-import {
-  discoverOllamaModels,
-  getOllamaDiscoveryQueryKey,
-  OLLAMA_DISCOVERY_STALE_TIME_MS,
-  type OllamaDiscoveryStatus,
-} from './ollamaDiscovery'
+import type { OllamaDiscoveryStatus } from './ollamaDiscovery'
+import { useOllamaModels } from './useOllamaModels'
 
 export function useAskModelCatalog() {
   const settings = useAppSettingStore((state) => state.settingData)
   const selectedModelKey = useAIModelPreference((state) => state.selectedModelKey)
   const setSelectedModelKey = useAIModelPreference((state) => state.setSelectedModelKey)
-  const ollamaKeys = aiProviderRegistry.ollama.settingKeys
-  const ollamaApiBase = settings[ollamaKeys.apibase]
-  const ollamaHeaders = normalizeRequestHeaders(settings[ollamaKeys.requestHeaders ?? ''])
-  const queryKey = getOllamaDiscoveryQueryKey(ollamaApiBase, ollamaHeaders)
-  const ollamaQuery = useQuery({
-    queryKey,
-    queryFn: ({ signal }) =>
-      discoverOllamaModels({ apiBaseUrl: String(ollamaApiBase || ''), headers: ollamaHeaders, signal }),
-    staleTime: OLLAMA_DISCOVERY_STALE_TIME_MS,
-    retry: false,
-    refetchOnWindowFocus: false,
-  })
+  const ollamaQuery = useOllamaModels(settings)
   const ollamaStatus: OllamaDiscoveryStatus = ollamaQuery.isPending
     ? 'loading'
     : ollamaQuery.isError
@@ -43,9 +26,9 @@ export function useAskModelCatalog() {
   )
 
   useEffect(() => {
-    const resolved = resolvePreferredAIModel(catalog, selectedModelKey, ollamaStatus)
+    const resolved = resolvePreferredAIModel(catalog, selectedModelKey)
     if (resolved !== selectedModelKey) setSelectedModelKey(resolved)
-  }, [catalog, ollamaStatus, selectedModelKey, setSelectedModelKey])
+  }, [catalog, selectedModelKey, setSelectedModelKey])
 
   const handleSelectorOpenChange = useCallback(
     (open: boolean) => {

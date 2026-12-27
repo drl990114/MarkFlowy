@@ -1,4 +1,5 @@
 import { filterObjectEmptyValues } from '@/helper'
+import { getModelRequestOptions } from './providerCredentials'
 import {
   aiProviderRegistry,
   resolveAIModelConfig,
@@ -37,7 +38,7 @@ export async function aiStreamTextRequest(params: AIStreamTextParams) {
 
 export type StreamAITextParams = Omit<
   AIStreamTextParams,
-  'sdkProvider' | 'url' | 'apiKey' | 'model' | 'headers'
+  'sdkProvider' | 'apiStyle' | 'url' | 'apiKey' | 'model' | 'headers'
 > & {
   modelKey: AIModelKey
   settings: Record<string, unknown>
@@ -62,11 +63,7 @@ export async function streamAIText(params: StreamAITextParams) {
       : undefined
   return aiStreamTextRequest({
     ...request,
-    sdkProvider: config.providerId,
-    url: config.apiBase,
-    apiKey: config.apiKey,
-    model: config.modelId,
-    headers: config.headers,
+    ...(await getModelRequestOptions(config, settings)),
     ...(mergedProviderOptions ? { providerOptions: mergedProviderOptions } : {}),
   })
 }

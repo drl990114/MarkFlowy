@@ -2,6 +2,8 @@ import {
   aiProviderRegistry,
   aiProviders,
   createAIModelKey,
+  getAIConnections,
+  isConnectionId,
   isAIProviderConfigured,
   parseAIModelKey,
   parseConfiguredModels,
@@ -84,6 +86,20 @@ export function buildAIModelCatalog(
     }))
   }
 
+  for (const [id, connection] of Object.entries(getAIConnections(settings))) {
+    if (!isConnectionId(id) || !connection.apiBase) continue
+    for (const modelId of parseConfiguredModels(connection.models)) {
+      modelsByProvider.openai.push({
+        key: createAIModelKey(id, modelId),
+        providerId: 'openai',
+        connectionName: connection.name,
+        modelId,
+        source: 'configured',
+        status: 'ready',
+      })
+    }
+  }
+
   // When Ollama is offline/loading, preserve the selected local model and make
   // its unavailable state explicit instead of silently switching providers.
   const selected = parseAIModelKey(options.selectedModelKey)
@@ -92,15 +108,13 @@ export function buildAIModelCatalog(
     options.ollamaStatus !== 'success' &&
     !modelsByProvider.ollama.some((model) => model.key === options.selectedModelKey)
   ) {
-    modelsByProvider.ollama = [
-      {
-        key: createAIModelKey('ollama', selected.modelId),
-        providerId: 'ollama',
-        modelId: selected.modelId,
-        source: 'discovered',
-        status: 'unavailable',
-      },
-    ]
+    modelsByProvider.ollama.push({
+      key: createAIModelKey('ollama', selected.modelId),
+      providerId: 'ollama',
+      modelId: selected.modelId,
+      source: 'discovered',
+      status: 'unavailable',
+    })
   }
 
   const models = aiProviders.flatMap((providerId) => modelsByProvider[providerId])
@@ -123,23 +137,10 @@ export function getFirstReadyAIModel(catalog: AIModelCatalog): AIModelDescriptor
   return catalog.models.find((model) => model.status === 'ready')
 }
 
-/**
- * Reconciles a stored preference after a meaningful catalog transition. An
- * unavailable Ollama selection is retained unless discovery succeeded and
- * proved the model was deleted.
- */
+// Only choose a default on first use. A deleted model must not silently redirect a conversation.
 export function resolvePreferredAIModel(
   catalog: AIModelCatalog,
   preferredKey: AIModelKey | undefined,
-  ollamaStatus: OllamaDiscoveryStatus,
 ): AIModelKey | undefined {
-  const preferred = preferredKey ? findAIModel(catalog, preferredKey) : undefined
-  if (preferred?.status === 'ready') return preferred.key
-
-  const parsedPreferred = parseAIModelKey(preferredKey)
-  if (parsedPreferred?.providerId === 'ollama' && ollamaStatus !== 'success') {
-    return preferredKey
-  }
-
-  return getFirstReadyAIModel(catalog)?.key
+  return preferredKey ?? getFirstReadyAIModel(catalog)?.key
 }

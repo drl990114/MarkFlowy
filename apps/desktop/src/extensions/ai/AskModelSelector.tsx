@@ -1,3 +1,5 @@
+import useAppSettingStore from '@/stores/useAppSettingStore'
+import { dialog } from '@/services/dialog'
 import { commandRegistry } from '@/commands'
 import { EVENT } from '@/constants'
 import { useTranslation } from '@/i18n'
@@ -8,7 +10,7 @@ import { DotMatrix } from './components/assistant-ui/dot-matrix'
 import { Button } from '@/components/ui/button'
 import { ModelSelector, type ModelOption } from './components/assistant-ui/model-selector'
 import { useAIModelPreference } from './aiModelPreference'
-import { aiProviderRegistry, parseAIModelKey } from './aiProvidersService'
+import { aiProviderRegistry, modelEndpoint, parseAIModelKey } from './aiProvidersService'
 import type { AIModelDescriptor, AIModelKey, AIProviderId } from './aiProvidersService'
 import {
   getSupportedReasoningEfforts,
@@ -32,6 +34,18 @@ const REASONING_EFFORT_LABEL_KEYS: Record<AIReasoningEffort, string> = {
   max: 'ai.reasoning_max',
 }
 
+function displayName(model: AIModelDescriptor) {
+  return model.connectionName ? model.connectionName + ' · ' + model.modelId : model.modelId
+}
+
+function endpointFor(key: AIModelKey | undefined, settings: Record<string, unknown>) {
+  try {
+    return key && modelEndpoint(key, settings)
+  } catch {
+    return undefined
+  }
+}
+
 export function AskModelSelector({
   disabled,
   modelState,
@@ -52,6 +66,8 @@ export function AskModelSelector({
     handleSelectorOpenChange,
   } = modelState
 
+  const settings = useAppSettingStore((s) => s.settingData)
+  const endpoint = endpointFor(selectedModelKey, settings)
   const supportedEfforts = useMemo<readonly AIReasoningEffort[]>(
     () =>
       selectedModel
@@ -89,7 +105,7 @@ export function AskModelSelector({
           ? [
               {
                 id: model.key,
-                name: model.modelId,
+                name: displayName(model),
                 keywords: [model.providerId, aiProviderRegistry[model.providerId].displayName],
               },
             ]
@@ -106,10 +122,29 @@ export function AskModelSelector({
         setOpen(nextOpen)
         handleSelectorOpenChange(nextOpen)
       }}
-      onValueChange={(value) => {
+      onValueChange={async (value) => {
         if (disabled) return
         const parsed = parseAIModelKey(value)
         if (!parsed) return
+        const next = endpointFor(value as AIModelKey, settings)
+        if (!next) return
+        if (selectedModelKey && endpoint?.address !== next.address) {
+          const action = await dialog.confirm({
+            title: t('ai.change_endpoint'),
+            content: t('ai.endpoint_warning', { address: next.address }),
+            actions: [
+              { id: 'cancel', label: t('ai.cancel'), autoFocus: true },
+              { id: 'switch', label: t('ai.switch_model'), primary: true },
+            ],
+          })
+          if (
+            action !== 'switch' ||
+            useAIModelPreference.getState().selectedModelKey !== selectedModelKey ||
+            endpointFor(value as AIModelKey, useAppSettingStore.getState().settingData)?.address !==
+              next.address
+          )
+            return
+        }
         selectModel(value as AIModelKey)
         const matchedEffort = resolveReasoningEffortForModel(
           parsed.providerId,
@@ -123,6 +158,14 @@ export function AskModelSelector({
     >
       <ModelSelector.Trigger className='h-7 max-w-56' disabled={disabled} size='sm' variant='ghost'>
         <span className='flex min-w-0 items-center gap-1.5'>
+          {selectedModel && endpoint && (
+            <span
+              className='shrink-0 rounded-sm bg-muted px-1 text-ui-caption text-muted-foreground'
+              title={endpoint.address}
+            >
+              {t(endpoint.local ? 'ai.local' : 'ai.remote')}
+            </span>
+          )}
           <ModelSelector.Value placeholder={t('ai.select_model')} />
           {showReasoningSelector && activeReasoningEffort !== 'default' ? (
             <span
@@ -235,22 +278,30 @@ function ProviderModelGroup({
   showSeparator: boolean
 }) {
   const provider = aiProviderRegistry[providerId]
+  const settings = useAppSettingStore((state) => state.settingData)
+  const { t } = useTranslation()
 
   return (
     <>
       {showSeparator ? <ModelSelector.Separator /> : null}
       <ModelSelector.Group heading={provider.displayName}>
-        {models.map((model) => (
-          <ModelSelector.Item
-            key={model.key}
-            model={{
-              id: model.key,
-              name: model.modelId,
-              disabled,
-              keywords: [providerId, provider.displayName],
-            }}
-          />
-        ))}
+        {models.map((model) => {
+          const endpoint = endpointFor(model.key, settings)
+          return (
+            <ModelSelector.Item
+              key={model.key}
+              model={{
+                id: model.key,
+                name: displayName(model),
+                disabled,
+                description: endpoint
+                  ? t(endpoint.local ? 'ai.local' : 'ai.remote') + ' · ' + endpoint.address
+                  : undefined,
+                keywords: [providerId, provider.displayName, endpoint?.address ?? ''],
+              }}
+            />
+          )
+        })}
       </ModelSelector.Group>
     </>
   )

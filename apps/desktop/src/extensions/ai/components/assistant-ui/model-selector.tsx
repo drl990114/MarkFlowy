@@ -1,4 +1,3 @@
-import { useAui } from '@assistant-ui/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
@@ -92,21 +91,6 @@ export type ModelSelectorRootProps = {
   children: ReactNode
 }
 
-function ModelSelectorModelContext() {
-  const { value } = useModelSelectorContext()
-  const api = useAui()
-
-  useEffect(() => {
-    if (!value) return undefined
-
-    return api.modelContext().register({
-      getModelContext: () => ({ config: { modelName: value } }),
-    })
-  }, [api, value])
-
-  return null
-}
-
 function ModelSelectorRoot({
   models,
   value: valueProp,
@@ -136,7 +120,6 @@ function ModelSelectorRoot({
   return (
     <ModelSelectorContext.Provider value={context}>
       <Popover onOpenChange={setOpen} open={open}>
-        <ModelSelectorModelContext />
         {children}
       </Popover>
     </ModelSelectorContext.Provider>

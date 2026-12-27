@@ -5,7 +5,12 @@ vi.mock('@tauri-apps/api/event', () => ({ emit: mocks.emit }))
 vi.mock('@/helper/logger', () => ({ logger: { error: vi.fn(), debug: vi.fn(), info: vi.fn() } }))
 vi.mock('@/startup/sentry', () => ({ syncErrorReportingPreference: mocks.consent }))
 import useAppSettingStore from '@/stores/useAppSettingStore'
-import { appSettingStoreSetup, writeSettingData, writeSettingPatch } from './app-setting'
+import {
+  appSettingStoreSetup,
+  saveAIProvider,
+  writeSettingData,
+  writeSettingPatch,
+} from './app-setting'
 
 let backend: Record<string, unknown>
 const commit = (data: Record<string, unknown>) => {
@@ -173,5 +178,54 @@ describe('settings transactions', () => {
       'disk full',
     )
     expect(useAppSettingStore.getState().settingData).toEqual(original)
+  })
+
+  it('rejects connection fields in ordinary optimistic writes', async () => {
+    for (const field of [
+      'extensions_chatgpt_apikey',
+      'extensions_google_apibase',
+      'extensions_ollama_request_headers',
+      'ai_credentials',
+    ]) {
+      await expect(writeSettingPatch({ [field]: 'test-secret' })).rejects.toThrow('saveAIProvider')
+    }
+    expect(mocks.invoke).not.toHaveBeenCalled()
+    expect(useAppSettingStore.getState().settingData).toEqual(backend)
+  })
+
+  it('queues provider changes with other settings and publishes only committed metadata', async () => {
+    let finish!: () => void
+    const info = { openai: { hasKey: true, revision: 'one', headerNames: [] } }
+    mocks.invoke.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(commit({ ai_credentials: info }))
+        }),
+    )
+    const snapshots: string[] = []
+    const unsubscribe = useAppSettingStore.subscribe(({ settingData }) =>
+      snapshots.push(JSON.stringify(settingData)),
+    )
+    const saving = saveAIProvider({
+      provider: 'openai',
+      expectedBase: '',
+      expectedModels: '',
+      apiBase: '',
+      apiKey: 'test-secret',
+      headers: {},
+      models: '',
+    })
+    const next = writeSettingPatch({ language: 'cn' })
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce())
+    expect(snapshots).toEqual([])
+    finish()
+    await Promise.all([saving, next])
+    unsubscribe()
+    expect(snapshots.join('')).not.toContain('test-secret')
+    expect(mocks.emit.mock.calls).toEqual([['app_conf_change'], ['app_conf_change']])
+    expect(useAppSettingStore.getState().settingData).toMatchObject({
+      language: 'cn',
+      ai_credentials: info,
+    })
   })
 })

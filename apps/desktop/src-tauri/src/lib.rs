@@ -1987,6 +1987,8 @@ pub fn run() {
             fc::cmd::get_file_normal_info,
             fc::cmd::copy_file,
             conf::cmd::get_app_conf,
+            conf::ai_credentials::save_ai_provider,
+            conf::ai_credentials::resolve_ai_credentials,
             app::startup_timing::get_startup_timing,
             conf::cmd::reset_app_conf,
             conf::cmd::save_app_conf,

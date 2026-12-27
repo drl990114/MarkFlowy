@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { useTranslation } from '@/i18n'
+import type { SettingLeaveGuard } from '../../types'
 import { getSettingGroupAnchorId } from '../../settingSearch'
 import SettingItem from '../SettingItems'
 import { SettingGroupContainer } from './styles'
@@ -34,6 +35,12 @@ const SettingGroup: React.FC<SettingGroupProps> = (props) => {
       setSelectedChildId(activeChildId)
     }
   }, [activeChildId, children])
+
+  const selectTab = async (index: number, focus = false) => {
+    if (index === tabIndex || (props.beforeTabChange && !(await props.beforeTabChange()))) return
+    setSelectedChildId(childId(children[index], index))
+    if (focus) document.getElementById(`${tabId}-${index}`)?.focus()
+  }
 
   const renderParams = (groupItem: Setting.SettingGroup, config = { titleVisible: true }) => {
     const itemKeys = Object.keys(groupItem).filter(
@@ -80,7 +87,7 @@ const SettingGroup: React.FC<SettingGroupProps> = (props) => {
               key={childId(item, index)}
               role='tab'
               tabIndex={tabIndex === index ? 0 : -1}
-              onClick={() => setSelectedChildId(childId(item, index))}
+              onClick={() => void selectTab(index)}
               onKeyDown={(event) => {
                 let nextIndex: number
                 if (event.key === 'ArrowRight') nextIndex = (index + 1) % children.length
@@ -90,8 +97,7 @@ const SettingGroup: React.FC<SettingGroupProps> = (props) => {
                 else if (event.key === 'End') nextIndex = children.length - 1
                 else return
                 event.preventDefault()
-                setSelectedChildId(childId(children[nextIndex], nextIndex))
-                document.getElementById(`${tabId}-${nextIndex}`)?.focus()
+                void selectTab(nextIndex, true)
               }}
             >
               {t(item.i18nKey)}
@@ -99,7 +105,8 @@ const SettingGroup: React.FC<SettingGroupProps> = (props) => {
           ))}
         </div>
         <div role='tabpanel' id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tabIndex}`}>
-          {renderParams(children[tabIndex], { titleVisible: false })}
+          {props.renderChild?.(tabIndex) ??
+            renderParams(children[tabIndex], { titleVisible: false })}
         </div>
       </SettingGroupContainer>
     )
@@ -117,6 +124,8 @@ interface SettingGroupProps {
   groupKey: string
   categoryKey: string
   activeChildId?: string
+  renderChild?: (index: number) => React.ReactNode
+  beforeTabChange?: SettingLeaveGuard
 }
 
 export default SettingGroup

@@ -21,6 +21,7 @@ import { toast } from 'zens'
 import { SettingDialog } from './component/SettingDialog'
 import SettingGroup from './component/SettingGroup'
 import { SettingNavigation } from './component/SettingNavigation'
+import { AIProviderSettings } from './AIProviderSettings'
 import { CopilotSetting } from './CopilotSetting'
 import { ExportSetting } from './ExportSetting'
 import { ImageSetting } from './ImageSetting'
@@ -225,6 +226,7 @@ function Setting({ navigationRequest }: SettingProps) {
   }
 
   const handleCategorySelect = async (groupKey: SettingCategoryKey) => {
+    if (groupKey === curGroupKey && curGroupKey === 'ai' && showDetail) return
     if (groupKey !== curGroupKey && leaveGuardRef.current && !(await requestLeave())) return
     setShowDetail(true)
     if (compact) setPendingFocusTarget({ categoryKey: groupKey })
@@ -235,8 +237,8 @@ function Setting({ navigationRequest }: SettingProps) {
   }
 
   const handleSearchResultSelect = async (entry: SettingSearchEntry) => {
-    if (entry.categoryKey !== curGroupKey && leaveGuardRef.current && !(await requestLeave()))
-      return
+    const mayChangeForm = entry.categoryKey !== curGroupKey || curGroupKey === 'ai'
+    if (mayChangeForm && leaveGuardRef.current && !(await requestLeave())) return
     setShowDetail(true)
     setCurGroupKey(entry.categoryKey)
     setThemeSelection(undefined)
@@ -294,9 +296,21 @@ function Setting({ navigationRequest }: SettingProps) {
               )
             }
             if (isSettingGroup(group)) {
+              const providerTabs = contentGroupKey === 'ai' && key === 'model'
               return (
                 <SettingGroup
                   activeChildId={curGroupKey === 'ai' ? activeChildId : undefined}
+                  beforeTabChange={providerTabs ? requestLeave : undefined}
+                  renderChild={
+                    providerTabs
+                      ? (index) => (
+                          <AIProviderSettings
+                            group={settingMap.ai.model.children[index]}
+                            registerLeaveGuard={registerLeaveGuard}
+                          />
+                        )
+                      : undefined
+                  }
                   categoryKey={contentGroupKey}
                   group={group}
                   groupKey={key}
