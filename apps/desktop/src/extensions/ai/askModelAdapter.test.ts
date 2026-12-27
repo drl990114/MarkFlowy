@@ -21,10 +21,10 @@ function toMessages(messages: ThreadMessageLike[]) {
   return ExportedMessageRepository.fromArray(messages).messages.map(({ message }) => message)
 }
 
-async function collectResponse(adapter: ReturnType<typeof createAskModelAdapter>) {
+async function collectResponse(adapter: ReturnType<typeof createAskModelAdapter>, runConfig = {}) {
   const run = adapter.run({
     messages: toMessages([{ role: 'user', content: 'question' }]),
-    runConfig: {},
+    runConfig,
     abortSignal: new AbortController().signal,
     context: { tools: {}, system: '', callSettings: {} },
     unstable_getMessage: () => toMessages([{ role: 'assistant', content: '' }])[0],
@@ -121,7 +121,7 @@ describe('Ask ChatModelAdapter', () => {
     }))
     const adapter = createAskModelAdapter({
       getModelKey: () => 'openai:o3',
-      getReasoningEffort: () => 'default',
+      getReasoningEffort: () => 'high',
       getSettings: () => ({}),
       stream: stream as never,
       now: () => 1,
@@ -130,7 +130,7 @@ describe('Ask ChatModelAdapter', () => {
     const output: ChatModelRunResult[] = []
     const run = adapter.run({
       messages: toMessages([{ role: 'user', content: 'solve this' }]),
-      runConfig: { custom: { modelKey: 'openai:o3', reasoningEffort: 'high' } },
+      runConfig: { custom: { modelKey: 'ollama:previous', reasoningEffort: 'default' } },
       abortSignal: abortController.signal,
       context: { tools: {}, system: '', callSettings: {} },
       unstable_getMessage: () => toMessages([{ role: 'assistant', content: '' }])[0],
@@ -259,4 +259,72 @@ describe('Ask ChatModelAdapter', () => {
     }).rejects.toMatchObject({ name: 'AbortError' })
     expect(output).toEqual([])
   })
+})
+
+it('resolves the latest preference when assistant-ui copies a stale run config', async () => {
+  const stream = vi.fn(async () => ({ textStream: [] }))
+  const adapter = createAskModelAdapter({
+    getModelKey: () => 'ollama:local',
+    getReasoningEffort: () => 'default',
+    stream: stream as never,
+  })
+  await collectResponse(adapter, { custom: { modelKey: 'openai:o3', reasoningEffort: 'high' } })
+  expect(stream).toHaveBeenCalledWith(
+    expect.objectContaining({ modelKey: 'ollama:local', reasoningEffort: 'default' }),
+  )
+})
+
+it('strips old attachment envelope paths without removing content', () => {
+  const messages = toMessages([
+    {
+      role: 'user',
+      content: 'new',
+      attachments: [
+        {
+          type: 'document',
+          name: 'a.md',
+          id: 'old',
+          status: { type: 'complete' },
+          content: [
+            {
+              type: 'text',
+              text: '<document_context name="a.md" path="/private/p/a.md" truncated="true">\nold text',
+            },
+          ],
+        },
+      ],
+    },
+  ])
+  expect(buildAskModelMessages(messages).at(-1)?.content).toBe(
+    'new\n\n<document_context name="a.md" truncated="true">\nold text',
+  )
+})
+
+it('keeps URL and document sources in the final result without unsafe URLs or duplicates', async () => {
+  const source = { type: 'source', sourceType: 'url', id: '1', url: 'https://example.test/doc' }
+  const reply = await collectResponse(
+    createAskModelAdapter({
+      getModelKey: () => 'openai:test',
+      stream: (async () => ({
+        fullStream: [
+          source,
+          source,
+          { ...source, url: 'file:///tmp/local' },
+          {
+            type: 'source',
+            sourceType: 'document',
+            id: '2',
+            title: 'Note',
+            mediaType: 'text/plain',
+          },
+          { type: 'text-delta', text: 'Answer' },
+        ],
+      })) as never,
+    }),
+  )
+  expect(reply.at(-1)?.content).toEqual([
+    { type: 'text', text: 'Answer' },
+    source,
+    expect.objectContaining({ title: 'Note' }),
+  ])
 })

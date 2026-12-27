@@ -1,11 +1,16 @@
-import type { ChatModelAdapter, ChatModelRunResult, ThreadMessage } from '@assistant-ui/react'
+import type {
+  ChatModelAdapter,
+  ChatModelRunResult,
+  SourceMessagePart,
+  ThreadMessage,
+} from '@assistant-ui/react'
 import type { ModelMessage, TextStreamPart, ToolSet } from 'ai'
 import useAppSettingStore from '@/stores/useAppSettingStore'
 import { streamAIText } from './api'
 import { estimateTokenCount } from './editorContext'
 import { getPreferredAIModelKey, getPreferredAIReasoningEffort } from './aiModelPreference'
-import { parseAIModelKey, type AIModelKey } from './aiProvidersService'
-import { normalizeAIReasoningEffort, type AIReasoningEffort } from './aiReasoning'
+import type { AIModelKey } from './aiProvidersService'
+import type { AIReasoningEffort } from './aiReasoning'
 
 const MAX_HISTORY_MESSAGES = 20
 const MAX_HISTORY_TOKENS = 3_000
@@ -19,6 +24,7 @@ type AskStreamResult = Awaited<ReturnType<typeof streamAIText>>
 
 type AskStreamDelta =
   | { kind: 'reasoning' | 'text'; text: string }
+  | { kind: 'source'; source: SourceMessagePart }
   | { kind: 'end'; status: NonNullable<ChatModelRunResult['status']> }
 
 interface AskModelAdapterOptions {
@@ -29,11 +35,15 @@ interface AskModelAdapterOptions {
   now?: () => number
 }
 
-function buildRunContent(reasoning: string, text: string): NonNullable<ChatModelRunResult['content']> {
-  const content: ({ type: 'reasoning'; text: string } | { type: 'text'; text: string })[] = []
+function buildRunContent(reasoning: string, text: string, sources: Map<string, SourceMessagePart>) {
+  const content: (
+    | { type: 'reasoning'; text: string }
+    | { type: 'text'; text: string }
+    | SourceMessagePart
+  )[] = []
   if (reasoning) content.push({ type: 'reasoning', text: reasoning })
   if (text) content.push({ type: 'text', text: text })
-  return content
+  return [...content, ...sources.values()]
 }
 
 function getIncompleteStatus(part: TextStreamPart<ToolSet>): ChatModelRunResult['status'] {
@@ -67,7 +77,26 @@ async function* iterateAskStreamDeltas(
         yield { kind: 'end', status }
         return
       }
-      if (part.type === 'reasoning-delta' && part.text) {
+      if (part.type === 'source') {
+        const { id, title } = part
+        if (part.sourceType === 'url' && /^https?:\/\//i.test(part.url)) {
+          yield {
+            kind: 'source',
+            source: { type: 'source', sourceType: 'url', id, title, url: part.url },
+          }
+        } else if (part.sourceType === 'document') {
+          yield {
+            kind: 'source',
+            source: {
+              type: 'source',
+              sourceType: 'document',
+              id,
+              title: part.title,
+              mediaType: part.mediaType,
+            },
+          }
+        }
+      } else if (part.type === 'reasoning-delta' && part.text) {
         yield { kind: 'reasoning', text: part.text }
       } else if (part.type === 'text-delta' && part.text) {
         yield { kind: 'text', text: part.text }
@@ -92,20 +121,13 @@ export function createAskModelAdapter(options: AskModelAdapterOptions = {}): Cha
   const now = options.now ?? Date.now
 
   return {
-    async *run({ messages, runConfig, abortSignal }) {
-      const configuredModelKey = runConfig.custom?.modelKey
-      const modelKey =
-        typeof configuredModelKey === 'string' && parseAIModelKey(configuredModelKey)
-          ? (configuredModelKey as AIModelKey)
-          : getModelKey()
+    async *run({ messages, abortSignal }) {
+      // Reload and edit inherit the previous composer's runConfig. Resolve the
+      // visible choice at the request boundary for every kind of submission.
+      const modelKey = getModelKey()
       if (!modelKey) throw new Error('No ready AI model is selected')
-
-      const configuredEffort = runConfig.custom?.reasoningEffort
-      const reasoningEffort =
-        typeof configuredEffort === 'string'
-          ? normalizeAIReasoningEffort(configuredEffort)
-          : getReasoningEffort()
-
+      const reasoningEffort = getReasoningEffort()
+      const sources = new Map<string, SourceMessagePart>()
       const result = await stream({
         modelKey,
         reasoningEffort,
@@ -121,9 +143,17 @@ export function createAskModelAdapter(options: AskModelAdapterOptions = {}): Cha
       let lastFlush = 0
 
       for await (const delta of iterateAskStreamDeltas(result, abortSignal)) {
+        if (delta.kind === 'source') {
+          sources.set(delta.source.id, delta.source)
+          continue
+        }
         if (delta.kind === 'end') {
           yield {
-            content: buildRunContent(fullReasoning + reasoningBuffer, fullText + textBuffer),
+            content: buildRunContent(
+              fullReasoning + reasoningBuffer,
+              fullText + textBuffer,
+              sources,
+            ),
             status: delta.status,
           }
           return
@@ -141,7 +171,7 @@ export function createAskModelAdapter(options: AskModelAdapterOptions = {}): Cha
           reasoningBuffer = ''
           textBuffer = ''
           lastFlush = timestamp
-          yield { content: buildRunContent(fullReasoning, fullText) }
+          yield { content: buildRunContent(fullReasoning, fullText, sources) }
         }
       }
 
@@ -149,11 +179,11 @@ export function createAskModelAdapter(options: AskModelAdapterOptions = {}): Cha
       if (reasoningBuffer || textBuffer) {
         fullReasoning += reasoningBuffer
         fullText += textBuffer
-        yield { content: buildRunContent(fullReasoning, fullText) }
+        yield { content: buildRunContent(fullReasoning, fullText, sources) }
       }
 
       yield {
-        content: buildRunContent(fullReasoning, fullText),
+        content: buildRunContent(fullReasoning, fullText, sources),
         status: { type: 'complete', reason: 'stop' },
       }
     },
@@ -164,6 +194,12 @@ function createAbortError() {
   const error = new Error('The Ask request was cancelled')
   error.name = 'AbortError'
   return error
+}
+
+// Older history items include a JSON-encoded absolute path in the attachment
+// envelope. Never rewrite paths in the user's actual Markdown.
+function stripLegacyContextPath(text: string) {
+  return text.replace(/(<document_context name="(?:[^"\\]|\\.)*") path="(?:[^"\\]|\\.)*"/, '$1')
 }
 
 export function buildAskModelMessages(messages: readonly ThreadMessage[]): ModelMessage[] {
@@ -185,7 +221,9 @@ export function buildAskModelMessages(messages: readonly ThreadMessage[]): Model
     const attachmentText = isCurrentRequest
       ? message.attachments
           .flatMap((attachment) =>
-            attachment.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])),
+            attachment.content.flatMap((part) =>
+              part.type === 'text' ? [stripLegacyContextPath(part.text)] : [],
+            ),
           )
           .join('\n\n')
       : message.attachments.map(({ name }) => `[Attached document: ${name}]`).join('\n')

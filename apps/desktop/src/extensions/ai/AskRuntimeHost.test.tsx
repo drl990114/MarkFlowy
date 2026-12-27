@@ -6,6 +6,7 @@ import {
   type ChatModelRunOptions,
   type ChatModelRunResult,
 } from '@assistant-ui/react'
+import { changeLng, i18nInit } from '@/i18n'
 import { PlusIcon } from 'lucide-react'
 import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -45,13 +46,6 @@ vi.mock('@/helper/files', () => ({
     kind: 'file',
     name: `${id}.md`,
     path: `${mocks.workspace}/${id}.md`,
-  }),
-}))
-vi.mock('@/i18n', () => ({
-  t: (key: string) => key,
-  useTranslation: () => ({
-    t: (key: string, options?: { count: number }) =>
-      key === 'ai.clear_group_confirm_desc' ? String(options?.count) : key,
   }),
 }))
 vi.mock('@/services/dialog', () => ({ dialog: { confirm: mocks.confirm, info: mocks.info } }))
@@ -106,7 +100,14 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 const reactActEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 
-beforeAll(() => { reactActEnvironment.IS_REACT_ACT_ENVIRONMENT = true })
+beforeAll(async () => {
+  reactActEnvironment.IS_REACT_ACT_ENVIRONMENT = true
+  // Use key labels for the existing session tests and real bundles for language changes.
+  await i18nInit({
+    lng: 'en',
+    resources: { en: { translation: { ai: { clear_group_confirm_desc: '{{count}}' } } } },
+  })
+})
 afterAll(() => { delete reactActEnvironment.IS_REACT_ACT_ENVIRONMENT })
 
 function deferred<T>() {
@@ -290,6 +291,28 @@ describe('Ask runtime ownership', () => {
     return { first, activeSessionId, otherId: sessions.find((s) => s.id !== activeSessionId)!.id }
   }
 
+  it('allows pinning an existing reference without rereading on every keystroke', async () => {
+    const first = await open()
+    const { composer } = first.runtime.thread
+    await act(async () => {
+      await composer.addAttachment(first.attachmentAdapter.createFile(doc))
+    })
+    expect(container.textContent).toContain('8000 tokens')
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="ai.pin"]')!.click(),
+    )
+    expect(first.attachmentAdapter.getPinned()).toHaveLength(1)
+    const reads = mocks.read.mock.calls.length
+    await act(async () => {
+      composer.setText('x')
+    })
+    expect(mocks.read).toHaveBeenCalledTimes(reads)
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="ai.unpin"]')!.click(),
+    )
+    expect(first.attachmentAdapter.getPinned()).toHaveLength(0)
+  })
+
   async function chooseScope(label: string) {
     await act(async () => {
       container.querySelector<HTMLButtonElement>('button[title*="note-a.md"]')!.click()
@@ -377,6 +400,32 @@ describe('Ask runtime ownership', () => {
     expect(mocks.run).toHaveBeenCalledOnce()
     expect(JSON.stringify(mocks.run.mock.calls[0][0].messages)).toContain('## Plan\\nA\\nB')
     expect(first.attachmentAdapter.getPinned()[0].section).toBeUndefined()
+  })
+
+  it('refreshes pinned files while preserving sent snapshots and isolates them per chat', async () => {
+    const { first, activeSessionId, otherId } = await openWithHistory()
+    const { composer } = first.runtime.thread
+    await act(async () => {
+      await composer.addAttachment(first.attachmentAdapter.createFile({ ...doc, pinned: true }))
+    })
+    const form = container.querySelector('form')!
+    for (const version of ['chapter v1', 'chapter v2']) {
+      mocks.markdown = version
+      await act(async () => {
+        composer.setText('question')
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      })
+      expect(composer.getState().text).toBe('')
+      expect(composer.getState().attachments).toHaveLength(1)
+    }
+    const messages = first.runtime.thread.getState().messages.filter((item) => item.role === 'user')
+    expect(JSON.stringify(messages.at(-2))).toContain('chapter v1')
+    expect(JSON.stringify(messages.at(-1))).toContain('chapter v2')
+    await act(async () => first.switchSession(otherId))
+    expect(composer.getState().attachments).toHaveLength(0)
+    await act(async () => first.switchSession(activeSessionId))
+    expect(composer.getState().attachments).toHaveLength(1)
+    expect(first.attachmentAdapter.getPinned()).toEqual([{ ...doc, pinned: true }])
   })
 
   it('keeps unsent text and files on cancel and only discards them after confirmation', async () => {
@@ -531,6 +580,39 @@ describe('Ask runtime ownership', () => {
     expect(session!.runtime).toBe(first.runtime)
     expect(session!.runtime.thread.getState().messages.at(-1)?.content).toEqual([{ type: 'text', text: 'complete' }])
     expect(mocks.run).toHaveBeenCalledTimes(1)
+  })
+
+  it('retranslates attachment errors in place without sending or losing the draft', async () => {
+    await changeLng('tr')
+    try {
+      const first = await open()
+      const { composer } = first.runtime.thread
+      await act(async () => {
+        composer.setText('unsent question')
+        await composer.addAttachment(first.attachmentAdapter.createFile(doc))
+      })
+      const attachmentId = composer.getState().attachments[0].id
+      const prepare = vi.spyOn(first.attachmentAdapter, 'prepare').mockResolvedValue({
+        ok: false,
+        failures: [{ ...doc, attachmentId, code: 'missing' }],
+      })
+      await act(async () => {
+        container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      })
+      const alert = container.querySelector('[role="alert"]')
+      expect(alert?.textContent).toBe('Dosya artık mevcut değil')
+      const reads = mocks.read.mock.calls.length
+      await act(async () => { await changeLng('ar-EG') })
+      expect(container.querySelector('[role="alert"]')).toBe(alert)
+      expect(alert?.textContent).toBe('الملف لم يعد موجودًا')
+      expect(composer.getState().text).toBe('unsent question')
+      expect(composer.getState().attachments.map(({ id }) => id)).toEqual([attachmentId])
+      expect(prepare).toHaveBeenCalledOnce()
+      expect(mocks.read).toHaveBeenCalledTimes(reads)
+      expect(mocks.run).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => { await changeLng('en') })
+    }
   })
 
   it('finishes attachment preparation after view remount without dropping or sending the draft twice', async () => {

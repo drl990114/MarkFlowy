@@ -34,7 +34,7 @@ import {
 } from './editorContext'
 import { EditorContextAttachmentAdapter } from './editorContextAttachmentAdapter'
 import { createAIModelKey, normalizeAIProviderId } from './aiProvidersService'
-import { getPreferredAIReasoningEffort, setPreferredAIModelKey } from './aiModelPreference'
+import { setPreferredAIModelKey } from './aiModelPreference'
 import { formatQuoteForAiComposer, useAIQuoteBridge } from './aiQuoteBridge'
 import { useAskModelCatalog } from './useAskModelCatalog'
 
@@ -303,6 +303,10 @@ function AskSessionController({
   const mountedRef = useRef(false)
   const submissionEpochRef = useRef(0)
   const readyToSend = modelState.selectedModel?.status === 'ready'
+  const latestModel = useRef(modelState.selectedModelKey)
+  useEffect(() => {
+    latestModel.current = readyToSend ? modelState.selectedModelKey : undefined
+  }, [readyToSend, modelState.selectedModelKey])
   const pendingQuote = useAIQuoteBridge((state) => state.pendingQuote)
   const consumeQuote = useAIQuoteBridge((state) => state.consumeQuote)
 
@@ -373,7 +377,7 @@ function AskSessionController({
       const submissionEpoch = ++submissionEpochRef.current
       preparingRef.current = true
       setIsPreparing(true)
-      const composer = api.composer()
+      const composer = runtime.thread.composer
       const submittedState = composer.getState()
       const submittedText = submittedState.text
       const submittedAttachmentIds = submittedState.attachments.map(({ id }) => id)
@@ -404,12 +408,8 @@ function AskSessionController({
             return
           }
 
-          composer.setRunConfig({
-            custom: {
-              modelKey: modelState.selectedModelKey,
-              reasoningEffort: getPreferredAIReasoningEffort(),
-            },
-          })
+          if (latestModel.current !== modelState.selectedModelKey) return
+          if (!composer.getState().canSend) return
           const pins = attachmentAdapter.getPinned()
           composer.send()
           setAttachmentErrors({})
@@ -425,7 +425,7 @@ function AskSessionController({
           setIsPreparing(false)
         })
     },
-    [api, attachmentAdapter, modelState.selectedModelKey, readyToSend, restorePins, t],
+    [runtime, attachmentAdapter, modelState.selectedModelKey, readyToSend, restorePins, t],
   )
 
   const handleDeleteTurn = useCallback(

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { EVENT, RIGHTBARITEMKEYS } from '@/constants'
 import { useTranslation } from '@/i18n'
 import useAppSettingStore from '@/stores/useAppSettingStore'
-import { AuiProvider, ThreadPrimitive } from '@assistant-ui/react'
+import { AuiProvider, ThreadPrimitive, useAuiState } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { AskContextBar } from './AskContextBar'
@@ -68,6 +68,7 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
     handleDeleteTurn,
     handleRightNavItemClick,
   } = session
+  const hasHistory = useAuiState((state) => state.thread.messages.length > 0)
   const interactionDisabled = isPreparing || isMutatingHistory
   const { refreshOllama } = modelState
   const modelSurfaceStatus = resolveAskModelSurfaceStatus({
@@ -126,7 +127,39 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
       <AskSessionHistoryBar disabled={interactionDisabled} session={session} />
       <NewChatDocumentDialog session={session} />
       <div className='content'>
-        <AsyncSurface retryLabel={t('ai.ollama_retry')} state={modelSurfaceState}>
+        {modelSurfaceStatus === 'ready' && !readyToSend && (
+          <div className='px-3 py-1 text-ui-caption text-muted-foreground' role='status'>
+            {t('ai.select_available_model')}
+          </div>
+        )}
+        {hasHistory && modelSurfaceStatus === 'loading' && (
+          <div className='px-3 py-1 text-ui-caption text-muted-foreground' role='status'>
+            {t('ai.ollama_connecting')}
+          </div>
+        )}
+        {hasHistory && (modelSurfaceStatus === 'error' || modelSurfaceStatus === 'blocked') && (
+          <div
+            className='flex items-center justify-between gap-1 px-3 py-1 text-ui-caption text-muted-foreground'
+            role='status'
+          >
+            {modelSurfaceStatus === 'error' ? t('ai.ollama_offline') : t('ai.no_models_configured')}
+            <Button
+              size='sm'
+              variant='ghost'
+              onClick={() =>
+                modelSurfaceStatus === 'error'
+                  ? void refreshOllama()
+                  : commandRegistry.execute(EVENT.app_openSetting, { category: 'ai' })
+              }
+            >
+              {modelSurfaceStatus === 'error' ? t('ai.ollama_retry') : t('ai.manage_providers')}
+            </Button>
+          </div>
+        )}
+        <AsyncSurface
+          retryLabel={t('ai.ollama_retry')}
+          state={hasHistory ? { status: 'ready', data: true } : modelSurfaceState}
+        >
           {() => (
             <Thread
               composerAttachments={

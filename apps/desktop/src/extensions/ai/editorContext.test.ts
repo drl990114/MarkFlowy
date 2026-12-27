@@ -1,3 +1,4 @@
+import { editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
 import type { IFile } from '@markflowy/interface'
 import { describe, expect, it, vi } from 'vitest'
 import { markdownSections } from './markdownSections'
@@ -104,6 +105,36 @@ describe('editor context snapshots', () => {
       '[Context truncated at the token budget]',
     )
   })
+})
+
+it('reads staged edits and blocks unfinished composition before attaching any text', async () => {
+  let pending = true
+  let composing = true
+  const unregister = editorSnapshotRegistry.register('dirty', 'editor', {
+    canRead: () => !composing,
+    isVisible: () => true,
+    hasPending: () => pending,
+    flush: () => {
+      pending = false
+      return true
+    },
+    onSyncDemandChanged: vi.fn(),
+  })
+  try {
+    const ref = { id: 'dirty', name: 'note.md', path: '/private/me/note.md' }
+    const read = () =>
+      freezeEditorContexts([ref], {
+        getFile: () => file({ ...ref, content: pending ? 'old' : 'fresh' }),
+        readFile: async () => ({ code: 'Success', content: 'disk' }),
+      })
+    expect((await read()).ok).toBe(false)
+    composing = false
+    const result = await read()
+    expect(result).toMatchObject({ ok: true, contexts: [{ content: 'fresh' }] })
+    if (result.ok) expect(serializeEditorContexts('', result.contexts)).not.toContain('/private')
+  } finally {
+    unregister()
+  }
 })
 
 it('selects a chapter including subsections, ignores fenced headings, and fails closed on removal', async () => {

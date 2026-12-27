@@ -143,10 +143,20 @@ export async function freezeEditorContexts(
     ok: true,
     contexts: readable.map(({ rawContent, ...reference }, index) => {
       const originalTokenCount = originalTokenCounts[index]
+      const duplicate = readable.some((other, i) => i !== index && other.name === reference.name)
+      const root = useEditorStore.getState().getRootPath?.()
+      const prefix = root && normalizePath(root) + '/'
+      const path = reference.path && normalizePath(reference.path)
+      const label = !duplicate
+        ? reference.name
+        : prefix && path?.startsWith(prefix) && !path.includes('/../')
+          ? path.slice(prefix.length)
+          : reference.name + ' (' + (index + 1) + ')'
       const allocation = allocations[index]
       const { text, tokenCount } = truncateToTokenBudget(rawContent, allocation)
       return {
         ...reference,
+        name: label,
         content: text,
         originalTokenCount,
         tokenCount,
@@ -275,11 +285,10 @@ export function serializeEditorContexts(
   const serialized = contexts
     .map((context) => {
       const truncation = context.truncated ? ' truncated="true"' : ''
-      const path = context.path ? ` path=${JSON.stringify(context.path)}` : ''
       const content = `${context.content}${
         context.truncated ? '\n\n[Context truncated at the token budget]' : ''
       }`
-      return `<document_context name=${JSON.stringify(context.name)}${path}${truncation}>\n${content}\n</document_context>`
+      return `<document_context name=${JSON.stringify(context.name)}${truncation}>\n${content}\n</document_context>`
     })
     .join('\n\n')
 
