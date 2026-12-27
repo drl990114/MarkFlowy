@@ -1933,8 +1933,8 @@
     "description": "Reuse formulas, diagrams and code across local workspaces.",
     "kind": "Type",
     "kinds": {
-      "math": "Math",
-      "mermaid": "Mermaid",
+      "math": "Formula",
+      "mermaid": "Mermaid diagram",
       "code": "Code"
     },
     "search": "Search snippets…",

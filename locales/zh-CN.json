@@ -1933,9 +1933,9 @@
     "description": "在本机所有工作区复用公式、图表和代码。",
     "kind": "类型",
     "kinds": {
-      "math": "Math（公式）",
-      "mermaid": "Mermaid（图表）",
-      "code": "Code（代码）"
+      "math": "公式",
+      "mermaid": "Mermaid 图表",
+      "code": "代码"
     },
     "search": "搜索片段…",
     "new": "新建片段",

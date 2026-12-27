@@ -1933,8 +1933,8 @@
     "description": "Formülleri, diyagramları ve kodu yerel çalışma alanlarında yeniden kullan.",
     "kind": "Tür",
     "kinds": {
-      "math": "Matematik",
-      "mermaid": "Mermaid",
+      "math": "Formül",
+      "mermaid": "Mermaid diyagramı",
       "code": "Kod"
     },
     "search": "Parçacıklarda ara…",

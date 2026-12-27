@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { SnippetSetting } from '.'
 import { useSnippetStore } from '@/features/snippets/store'
@@ -58,18 +58,76 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const openMore = async () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'action.more' }), { key: 'ArrowDown' })
+  return within(await screen.findByRole('menu'))
+}
+const chooseMore = async (name: string) => {
+  const menu = await openMore()
+  fireEvent.click(menu.getByRole('menuitem', { name }))
+}
 const source = () => screen.getByLabelText('snippets.source') as HTMLTextAreaElement
 const writes = () => mocks.invoke.mock.calls.filter(([command]) => command === 'mutate_snippets')
 const mount = () => render(<SnippetSetting registerLeaveGuard={registerLeaveGuard} />)
 
 describe('snippet management', () => {
+  it('shows compact builtin details and only offers editing fields on a custom copy', async () => {
+    mount()
+    expect(screen.getByRole('heading', { name: 'snippets.builtins.math-fraction' })).toBeTruthy()
+    expect(source().getAttribute('rows')).toBe('1')
+    expect(screen.queryByLabelText('snippets.name')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByText('snippets.sourceHelp')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'snippets.save' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'snippets.hide' })).toBeNull()
+
+    click('snippets.kinds.code')
+    await screen.findByRole('heading', { name: 'snippets.builtins.code-json' })
+    expect(screen.getByText('json')).toBeTruthy()
+    expect(screen.queryByLabelText('snippets.language')).toBeNull()
+    expect(source().getAttribute('rows')).toBe(String(source().value.split('\n').length))
+    const json = source().value
+    click('snippets.copyCustom')
+    await screen.findByText('snippets.unsaved')
+    expect((screen.getByLabelText('snippets.language') as HTMLInputElement).value).toBe('json')
+    expect(screen.getByRole('combobox', { name: 'snippets.kind' })).toBeTruthy()
+    expect(source().value).toBe(json)
+    expect(screen.getByText('snippets.sourceHelp')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'snippets.save' })).toBeTruthy()
+    const menu = await openMore()
+    expect(menu.getByRole('menuitem', { name: 'snippets.copy' })).toBeTruthy()
+    expect(menu.queryByRole('menuitem', { name: 'snippets.delete' })).toBeNull()
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('keeps creation outside the detail pane and enables save when the new draft is valid', async () => {
+    mount()
+    click('snippets.new')
+    const details = within(await screen.findByRole('region', { name: 'snippets.custom' }))
+    expect(details.queryByRole('button', { name: 'snippets.new' })).toBeNull()
+    const save = details.getByRole('button', { name: 'snippets.save' })
+    const preview = details.getByRole('button', { name: 'snippets.preview' })
+    expect(save.hasAttribute('disabled')).toBe(true)
+    expect(preview.hasAttribute('disabled')).toBe(true)
+    fireEvent.change(source(), { target: { value: 'x + y' } })
+    expect(preview.hasAttribute('disabled')).toBe(false)
+    expect(save.hasAttribute('disabled')).toBe(true)
+    fireEvent.change(details.getByLabelText('snippets.name'), { target: { value: 'Sum' } })
+    expect(save.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(save)
+    await screen.findByRole('button', { name: 'Sum', current: true })
+    expect(details.queryByText('snippets.unsaved')).toBeNull()
+    expect(save.hasAttribute('disabled')).toBe(true)
+    expect(writes()).toHaveLength(1)
+  })
+
   it('uses the committed revision when a leave dialog saves before copying or deleting', async () => {
     mount()
     click('Mine')
     await waitFor(() => expect(source().value).toBe('original'))
     fireEvent.change(source(), { target: { value: 'saved before copy' } })
     mocks.confirm.mockResolvedValueOnce('save')
-    click('snippets.copy')
+    await chooseMore('snippets.copy')
     await waitFor(() =>
       expect((screen.getByLabelText('snippets.name') as HTMLInputElement).value).toContain(
         'copySuffix',
@@ -79,7 +137,7 @@ describe('snippet management', () => {
     await waitFor(() => expect(disk.items).toHaveLength(2))
     fireEvent.change(source(), { target: { value: 'saved before delete' } })
     mocks.confirm.mockResolvedValueOnce('save').mockResolvedValueOnce('delete')
-    click('snippets.delete')
+    await chooseMore('snippets.delete')
     await waitFor(() => expect(disk.items).toHaveLength(1))
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -95,16 +153,17 @@ describe('snippet management', () => {
     expect(disk.items[1].source).toBe('\n  ${value}\n\t```\n')
     expect(disk.items[1].id.startsWith('user:')).toBe(true)
     mocks.confirm.mockResolvedValueOnce('delete')
-    click('snippets.delete')
+    await chooseMore('snippets.delete')
     await waitFor(() => expect(disk.items).toHaveLength(1))
   })
 
   it('hides and restores builtins, searches names and only mounts preview on demand', async () => {
     mount()
     expect(mocks.preview).not.toHaveBeenCalled()
-    click('snippets.hide')
+    await chooseMore('snippets.hide')
     await waitFor(() => expect(disk.hiddenBuiltinIds).toEqual(['builtin:math-fraction']))
-    click('snippets.show')
+    expect(await screen.findByText('snippets.hidden')).toBeTruthy()
+    await chooseMore('snippets.show')
     await waitFor(() => expect(disk.hiddenBuiltinIds).toEqual([]))
     fireEvent.change(screen.getByLabelText('snippets.search'), { target: { value: 'Mine' } })
     expect(screen.queryByRole('button', { name: 'snippets.builtins.math-fraction' })).toBeNull()

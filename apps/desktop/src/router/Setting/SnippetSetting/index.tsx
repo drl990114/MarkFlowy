@@ -1,6 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Copy, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, Eye, EyeOff, Plus, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenuContent,
+  DropdownMenuItemPrimitive as MenuItem,
+  DropdownMenuRoot,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
@@ -225,18 +232,24 @@ export function SnippetSetting({
   const update = (item: CapricornSnippet) => setDraft((current) => ({ ...current, item }))
 
   const renderSnippetList = () => (
-    <aside className='flex min-w-0 flex-col gap-1.5'>
-      <Input
-        inputSize='sm'
-        className='shadow-none'
-        type='search'
-        autoComplete='off'
-        spellCheck={false}
-        aria-label={t('snippets.search')}
-        placeholder={t('snippets.search')}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+    <aside className='flex min-w-0 flex-col gap-2 border-border @max-[40rem]/snippets:border-b @max-[40rem]/snippets:pb-4 @min-[40rem]/snippets:border-e @min-[40rem]/snippets:pe-4'>
+      <div className='relative'>
+        <Search
+          aria-hidden
+          className='pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground'
+        />
+        <Input
+          inputSize='sm'
+          className='ps-8 shadow-none'
+          type='search'
+          autoComplete='off'
+          spellCheck={false}
+          aria-label={t('snippets.search')}
+          placeholder={t('snippets.search')}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
       <div
         className='flex max-h-40 flex-col gap-0.5 overflow-y-auto @min-[40rem]/snippets:max-h-80'
         role='list'
@@ -250,14 +263,14 @@ export function SnippetSetting({
               disabled={busy}
               aria-current={draft.item.id === item.id ? 'true' : undefined}
               className={cn(
-                'h-auto min-h-7 w-full justify-start gap-1.5 whitespace-normal px-2 py-1 text-left font-normal',
+                'h-auto min-h-8 w-full justify-start gap-1.5 whitespace-normal px-2 py-1 text-start font-normal',
                 draft.item.id === item.id && 'bg-control-selected font-medium',
               )}
               onClick={async () => {
                 if (draft.item.id !== item.id && (await guard())) select(item)
               }}
             >
-              <span className='min-w-0 flex-1 break-words'>{item.title}</span>
+              <span className='min-w-0 flex-1 wrap-anywhere'>{item.title}</span>
               {library.hiddenBuiltinIds.includes(item.id) ? (
                 <EyeOff
                   aria-label={t('snippets.hidden')}
@@ -276,69 +289,130 @@ export function SnippetSetting({
     </aside>
   )
 
-  const renderSnippetActions = () => (
-    <div className='flex flex-wrap items-center gap-2'>
-      <Badge variant='outline' size='sm' className='text-ui-caption'>
-        {t(builtin ? 'snippets.builtin' : 'snippets.custom')}
-      </Badge>
-      {dirty ? (
-        <span className='text-ui-caption text-muted-foreground'>{t('snippets.unsaved')}</span>
-      ) : null}
-      <div className='ml-auto flex flex-wrap justify-end gap-1'>
+  const renderMoreActions = () => (
+    <DropdownMenuRoot>
+      <DropdownMenuTrigger asChild>
         <Button
-          size='sm'
-          variant='ghost'
+          variant='chrome'
+          size='icon-sm'
+          aria-label={t('action.more')}
           disabled={!loaded || busy}
-          onClick={() => void create(draft.item)}
         >
-          <Copy aria-hidden className='size-3.5' />
-          {t(builtin ? 'snippets.copyCustom' : 'snippets.copy')}
+          <Ellipsis aria-hidden className='size-4' />
         </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end'>
         {builtin ? (
-          <Button
-            size='sm'
-            variant='ghost'
-            disabled={!loaded || busy}
-            onClick={() => void toggleHidden()}
-          >
+          <MenuItem onSelect={() => void toggleHidden()}>
             {hidden ? (
               <Eye aria-hidden className='size-3.5' />
             ) : (
               <EyeOff aria-hidden className='size-3.5' />
             )}
             {t(hidden ? 'snippets.show' : 'snippets.hide')}
-          </Button>
-        ) : library.items.some((item) => item.id === draft.item.id) ? (
-          <Button size='sm' variant='destructive' disabled={busy} onClick={() => void remove()}>
-            <Trash2 aria-hidden className='size-3.5' />
-            {t('snippets.delete')}
-          </Button>
+          </MenuItem>
+        ) : (
+          <>
+            <MenuItem onSelect={() => void create(draft.item)}>
+              <Copy aria-hidden className='size-3.5' />
+              {t('snippets.copy')}
+            </MenuItem>
+            {library.items.some((item) => item.id === draft.item.id) ? (
+              <>
+                <DropdownMenuSeparator />
+                <MenuItem className='text-destructive' onSelect={() => void remove()}>
+                  <Trash2 aria-hidden className='size-3.5' />
+                  {t('snippets.delete')}
+                </MenuItem>
+              </>
+            ) : null}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenuRoot>
+  )
+
+  const renderSnippetHeader = () => (
+    <header className='flex flex-wrap items-center gap-2'>
+      <div className='flex min-w-0 flex-wrap items-center gap-2'>
+        <h2 id={`${fieldsId}-heading`} className='text-ui-body font-semibold wrap-anywhere'>
+          {builtin ? draft.item.title : t('snippets.custom')}
+        </h2>
+        {builtin ? <Badge size='sm'>{t('snippets.builtin')}</Badge> : null}
+        {builtin && draft.item.kind === 'code' && draft.item.language ? (
+          <span className='font-mono text-ui-caption text-muted-foreground'>
+            {draft.item.language}
+          </span>
+        ) : null}
+        {hidden || dirty ? (
+          <span role='status' className='text-ui-caption text-muted-foreground'>
+            {t(hidden ? 'snippets.hidden' : 'snippets.unsaved')}
+          </span>
         ) : null}
       </div>
-    </div>
+      <div className='ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5'>
+        <Button
+          variant='ghost'
+          size='sm'
+          disabled={busy || !draft.item.source.trim()}
+          onClick={() =>
+            setPreview((previous) => ({ item: { ...draft.item }, id: (previous?.id ?? 0) + 1 }))
+          }
+        >
+          <Eye aria-hidden className='size-3.5' />
+          {t(preview ? 'snippets.previewAgain' : 'snippets.preview')}
+        </Button>
+        {builtin ? (
+          <Button
+            size='sm'
+            variant='outline'
+            className='h-auto min-h-7 max-w-full whitespace-normal'
+            disabled={!loaded || busy}
+            onClick={() => void create(draft.item)}
+          >
+            <Copy aria-hidden className='size-3.5' />
+            {t('snippets.copyCustom')}
+          </Button>
+        ) : (
+          <Button
+            size='sm'
+            disabled={!loaded || busy || !dirty || !validSnippet(draft.item)}
+            onClick={() => void save()}
+          >
+            {t('snippets.save')}
+          </Button>
+        )}
+        {renderMoreActions()}
+      </div>
+    </header>
   )
 
   const renderSnippetMetadata = () => (
-    <div className='grid min-w-0 gap-2 @min-[24rem]/snippet-form:grid-cols-[minmax(0,1fr)_10rem]'>
-      <label className='flex min-w-0 flex-col gap-1 text-ui-control' htmlFor={`${fieldsId}-title`}>
+    <div
+      className={cn(
+        'grid min-w-0 gap-3 text-muted-foreground @min-[24rem]/snippet-form:grid-cols-[minmax(0,1fr)_minmax(9rem,max-content)]',
+        draft.item.kind === 'code' &&
+          '@min-[36rem]/snippet-form:grid-cols-[minmax(0,1fr)_minmax(9rem,max-content)_minmax(0,1fr)]',
+      )}
+    >
+      <label className='flex min-w-0 flex-col gap-1' htmlFor={`${fieldsId}-title`}>
         <span className='cursor-default select-none'>{t('snippets.name')}</span>
         <Input
           id={`${fieldsId}-title`}
           inputSize='sm'
           className='shadow-none'
           value={draft.item.title}
-          readOnly={builtin}
           disabled={busy}
           onChange={(event) => update({ ...draft.item, title: event.target.value })}
         />
       </label>
-      <div className='flex min-w-0 flex-col gap-1 text-ui-control'>
+      <div className='flex min-w-0 flex-col gap-1'>
         <label className='cursor-default select-none' htmlFor={`${fieldsId}-kind`}>
           {t('snippets.kind')}
         </label>
         <Select.Root
           value={draft.item.kind}
-          disabled={builtin || busy}
+          disabled={busy}
           onValueChange={(value: CapricornSnippetKind) => {
             const { id, title, source } = draft.item
             update(
@@ -360,13 +434,14 @@ export function SnippetSetting({
           </Select.Content>
         </Select.Root>
       </div>
+      {renderSnippetLanguage()}
     </div>
   )
 
   const renderSnippetLanguage = () =>
     draft.item.kind === 'code' ? (
       <label
-        className='flex w-full max-w-80 flex-col gap-1 text-ui-control'
+        className='col-span-full flex min-w-0 flex-col gap-1 @min-[36rem]/snippet-form:col-auto'
         htmlFor={`${fieldsId}-language`}
       >
         <span className='cursor-default select-none'>{t('snippets.language')}</span>
@@ -377,7 +452,6 @@ export function SnippetSetting({
           value={draft.item.language ?? ''}
           placeholder={t('snippets.languagePlaceholder')}
           list={`${fieldsId}-languages`}
-          readOnly={builtin}
           disabled={busy}
           onChange={(event) => {
             if (draft.item.kind === 'code') update({ ...draft.item, language: event.target.value })
@@ -405,48 +479,19 @@ export function SnippetSetting({
       </label>
     ) : null
 
-  const renderSaveAndPreviewActions = () => (
-    <div className='flex flex-wrap items-center gap-1.5'>
-      {!builtin ? (
-        <Button
-          size='sm'
-          disabled={!loaded || busy || !dirty || !validSnippet(draft.item)}
-          onClick={() => void save()}
-        >
-          {t('snippets.save')}
-        </Button>
-      ) : null}
-      <Button
-        variant='outline'
-        size='sm'
-        disabled={busy || !draft.item.source.trim()}
-        onClick={() =>
-          setPreview((previous) => ({ item: { ...draft.item }, id: (previous?.id ?? 0) + 1 }))
-        }
-      >
-        <Eye aria-hidden className='size-3.5' />
-        {t(preview ? 'snippets.previewAgain' : 'snippets.preview')}
-      </Button>
-      {preview && fingerprint(preview.item) !== fingerprint(draft.item) ? (
-        <span role='status' className='text-ui-caption text-muted-foreground'>
-          {t('snippets.previewStale')}
-        </span>
-      ) : null}
-    </div>
-  )
-
   return (
     <div
-      className='@container/snippets flex flex-col gap-3 text-ui-control'
+      className='@container/snippets flex flex-col gap-4 text-ui-control'
       data-slot='snippet-settings'
     >
-      <div className='flex flex-wrap items-center justify-between gap-2'>
+      <div className='flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3'>
         <div className='flex min-w-0 flex-wrap gap-1' role='group' aria-label={t('snippets.kind')}>
           {kinds.map((value) => (
             <Button
               key={value}
               variant={kind === value ? 'secondary' : 'ghost'}
               size='sm'
+              className={kind !== value ? 'font-normal text-muted-foreground' : undefined}
               aria-pressed={kind === value}
               disabled={busy}
               onClick={() => void changeKind(value)}
@@ -455,7 +500,12 @@ export function SnippetSetting({
             </Button>
           ))}
         </div>
-        <Button size='sm' disabled={!loaded || busy} onClick={() => void create()}>
+        <Button
+          size='sm'
+          variant={dirty ? 'outline' : 'default'}
+          disabled={!loaded || busy}
+          onClick={() => void create()}
+        >
           <Plus aria-hidden className='size-3.5' />
           {t('snippets.new')}
         </Button>
@@ -468,37 +518,58 @@ export function SnippetSetting({
           </Button>
         </div>
       ) : null}
-      <div className='grid min-w-0 gap-3 @min-[40rem]/snippets:grid-cols-[10.5rem_minmax(0,1fr)]'>
+      <div className='grid min-w-0 gap-4 @min-[40rem]/snippets:grid-cols-[12rem_minmax(0,1fr)]'>
         {renderSnippetList()}
-        <div className='@container/snippet-form flex min-w-0 flex-col gap-3'>
-          {renderSnippetActions()}
-          {renderSnippetMetadata()}
-          {renderSnippetLanguage()}
-          <div className='flex flex-col gap-1 text-ui-control'>
-            <label className='cursor-default select-none' htmlFor={`${fieldsId}-source`}>
-              {t('snippets.source')}
-            </label>
+        <section
+          aria-labelledby={`${fieldsId}-heading`}
+          className='@container/snippet-form flex min-w-0 flex-col gap-3'
+        >
+          {renderSnippetHeader()}
+          {builtin ? (
             <Textarea
-              id={`${fieldsId}-source`}
+              aria-label={t('snippets.source')}
+              readOnly
               value={draft.item.source}
-              readOnly={builtin}
-              disabled={busy}
               spellCheck={false}
-              rows={8}
-              className='min-h-40 resize-y px-2.5 font-mono text-ui-control shadow-none'
-              aria-describedby={`${fieldsId}-help`}
-              onChange={(event) => update({ ...draft.item, source: event.target.value })}
+              rows={draft.item.source.split('\n').length}
+              className='max-h-64 min-h-0 resize-none field-sizing-content border-0 bg-muted p-3 font-mono text-ui-control leading-relaxed'
             />
-            <span id={`${fieldsId}-help`} className='text-ui-caption text-muted-foreground'>
-              {t('snippets.sourceHelp')}
-            </span>
-          </div>
+          ) : (
+            <>
+              {renderSnippetMetadata()}
+              <div className='flex flex-col gap-1'>
+                <label
+                  className='cursor-default select-none text-muted-foreground'
+                  htmlFor={`${fieldsId}-source`}
+                >
+                  {t('snippets.source')}
+                </label>
+                <Textarea
+                  id={`${fieldsId}-source`}
+                  value={draft.item.source}
+                  disabled={busy}
+                  spellCheck={false}
+                  rows={8}
+                  className='min-h-40 resize-y px-2.5 font-mono text-ui-control shadow-none'
+                  aria-describedby={`${fieldsId}-help`}
+                  onChange={(event) => update({ ...draft.item, source: event.target.value })}
+                />
+                <span id={`${fieldsId}-help`} className='text-ui-caption text-muted-foreground'>
+                  {t('snippets.sourceHelp')}
+                </span>
+              </div>
+            </>
+          )}
           {error ? (
             <p role='alert' className='m-0 text-ui-control text-destructive'>
               {error}
             </p>
           ) : null}
-          {renderSaveAndPreviewActions()}
+          {preview && fingerprint(preview.item) !== fingerprint(draft.item) ? (
+            <span role='status' className='text-ui-caption text-muted-foreground'>
+              {t('snippets.previewStale')}
+            </span>
+          ) : null}
           {preview ? (
             <Suspense
               fallback={
@@ -510,7 +581,7 @@ export function SnippetSetting({
               <SnippetPreview key={preview.id} snippet={preview.item} />
             </Suspense>
           ) : null}
-        </div>
+        </section>
       </div>
     </div>
   )

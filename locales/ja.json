@@ -1933,9 +1933,9 @@
     "description": "数式、図、コードをローカルの各ワークスペースで再利用します。",
     "kind": "種類",
     "kinds": {
-      "math": "Math (数式)",
-      "mermaid": "Mermaid (図)",
-      "code": "Code (コード)"
+      "math": "数式",
+      "mermaid": "Mermaid 図",
+      "code": "コード"
     },
     "search": "スニペットを検索…",
     "new": "新規スニペット",

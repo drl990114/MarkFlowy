@@ -1933,8 +1933,8 @@
     "description": "Dùng lại công thức, sơ đồ và mã giữa các không gian làm việc cục bộ.",
     "kind": "Loại",
     "kinds": {
-      "math": "Công thức toán",
-      "mermaid": "Mermaid",
+      "math": "Công thức",
+      "mermaid": "Sơ đồ Mermaid",
       "code": "Mã"
     },
     "search": "Tìm kiếm đoạn mã…",

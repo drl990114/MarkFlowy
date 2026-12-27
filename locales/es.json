@@ -1933,9 +1933,9 @@
     "description": "Reutiliza fórmulas, diagramas y código en tus espacios locales.",
     "kind": "Tipo",
     "kinds": {
-      "math": "Math",
-      "mermaid": "Mermaid",
-      "code": "Code"
+      "math": "Fórmula",
+      "mermaid": "Diagrama Mermaid",
+      "code": "Código"
     },
     "search": "Buscar fragmentos…",
     "new": "Nuevo fragmento",

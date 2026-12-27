@@ -1934,7 +1934,7 @@
     "kind": "Tipo",
     "kinds": {
       "math": "Fórmula",
-      "mermaid": "Mermaid",
+      "mermaid": "Diagrama Mermaid",
       "code": "Código"
     },
     "search": "Pesquisar trechos…",

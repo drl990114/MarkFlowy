@@ -1933,8 +1933,8 @@
     "description": "Réutilisez des formules, des diagrammes et du code dans vos espaces locaux.",
     "kind": "Type",
     "kinds": {
-      "math": "Math",
-      "mermaid": "Mermaid",
+      "math": "Formule",
+      "mermaid": "Diagramme Mermaid",
       "code": "Code"
     },
     "search": "Rechercher un extrait…",

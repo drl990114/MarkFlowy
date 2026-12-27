@@ -1934,7 +1934,7 @@
     "kind": "Тип",
     "kinds": {
       "math": "Формула",
-      "mermaid": "Mermaid",
+      "mermaid": "Диаграмма Mermaid",
       "code": "Код"
     },
     "search": "Поиск фрагментов…",
