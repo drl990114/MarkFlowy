@@ -147,6 +147,7 @@ describe('PDF export dialog', () => {
     expect(screen.getByRole('combobox', { name: 'pdf_export.paper_size' }).textContent).toContain(
       'A4',
     )
+    expect(screen.getByRole('combobox', { name: 'pdf_export.body_size' }).textContent).toBe('11 pt')
     expect(
       screen
         .getByRole('checkbox', { name: 'pdf_export.include_outline' })
@@ -156,6 +157,7 @@ describe('PDF export dialog', () => {
     expect(props.onExport).toHaveBeenCalledWith({
       engine: 'native',
       paperSize: 'a4',
+      bodySizePt: 11,
       landscape: false,
       includeOutline: true,
     })
@@ -171,11 +173,13 @@ describe('PDF export dialog', () => {
     ).toBe('true')
     await chooseOption('pdf_export.paper_size', 'Letter')
     await chooseOption('pdf_export.orientation', 'pdf_export.landscape')
+    await chooseOption('pdf_export.body_size', '10 pt')
     fireEvent.click(screen.getByRole('checkbox', { name: 'pdf_export.include_outline' }))
     fireEvent.click(screen.getByRole('button', { name: 'pdf_export.export' }))
     expect(props.onExport).toHaveBeenCalledWith({
       engine: 'browser',
       paperSize: 'letter',
+      bodySizePt: 10,
       landscape: true,
       includeOutline: false,
     })
@@ -300,15 +304,17 @@ describe('PDF export dialog', () => {
     expect(props.onExport).toHaveBeenCalledWith({
       engine: 'native',
       paperSize: 'a4',
+      bodySizePt: 11,
       landscape: false,
       includeOutline: true,
     })
   })
 
-  it('preserves paper and bookmark choices for both export methods', async () => {
+  it('preserves paper, editor size and bookmark choices for both export methods', async () => {
     const { props } = renderDialog()
     await chooseOption('pdf_export.paper_size', 'Letter')
     await chooseOption('pdf_export.orientation', 'pdf_export.landscape')
+    await chooseOption('pdf_export.body_size', 'pdf_export.match_editor')
     fireEvent.click(screen.getByRole('radio', { name: 'pdf_export.method_browser' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'pdf_export.include_outline' }))
     fireEvent.click(screen.getByRole('radio', { name: 'pdf_export.method_native' }))
@@ -321,6 +327,7 @@ describe('PDF export dialog', () => {
     expect(props.onExport).toHaveBeenLastCalledWith({
       engine: 'native',
       paperSize: 'letter',
+      bodySizePt: undefined,
       landscape: true,
       includeOutline: false,
     })
@@ -335,6 +342,7 @@ describe('PDF export dialog', () => {
     expect(props.onExport).toHaveBeenLastCalledWith({
       engine: 'browser',
       paperSize: 'letter',
+      bodySizePt: undefined,
       landscape: true,
       includeOutline: true,
     })
@@ -348,6 +356,9 @@ describe('PDF export dialog', () => {
     for (const radio of screen.getAllByRole<HTMLButtonElement>('radio')) {
       expect(radio.disabled).toBe(true)
     }
+    expect(
+      screen.getByRole<HTMLButtonElement>('combobox', { name: 'pdf_export.body_size' }).disabled,
+    ).toBe(true)
     expect(
       screen.getByRole<HTMLButtonElement>('checkbox', { name: 'pdf_export.include_outline' })
         .disabled,

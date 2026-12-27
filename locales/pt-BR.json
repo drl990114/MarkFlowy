@@ -1776,6 +1776,8 @@
     "native_hint": "Não é necessário instalar um navegador. Os títulos podem ser incluídos como marcadores no PDF.",
     "native_ready": "Pronto para exportar no aplicativo.",
     "paper_size": "Tamanho do papel",
+    "body_size": "Tamanho do texto",
+    "match_editor": "Igual ao editor",
     "orientation": "Orientação",
     "portrait": "Retrato",
     "landscape": "Paisagem",

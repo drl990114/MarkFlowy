@@ -20,6 +20,7 @@ type RuntimeTheme = NonNullable<ComponentProps<RmeRuntime['ThemeProvider']>['the
 
 const previewState = vi.hoisted(() => ({
   docs: [] as string[],
+  style: undefined as ComponentProps<RmeRuntime['Preview']>['styleToken'],
   themes: [] as (RuntimeTheme | undefined)[],
   error: null as Error | null,
   hydration: { settled: Promise.resolve() },
@@ -132,6 +133,7 @@ vi.mock('../pdf-export/PdfExportDialog', () => ({
             props.onExport({
               engine: 'browser',
               paperSize: 'letter',
+              bodySizePt: 10,
               landscape: true,
               includeOutline: false,
             })
@@ -146,6 +148,7 @@ vi.mock('../pdf-export/PdfExportDialog', () => ({
             props.onExport({
               engine: 'native',
               paperSize: 'letter',
+              bodySizePt: 11,
               landscape: true,
               includeOutline: true,
             })
@@ -185,6 +188,7 @@ vi.mock('rme', async () => {
       React.createElement(runtimeTheme.Provider, { value: theme }, children),
     Preview: (props: {
       doc: string
+      styleToken?: ComponentProps<RmeRuntime['Preview']>['styleToken']
       onError?: (error: Error) => void
       onImageHydrationChange?: (hydration: { settled: Promise<void> } | null) => void
     }) => {
@@ -194,6 +198,7 @@ vi.mock('rme', async () => {
       const hydration = previewState.hydration
       previewState.themes.push(React.useContext(runtimeTheme))
       previewState.docs.push(doc)
+      previewState.style = props.styleToken
       previewState.onHydrationChange = onImageHydrationChange
       React.useLayoutEffect(() => {
         if (previewState.error) callbacks.current.onError?.(previewState.error)
@@ -242,6 +247,7 @@ describe('PdfPrintController', () => {
   beforeEach(() => {
     document.title = 'MarkFlowy'
     previewState.docs = []
+    previewState.style = undefined
     previewState.themes = []
     previewState.error = null
     previewState.hydration = { settled: Promise.resolve() }
@@ -668,6 +674,10 @@ describe('PdfPrintController', () => {
 
     expect(getContent).toHaveBeenCalledOnce()
     expect(previewState.docs).toContain('# Captured unsaved document')
+    expect(previewState.style).toMatchObject({
+      rootFontSize: options.paperSize === 'letter' ? '10pt' : '18px',
+      rootLineHeight: '1.8',
+    })
     expect(previewState.docs).not.toContain('# Later document content')
     expect(exportMocks.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -717,6 +727,7 @@ describe('PdfPrintController', () => {
     await waitFor(() => expect(exportMocks.exportNativePdf).toHaveBeenCalledOnce())
     expect(getContent).toHaveBeenCalledOnce()
     expect(previewState.docs).toContain('# Unsaved native export')
+    expect(previewState.style).toMatchObject({ rootFontSize: '11pt', rootLineHeight: '1.8' })
     expect(previewState.docs).not.toContain('# Later edit')
     expect(exportMocks.exportNativePdf).toHaveBeenCalledWith(
       {

@@ -1776,6 +1776,8 @@
     "native_hint": "No browser installation required. Supports heading bookmarks.",
     "native_ready": "Ready to export within the app.",
     "paper_size": "Paper size",
+    "body_size": "Body text size",
+    "match_editor": "Match editor",
     "orientation": "Orientation",
     "portrait": "Portrait",
     "landscape": "Landscape",

@@ -1776,6 +1776,8 @@
     "native_hint": "Không cần cài trình duyệt. Hỗ trợ dấu trang tiêu đề.",
     "native_ready": "Sẵn sàng xuất trong ứng dụng.",
     "paper_size": "Khổ giấy",
+    "body_size": "Cỡ chữ nội dung",
+    "match_editor": "Như trình soạn thảo",
     "orientation": "Hướng giấy",
     "portrait": "Dọc",
     "landscape": "Ngang",

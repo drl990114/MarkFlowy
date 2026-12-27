@@ -1776,6 +1776,8 @@
     "native_hint": "无需安装浏览器，支持标题书签。",
     "native_ready": "可直接在应用内导出。",
     "paper_size": "纸张尺寸",
+    "body_size": "正文字号",
+    "match_editor": "跟随编辑器",
     "orientation": "页面方向",
     "portrait": "纵向",
     "landscape": "横向",

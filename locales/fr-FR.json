@@ -1776,6 +1776,8 @@
     "native_hint": "Aucun navigateur à installer. Prend en charge les signets de titres.",
     "native_ready": "Prêt à exporter dans l’application.",
     "paper_size": "Paper size",
+    "body_size": "Taille du texte",
+    "match_editor": "Comme dans l’éditeur",
     "orientation": "Orientation",
     "portrait": "Portrait",
     "landscape": "Landscape",

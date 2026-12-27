@@ -1776,6 +1776,8 @@
     "native_hint": "No requiere instalar un navegador. Admite marcadores de títulos.",
     "native_ready": "Listo para exportar desde la aplicación.",
     "paper_size": "Paper size",
+    "body_size": "Tamaño del texto",
+    "match_editor": "Como en el editor",
     "orientation": "Orientation",
     "portrait": "Portrait",
     "landscape": "Landscape",

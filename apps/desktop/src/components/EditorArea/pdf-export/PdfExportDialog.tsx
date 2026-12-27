@@ -10,9 +10,13 @@ import type { PdfBrowserInfo, PdfExportEngine } from './pdfExport'
 import { getPdfBrowserFailure } from './pdfBrowserDiagnostics'
 import { PdfBrowserErrorDetails } from './PdfBrowserErrorDetails'
 
+const bodySizesPt = [10, 11, 12, 14] as const
+
 export interface PdfExportOptions {
   engine: PdfExportEngine
   paperSize: 'a4' | 'letter'
+  /** Leave unset to keep the editor's document size. */
+  bodySizePt?: (typeof bodySizesPt)[number]
   landscape: boolean
   includeOutline: boolean
 }
@@ -57,6 +61,7 @@ export function PdfExportDialog({
   const id = useId()
   const [engine, setEngine] = useState<PdfExportEngine>('native')
   const [paperSize, setPaperSize] = useState<PdfExportOptions['paperSize']>('a4')
+  const [bodySizePt, setBodySizePt] = useState<PdfExportOptions['bodySizePt']>(11)
   const [landscape, setLandscape] = useState(false)
   const [includeOutline, setIncludeOutline] = useState(true)
   const ready = browserInfo?.available === true && browserInfo.compatible
@@ -85,7 +90,7 @@ export function PdfExportDialog({
           <Dialog.Title>{t('pdf_export.title')}</Dialog.Title>
           <Dialog.Description>{t('pdf_export.method_description')}</Dialog.Description>
         </Dialog.Header>
-        <Dialog.Body className='flex flex-col gap-4'>
+        <Dialog.Body className='@container/pdf-options flex flex-col gap-4'>
           <div className='flex flex-col gap-1.5'>
             <span id={`${id}-engine-label`} className='text-ui-control text-foreground'>
               {t('pdf_export.method')}
@@ -142,7 +147,7 @@ export function PdfExportDialog({
               ))}
             </RadioGroup>
           </div>
-          <div className='grid grid-cols-2 gap-3'>
+          <div className='grid grid-cols-2 items-end gap-3 @min-[32rem]/pdf-options:grid-cols-3'>
             <div className='flex min-w-0 flex-col gap-1.5'>
               <label
                 htmlFor={`${id}-paper`}
@@ -184,6 +189,33 @@ export function PdfExportDialog({
                 <Select.Content>
                   <Select.Item value='portrait'>{t('pdf_export.portrait')}</Select.Item>
                   <Select.Item value='landscape'>{t('pdf_export.landscape')}</Select.Item>
+                </Select.Content>
+              </Select>
+            </div>
+            <div className='col-span-2 flex min-w-0 flex-col gap-1.5 @min-[32rem]/pdf-options:col-span-1'>
+              <label
+                htmlFor={`${id}-font-size`}
+                className='cursor-default select-none text-ui-control text-foreground'
+              >
+                {t('pdf_export.body_size')}
+              </label>
+              <Select
+                value={bodySizePt === undefined ? 'editor' : String(bodySizePt)}
+                onValueChange={(value) =>
+                  setBodySizePt(bodySizesPt.find((size) => String(size) === value))
+                }
+                disabled={busy}
+              >
+                <Select.Trigger id={`${id}-font-size`}>
+                  <Select.Value />
+                </Select.Trigger>
+                <Select.Content>
+                  {bodySizesPt.map((size) => (
+                    <Select.Item key={size} value={String(size)}>
+                      {size} pt
+                    </Select.Item>
+                  ))}
+                  <Select.Item value='editor'>{t('pdf_export.match_editor')}</Select.Item>
                 </Select.Content>
               </Select>
             </div>
@@ -289,6 +321,7 @@ export function PdfExportDialog({
               onExport({
                 engine,
                 paperSize,
+                bodySizePt,
                 landscape,
                 includeOutline,
               })

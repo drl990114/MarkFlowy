@@ -1776,6 +1776,8 @@
     "native_hint": "ブラウザーのインストールは不要です。見出しのブックマークに対応しています。",
     "native_ready": "アプリ内で書き出せます。",
     "paper_size": "用紙サイズ",
+    "body_size": "本文の文字サイズ",
+    "match_editor": "エディターに合わせる",
     "orientation": "向き",
     "portrait": "縦",
     "landscape": "横",

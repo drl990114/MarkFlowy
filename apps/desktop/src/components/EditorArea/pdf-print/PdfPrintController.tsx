@@ -104,6 +104,12 @@ export function PdfPrintController({
     [editorCodeFontFamily, editorRootFontFamily],
   )
   const [job, setJob] = useState<PdfPrintJob | null>(null)
+  // Size the preview before measuring it so both PDF engines paginate the same typography.
+  const bodySizePt = job?.exportOptions?.bodySizePt
+  const previewStyle = useMemo(
+    () => (bodySizePt ? { ...styleToken, rootFontSize: `${bodySizePt}pt` } : styleToken),
+    [bodySizePt, styleToken],
+  )
   const [pendingExport, setPendingExport] = useState<PdfDocumentSnapshot | null>(null)
   const [browserSelected, setBrowserSelected] = useState(false)
   const browserConfiguration = usePdfBrowserConfiguration(Boolean(pendingExport) && browserSelected)
@@ -530,7 +536,7 @@ export function PdfPrintController({
                   <Preview
                     doc={job.previewContent}
                     delegateOptions={delegateOptions}
-                    styleToken={styleToken}
+                    styleToken={previewStyle}
                     handleLinkClick={() => true}
                     onError={(error) => {
                       rendererErrorRef.current = error
