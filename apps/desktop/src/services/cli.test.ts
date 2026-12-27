@@ -3,6 +3,8 @@ import { cliReceipt, contentSha256, type CliRequest } from './cliProtocol'
 import { listenForCliRequests, runCliRequest } from './cli'
 import { fileSaveCoordinator } from '@/components/EditorArea/fileSaveCoordinator'
 import { DEFAULT_TEXT_METADATA } from '@/components/EditorArea/textFileFormat'
+import { getFileTypeConfig } from '@/helper/fileTypeHandler'
+import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -22,6 +24,9 @@ const mocks = vi.hoisted(() => ({
 const files: Record<string, { id: string; name: string; path: string }> = {
   target: { id: 'target', name: 'target.md', path: '/target.md' },
   other: { id: 'other', name: 'other.md', path: '/other.md' },
+  archive: { id: 'archive', name: 'private.zip', path: '/private.zip' },
+  image: { id: 'image', name: 'photo.png', path: '/photo.png' },
+  pdf: { id: 'pdf', name: 'book.pdf', path: '/book.pdf' },
 }
 
 vi.mock('@/commands', () => ({
@@ -128,6 +133,7 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  useFileTypeConfigStore.setState({ fileTypeConfigMap: new Map() })
 })
 
 describe('targeted CLI operations', () => {
@@ -291,6 +297,54 @@ describe('targeted CLI operations', () => {
       code: 'file_unavailable',
       message: 'Error: Invalid GBK data',
     })
+  })
+
+  async function openNonTextTab(file: (typeof files)[string]) {
+    mocks.opened.push(file.id)
+    const config = await getFileTypeConfig({ ...file, kind: 'file' })
+    useFileTypeConfigStore.setState({ fileTypeConfigMap: new Map([[file.id, config]]) })
+  }
+
+  it.each([
+    ['open', 'visible'],
+    ['open', 'applied'],
+    ['wait', 'visible'],
+    ['export', 'applied'],
+  ] as const)(
+    'reports unsupported ZIP files for %s --wait %s without decoding content',
+    async (operation, waitFor) => {
+      const file = files.archive
+      await openNonTextTab(file)
+      const req = await request({ operation, waitFor, path: file.path, expectedSha256: null })
+      const receipt = await cliReceipt(req, () => runCliRequest(req))
+      expect(receipt).toMatchObject({ ok: false, code: 'unsupported_file', result: null })
+      expect(receipt.message).not.toContain(file.name)
+      expect(mocks.activeId).toBe(operation === 'wait' ? 'other' : file.id)
+      expect(mocks.invoke.mock.calls.map(([command]) => command)).toEqual([
+        'paths_refer_to_same_file',
+      ])
+      expect(mocks.refresh).not.toHaveBeenCalled()
+      expect(mocks.render).not.toHaveBeenCalled()
+    },
+  )
+
+  it('preserves passive status and its native snapshot decoding error for ZIP files', async () => {
+    await openNonTextTab(files.archive)
+    mocks.invoke.mockResolvedValueOnce(true).mockRejectedValueOnce('text_binary')
+    const req = await request({ operation: 'status', path: files.archive.path, expectedSha256: null })
+    expect(await cliReceipt(req, () => runCliRequest(req))).toMatchObject({
+      ok: false,
+      code: 'file_unavailable',
+      message: 'text_binary',
+    })
+    expect(mocks.activate).not.toHaveBeenCalled()
+  })
+
+  it.each(['image', 'pdf'])('keeps polling %s previews until the path changes', async (id) => {
+    await openNonTextTab(files[id])
+    mocks.invoke.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const req = await request({ operation: 'wait', waitFor: 'visible', path: files[id].path })
+    await expect(runCliRequest(req)).rejects.toMatchObject({ code: 'file_not_open' })
   })
 
   it('announces readiness only after the event listener exists and scopes cleanup to that listener', async () => {

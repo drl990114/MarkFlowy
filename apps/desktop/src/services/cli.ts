@@ -9,6 +9,7 @@ import { getFileNameFromPath } from '@/helper/filesys'
 import { logger } from '@/helper/logger'
 import { useEditorStore, useEditorStateStore } from '@/stores'
 import useExternalFileChangeStore from '@/stores/useExternalFileChangeStore'
+import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
 import { invoke } from '@tauri-apps/api/core'
 import { addExistingMarkdownFileEdit } from './editor-file'
 import { currentWindow } from './windows'
@@ -92,6 +93,14 @@ async function inspectFile(
       path2: filePath,
     })
     if (!same) return { ...state, open: false, ready: false, visible: false }
+    // The unsupported-file notice never mounts a content reader. Other previews can still load.
+    if (
+      !handle &&
+      request.operation !== 'status' &&
+      useFileTypeConfigStore.getState().getFileTypeConfigById(fileId!)?.type === 'unsupported'
+    ) {
+      throw new CliError('unsupported_file', 'Unsupported file type.')
+    }
   }
   if (handle && state.ready) {
     const encoding = fileSaveCoordinator.getReadEncoding(fileId!)
