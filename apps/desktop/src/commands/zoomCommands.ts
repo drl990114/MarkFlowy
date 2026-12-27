@@ -1,4 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { normalizeZoom } from '@/helper/webviewZoom'
 import { writeSettingPatch } from '@/services/app-setting'
 import useAppSettingStore from '@/stores/useAppSettingStore'
 import type { KeyboardBinding } from './keybindingCatalog'
@@ -24,11 +25,6 @@ export function zoomInPlusShortcut(bindings: readonly KeyboardBinding[]): string
   return shortcutString(physicalPlus)
 }
 
-function normalizeZoom(current: unknown): number {
-  const value = Number(current)
-  return Number.isFinite(value) && value >= 0.5 && value <= 2 ? value : 1
-}
-
 export function nextZoom(current: unknown, command: ZoomCommand): number {
   const zoom = normalizeZoom(current)
   if (command === 'app_zoomReset') return 1
@@ -43,13 +39,17 @@ export function executeZoomCommand(command: ZoomCommand): Promise<void> {
     const current = useAppSettingStore.getState().settingData.webview_zoom
     const previous = normalizeZoom(current)
     const zoom = nextZoom(current, command)
-    if (zoom === Number(current)) return
+    if (zoom === Number(current)) {
+      // An explicit reset can recover a webview that missed a settings event.
+      if (command === 'app_zoomReset') await getCurrentWebview().setZoom(zoom)
+      return
+    }
     const webview = getCurrentWebview()
     await webview.setZoom(zoom)
     try {
       await writeSettingPatch({ webview_zoom: String(zoom) })
     } catch (error) {
-      await webview.setZoom(Math.min(2, Math.max(0.5, previous))).catch(() => undefined)
+      await webview.setZoom(previous).catch(() => undefined)
       throw error
     }
   })

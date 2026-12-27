@@ -9,6 +9,7 @@ import { normalizeStartupAppearance } from '@/startup/appearance'
 import { getEditorContentWidth } from '@/constants/editorWidth'
 
 const mocks = vi.hoisted(() => ({
+  setZoom: vi.fn(),
   invoke: vi.fn(),
   emitTo: vi.fn(),
   flush: vi.fn(),
@@ -46,7 +47,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
-vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: vi.fn() }))
+vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: () => ({ setZoom: mocks.setZoom }) }))
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class { init = async () => {}; get = async () => undefined },
 }))
@@ -245,6 +246,47 @@ describe('shared setting notifications', () => {
     })
     expect(readingWidth.result.current).toBe('1040px')
     expect(readConfig).toHaveBeenCalledTimes(2)
+  })
+
+  it('applies a shared zoom reset once and still updates language if the webview rejects a change', async () => {
+    const { default: settings } = await import('@/stores/useAppSettingStore')
+    settings.getState().setSettingData({ language: 'en', webview_zoom: '1.4' })
+    const { appSettingStoreSetup } = await vi.importActual<typeof AppSetting>('@/services/app-setting')
+    mocks.setupSettings.mockImplementation(appSettingStoreSetup)
+    let config = { language: 'en', webview_zoom: 'broken' }
+    mocks.invoke.mockImplementation(async (command) =>
+      command === 'get_app_conf' ? config : undefined,
+    )
+    await startRuntime()
+    await mocks.settingsChanged()
+    expect(mocks.setZoom.mock.calls).toEqual([[1]])
+    config = { language: 'en', webview_zoom: '1.0' }
+    await mocks.settingsChanged()
+    expect(mocks.setZoom).toHaveBeenCalledOnce()
+    mocks.setZoom.mockRejectedValueOnce(new Error('not available'))
+    config = { language: 'frFR', webview_zoom: '1.2' }
+    await mocks.settingsChanged()
+    expect(mocks.setZoom).toHaveBeenLastCalledWith(1.2)
+    expect(mocks.error).toHaveBeenCalledWith('Failed to apply window zoom', expect.any(Error))
+    expect(mocks.changeLanguage).toHaveBeenCalledWith('frFR')
+  })
+
+  it('does not revert a newer language selection while applying shared zoom', async () => {
+    const { default: settings } = await import('@/stores/useAppSettingStore')
+    settings.getState().setSettingData({ language: 'en', webview_zoom: '1' })
+    const { appSettingStoreSetup } = await vi.importActual<typeof AppSetting>('@/services/app-setting')
+    mocks.setupSettings.mockImplementation(appSettingStoreSetup)
+    mocks.invoke.mockImplementation(async (command) =>
+      command === 'get_app_conf' ? { language: 'ar-EG', webview_zoom: '1.1' } : undefined,
+    )
+    await startRuntime()
+    mocks.setZoom.mockImplementationOnce(async () => {
+      settings.getState().setSettingData({ language: 'frFR', webview_zoom: '1.1' })
+      await mocks.changeLanguage('frFR')
+    })
+    await mocks.settingsChanged()
+    expect(mocks.setZoom).toHaveBeenCalledWith(1.1)
+    expect(mocks.changeLanguage).toHaveBeenLastCalledWith('frFR')
   })
 
   it('updates this window’s translated UI when another window changes language without an RME editor', async () => {

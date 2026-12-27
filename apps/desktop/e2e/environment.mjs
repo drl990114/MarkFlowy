@@ -20,6 +20,7 @@ export const scenarios = [
   'history-restore',
   'draft-restart',
   'theme-sync',
+  'zoom-sync',
 ]
 
 export function selectScenarios(requested) {

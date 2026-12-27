@@ -1,5 +1,5 @@
 /* Settings is a workspace surface: open and close without spatial movement. */
-[data-slot='dialog-content'][data-mf-settings-surface] {
+[data-slot='dialog-content'][data-mf-settings-surface][data-state] {
   animation: none;
 }
 

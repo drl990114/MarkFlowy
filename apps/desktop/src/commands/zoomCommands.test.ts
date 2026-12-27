@@ -18,6 +18,12 @@ beforeEach(() => {
 })
 
 describe('shared window zoom commands', () => {
+  it('reapplies an explicit reset without a redundant write when the stored zoom is already 100%', async () => {
+    await executeZoomCommand('app_zoomReset')
+    expect(mocks.setZoom).toHaveBeenCalledWith(1)
+    expect(mocks.write).not.toHaveBeenCalled()
+  })
+
   it('offers Plus only for the untouched zoom-in default', () => {
     const defaults = getDefaultKeybindings('linux')
     expect(zoomInPlusShortcut(defaults)).toBe('mod-Shift-[Equal]')

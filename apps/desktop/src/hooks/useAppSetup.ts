@@ -68,6 +68,7 @@ import useOpenedCacheStore from '@/stores/useOpenedCacheStore'
 import useRecentFilesStore from '@/stores/useRecentFilesStore'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { normalizeZoom } from '@/helper/webviewZoom'
 import { LazyStore } from '@tauri-apps/plugin-store'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { toast } from 'zens'
@@ -386,6 +387,14 @@ async function refreshWorkspaceFileTree() {
 
 type AppShellData = Record<string, any>
 
+async function applyWindowZoom(zoom: number) {
+  try {
+    await getCurrentWebview().setZoom(zoom)
+  } catch (error) {
+    logger.error('Failed to apply window zoom', error)
+  }
+}
+
 const appShellSetup = async (signal: AbortSignal): Promise<AppShellData> => {
   void readWorkspaceInputs(signal)
   markStartupStage('settings-start')
@@ -393,9 +402,9 @@ const appShellSetup = async (signal: AbortSignal): Promise<AppShellData> => {
   markStartupStage('settings-ready')
   throwIfStartupCancelled(signal)
 
-  const zoomSetup = settingData.webview_zoom
-    ? getCurrentWebview().setZoom(Number(settingData.webview_zoom))
-    : Promise.resolve()
+  const zoomSetup = settingData.webview_zoom === undefined
+    ? Promise.resolve()
+    : applyWindowZoom(normalizeZoom(settingData.webview_zoom))
   await Promise.all([
     useThemeStore.getState().syncFromSettings(settingData, 'startup'),
     i18nInit({ lng: settingData.language }),
@@ -557,8 +566,11 @@ export const useAppRuntimeSetup = () => {
       const prevSettingData = useAppSettingStore.getState().settingData
       const nextSettingData = await appSettingStoreSetup('refresh')
       await useThemeStore.getState().syncFromSettings(nextSettingData, 'refresh')
-      if (nextSettingData.language !== prevSettingData.language) {
-        const language = nextSettingData.language
+      // A local selection may supersede the notification while native calls are pending.
+      const zoom = normalizeZoom(useAppSettingStore.getState().settingData.webview_zoom)
+      if (zoom !== normalizeZoom(prevSettingData.webview_zoom)) await applyWindowZoom(zoom)
+      const language = useAppSettingStore.getState().settingData.language
+      if (language === nextSettingData.language && language !== prevSettingData.language) {
         await changeLng(
           typeof language === 'string' && Object.hasOwn(locales, language)
             ? (language as Langs)
