@@ -2834,6 +2834,8 @@ function TextEditor(props: TextEditorProps) {
       container,
       mode: currentViewType === EditorViewType.PREVIEW ? 'preview' : 'edit',
       isComposing: () => resumeCapricorn.isComposing(),
+      captureViewport: resume.captureViewport,
+      restoreViewport: resume.restoreViewport,
       captureSelection: () =>
         currentViewType === EditorViewType.PREVIEW ? undefined : resume.capture(),
       restoreSelection: (selection) => {

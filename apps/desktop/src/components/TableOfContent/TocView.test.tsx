@@ -1221,6 +1221,101 @@ it('cancels old-editor snapshots and initializes the replacement editor once', (
 
 
 describe('Capricorn outline click ownership', () => {
+  it.each(['wysiwyg', 'preview'])(
+    'keeps the successful %s jump highlighted across virtual mounts until reading moves on',
+    async (mode) => {
+      vi.useFakeTimers()
+      harness.viewState.editorViewTypeMap.set('file', mode)
+      const { pane, editable } = createCursorEditorPane()
+      const runtime = createCursorOutlineRuntime()
+      setCapricornEditor('file', runtime.editor)
+      const { getByTestId } = render(<TocView />)
+      const active = () => getByTestId('active-heading').textContent
+      act(() => vi.runAllTimers())
+      expect(active()).toBe('first')
+
+      // The jump leaves some of the preceding section at the top of the viewport.
+      pane.scrollTop = 450
+      await act(async () => harness.refresh.mock.lastCall![0].newHeadings[1].onClick())
+      await act(async () => {
+        editable.append(document.createElement('p'))
+        pane.dispatchEvent(new Event('scroll'))
+        await vi.runAllTimersAsync()
+      })
+      expect(active()).toBe('second')
+      act(() => {
+        pane.scrollTop = 350
+        pane.dispatchEvent(new Event('scroll'))
+        vi.runAllTimers()
+      })
+      expect(active()).toBe('first')
+      expect(runtime.getAll).toHaveBeenCalledOnce()
+    },
+  )
+
+  it.each(['wysiwyg', 'preview'])(
+    'keeps a visible %s jump across layout corrections but releases it on a reading gesture',
+    async (mode) => {
+      vi.useFakeTimers()
+      harness.viewState.editorViewTypeMap.set('file', mode)
+      const { pane, editable } = createCursorEditorPane()
+      const runtime = createCursorOutlineRuntime()
+      setCapricornEditor('file', runtime.editor)
+      const { getByTestId } = render(<TocView />)
+      const active = () => getByTestId('active-heading').textContent
+      act(() => vi.runAllTimers())
+
+      const target = document.createElement('h1')
+      target.dataset.capKey = 'second'
+      let top = 100
+      target.getBoundingClientRect = () => new DOMRect(0, top, 140, 24)
+      editable.append(target)
+      const jump = harness.refresh.mock.lastCall![0].newHeadings[1].onClick
+      pane.scrollTop = 450
+      await act(async () => jump())
+      const scroll = (offset: number) => act(() => {
+        pane.scrollTop += offset
+        pane.dispatchEvent(new Event('scroll'))
+        vi.runAllTimers()
+      })
+      // Newly measured virtual blocks can shift both scrollTop and the target.
+      top = 160
+      scroll(60)
+      expect(active()).toBe('second')
+      pane.dispatchEvent(new WheelEvent('wheel'))
+      scroll(-5)
+      expect(active()).toBe('first')
+
+      await act(async () => jump())
+      top = 240
+      scroll(-80)
+      expect(active()).toBe('first')
+      expect(runtime.getAll).toHaveBeenCalledOnce()
+    },
+  )
+
+  it.each(['failed', 'newer click', 'wheel'])('does not claim a %s jump after completion', async (reason) => {
+    vi.useFakeTimers()
+    const { pane } = createCursorEditorPane()
+    const runtime = createCursorOutlineRuntime()
+    let finish!: (jumped: boolean) => void
+    vi.mocked(runtime.editor.headings.jumpTo).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => { finish = resolve }),
+    )
+    setCapricornEditor('file', runtime.editor)
+    const { getByTestId } = render(<TocView />)
+    act(() => vi.runAllTimers())
+    const headings = harness.refresh.mock.lastCall![0].newHeadings
+    await act(async () => {
+      headings[1].onClick()
+      if (reason === 'newer click') headings[0].onClick()
+      if (reason === 'wheel') pane.dispatchEvent(new WheelEvent('wheel'))
+      finish(reason !== 'failed')
+      await vi.runAllTimersAsync()
+    })
+    expect(getByTestId('active-heading').textContent).toBe('first')
+  })
+
   it.each(['document', 'mode', 'replacement', 'removed'])('ignores stale headings after %s changes', (change) => {
     vi.useFakeTimers()
     createCursorEditorPane()

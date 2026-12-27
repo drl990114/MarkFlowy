@@ -48,6 +48,7 @@ cannot satisfy the native test marker/server checks.
 | `atomic-replace` | Rename replacement reloads and subsequent writes remain watched |
 | `dirty-conflict` | The draft and disk version survive until Update is clicked, then the visible WYSIWYG or source body and the disk both contain the external version |
 | `switch-tabs` | Rapid A/B switching preserves content ownership and save targets |
+| `long-document` | Tab switches preserve the reading position. Saving, closing and reopening the file restores the same passage and highlights its outline entry. Outline jumps work in WYSIWYG and preview |
 | `ai-section` | Renaming the first of two identical headings blocks sending until the user reselects it. Only that section reaches the provider |
 | `history-restore` | UI restoration creates a dirty draft; disk changes only after save |
 | `draft-restart` | SQLite draft persists before process exit and recovers in a new process |

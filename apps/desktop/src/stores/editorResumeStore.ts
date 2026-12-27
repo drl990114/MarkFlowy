@@ -20,12 +20,17 @@ const selectionSchema = z.discriminatedUnion('kind', [
 const resumeSchema = z.object({
   scrollTop: z.number().finite().nonnegative(),
   scrollLeft: z.number().finite().nonnegative(),
+  viewport: z.object({
+    blockIndex: z.number().int().nonnegative(),
+    offset: z.number().finite(),
+  }).optional(),
   selection: selectionSchema.optional(),
 })
 
 export type ResumePoint = z.infer<typeof pointSchema>
 export type ResumeSelection = z.infer<typeof selectionSchema>
 export type EditorResume = z.infer<typeof resumeSchema>
+export type ResumeViewport = NonNullable<EditorResume['viewport']>
 
 export function createEditorResumeStore(path: string, group: string, mode: string) {
   return createStore<{ resume?: EditorResume; save: (resume: EditorResume) => void }>()(

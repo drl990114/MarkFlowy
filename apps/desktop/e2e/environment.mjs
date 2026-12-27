@@ -15,6 +15,7 @@ export const scenarios = [
   'atomic-replace',
   'dirty-conflict',
   'switch-tabs',
+  'long-document',
   'ai-section',
   'history-restore',
   'draft-restart',

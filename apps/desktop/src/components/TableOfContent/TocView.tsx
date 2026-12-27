@@ -112,6 +112,16 @@ const getActiveEditorScrollEl = (activeId: string): HTMLElement | null => {
   )
 }
 
+function isJumpTargetVisible(viewport: HTMLElement, heading: CapricornHeading) {
+  for (const element of viewport.getElementsByTagName(`h${heading.level}`)) {
+    if (element.getAttribute('data-cap-key') !== heading.id) continue
+    const rect = element.getBoundingClientRect()
+    const bounds = viewport.getBoundingClientRect()
+    return rect.height > 0 && rect.bottom > bounds.top && rect.top < bounds.bottom
+  }
+  return false
+}
+
 const resolveSourceScrollEl = (activeId: string, codemirrorScrollEl: HTMLElement) => {
   if (codemirrorScrollEl.scrollHeight > codemirrorScrollEl.clientHeight + 1) {
     return codemirrorScrollEl
@@ -164,7 +174,9 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
     changes: ChangeDesc | null
   } | null>(null)
   const [sourceOutlineEditor, setSourceOutlineEditor] = useState<MfCodemirrorView | null>(null)
-  const activeHeadingSourceRef = useRef<'viewport' | 'selection'>('viewport')
+  const activeHeadingSourceRef = useRef<
+    'viewport' | 'selection' | { id: string; index: number; scrollTop: number }
+  >('viewport')
   const headingIntentRef = useRef(0)
   const capricornOutlineRef = useRef<{
     id: string
@@ -297,7 +309,21 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
         getCapricornEditor(currentActiveId) !== outline.editor
       )
         return null
-      return activeHeadingSourceRef.current === 'selection' && viewType === EditorViewType.WYSIWYG
+      const source = activeHeadingSourceRef.current
+      // Measuring virtual blocks can change scrollTop after a successful jump.
+      // Reading gestures release the target separately, before the next scroll.
+      if (typeof source === 'object') {
+        const target = outline.headings[source.index]
+        if (target?.id === source.id) {
+          if (scrollEl.scrollTop === source.scrollTop) return source.id
+          if (isJumpTargetVisible(scrollEl, target)) {
+            source.scrollTop = scrollEl.scrollTop
+            return source.id
+          }
+        }
+        activeHeadingSourceRef.current = 'viewport'
+      }
+      return source === 'selection' && viewType === EditorViewType.WYSIWYG
         ? (outline.editor.getSelectionHeadingId?.(outline.headings) ?? null)
         : (outline.editor.getActiveHeadingId?.(outline.headings, scrollEl) ?? null)
     }
@@ -407,7 +433,7 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
 
         const currentHeadings = refresh.snapshot ?? editor.headings.getAll()
         capricornOutlineRef.current = { id: currentActiveId, editor, headings: currentHeadings }
-        const headings = currentHeadings.map((heading) => {
+        const headings = currentHeadings.map((heading, index) => {
           return {
             depth: heading.level,
             value: heading.title || heading.text,
@@ -417,9 +443,14 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
             onClick: () => {
               if (!isCurrentEditor()) return
               activeHeadingSourceRef.current = 'viewport'
-              headingIntentRef.current++
-              void editor.headings.jumpTo(heading.id, { offset: 100 }).then(() => {
-                if (isCurrentEditor()) scheduleActiveHeadingUpdateRef.current()
+              const intent = ++headingIntentRef.current
+              void editor.headings.jumpTo(heading.id, { offset: 100 }).then((jumped) => {
+                if (!isCurrentEditor() || intent !== headingIntentRef.current) return
+                const scrollEl = wysiwygScrollElRef.current
+                if (jumped && scrollEl) {
+                  activeHeadingSourceRef.current = { id: heading.id, index, scrollTop: scrollEl.scrollTop }
+                }
+                scheduleActiveHeadingUpdateRef.current()
               })
             },
           } as IHeadingData

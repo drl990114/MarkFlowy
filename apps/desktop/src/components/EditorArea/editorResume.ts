@@ -6,6 +6,7 @@ import {
   createEditorResumeStore,
   type EditorResume,
   type ResumeSelection,
+  type ResumeViewport,
 } from '@/stores/editorResumeStore'
 
 interface ResumeOptions {
@@ -16,6 +17,8 @@ interface ResumeOptions {
   isVisible: () => boolean
   shouldRestore?: () => boolean
   isComposing: () => boolean
+  captureViewport?: (container: HTMLElement, viewport: HTMLElement) => ResumeViewport | undefined
+  restoreViewport?: (anchor: ResumeViewport, isCurrent: () => boolean) => Promise<boolean> | undefined
   captureSelection: () => ResumeSelection | undefined
   restoreSelection: (selection: ResumeSelection) => void
   subscribeSelection: (listener: () => void) => () => void
@@ -41,45 +44,58 @@ export function bindEditorResume(options: ResumeOptions): () => void {
   let lastSelection = saved?.selection
   let pending: EditorResume | undefined
 
-  const capture = () => {
+  const capture = ({ readSelection = true, settled = false } = {}) => {
     if (disposed || restoring || !isVisible() || isComposing() || !container.isConnected) return
-    lastSelection = options.captureSelection() ?? lastSelection
+    if (readSelection) lastSelection = options.captureSelection() ?? lastSelection
+    const scrollTop = Math.max(0, viewport.scrollTop)
+    const previous = pending ?? store.getState().resume
     pending = {
-      scrollTop: Math.max(0, viewport.scrollTop),
+      scrollTop,
       scrollLeft: Math.max(0, viewport.scrollLeft),
       selection: lastSelection,
+      // Don't force layout on every keystroke. Refresh after reflow settles.
+      viewport:
+        !settled && previous?.scrollTop === scrollTop
+          ? previous.viewport
+          : options.captureViewport?.(container, viewport),
     }
   }
   const save = () => {
     clearTimeout(timer)
-    capture()
+    capture({ settled: true })
     if (pending) {
       store.getState().save(pending)
       pending = undefined
     }
   }
-  const scheduleSave = () => {
+  const scheduleSave = (event?: Event) => {
     if (restoring) return
-    capture()
+    // Keep a position even if the tab is hidden before the timer fires. During
+    // a scroll burst the editor notifies us separately of any caret changes.
+    capture({ readSelection: event?.type !== 'scroll' || !pending })
     clearTimeout(timer)
     timer = setTimeout(save, 160)
   }
   const cancelRestore = () => {
+    if (!restoring) return
     restoring = false
     cancelAnimationFrame(frame)
     scheduleSave()
   }
-  const restoreScroll = () => {
-    if (!restoring || disposed || !saved || !isVisible()) return
-    if (options.shouldRestore?.() === false) {
-      cancelRestore()
-      return
-    }
-    viewport.scrollTop = saved.scrollTop
+  const isCurrent = () =>
+    restoring && !disposed && isVisible() && container.isConnected && options.shouldRestore?.() !== false
+  const restoreScroll = async () => {
+    if (!saved || !isCurrent()) return false
     viewport.scrollLeft = saved.scrollLeft
+    // Missing anchors (including older records) use pixels. A cancelled
+    // virtual scroll must yield to the new navigation, never replay pixels.
+    const jump = saved.viewport && options.restoreViewport?.(saved.viewport, isCurrent)
+    if (jump) return jump
+    viewport.scrollTop = saved.scrollTop
+    return true
   }
   frame = requestAnimationFrame(() => {
-    if (disposed || !saved || !restoring || !isVisible() || options.shouldRestore?.() === false) {
+    if (!saved || !isCurrent()) {
       restoring = false
       return
     }
@@ -91,20 +107,23 @@ export function bindEditorResume(options: ResumeOptions): () => void {
         applyingSelection = false
       }
     }
-    restoreScroll()
-    // Images, math and virtualization can change geometry after the first commit.
-    void Promise.resolve(options.waitForResources?.())
-      .catch(() => {})
-      .then(() => {
-        if (disposed || !restoring) return
+    const finish = () => {
+      restoring = false
+    }
+    void restoreScroll()
+      .then(async (completed) => {
+        if (!completed || !isCurrent()) return finish()
+        // Images, math and virtualization can change geometry after the first commit.
+        await options.waitForResources?.().catch(() => {})
+        if (!isCurrent()) return finish()
         frame = requestAnimationFrame(() => {
-          restoreScroll()
-          restoring = false
+          void restoreScroll().then(finish, finish)
         })
       })
+      .catch(finish)
   })
   const unsubscribe = options.subscribeSelection(() => {
-    if (restoring && !applyingSelection) cancelRestore()
+    if (restoring && !applyingSelection) return cancelRestore()
     scheduleSave()
   })
   viewport.addEventListener('scroll', scheduleSave, { passive: true })

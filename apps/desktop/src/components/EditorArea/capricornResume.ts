@@ -1,8 +1,14 @@
-import type { ResumePoint, ResumeSelection } from '@/stores/editorResumeStore'
+import type { ResumePoint, ResumeSelection, ResumeViewport } from '@/stores/editorResumeStore'
+import { getCapricornViewportBlock } from './capricornHeadingViewport'
 import type { CapricornRuntimeSession } from './capricornRuntimeAdapter'
 
 type Point = { key: string; offset?: number; edge?: 'before' | 'after' }
 interface ResumeController {
+  isVirtualizeActive?: boolean
+  view: { getPath: (key: string) => readonly number[] | null | undefined }
+  virtualizeManager?: {
+    workflowToScrollToNode?: (index: number, offset: number, isCurrent: () => boolean) => Promise<boolean>
+  }
   value: {
     selection: { anchor: Point; focus: Point } | null
     document: {
@@ -30,6 +36,37 @@ function query<T>(session: CapricornRuntimeSession, read: (controller: ResumeCon
 
 export function createCapricornResumeApi(session: CapricornRuntimeSession) {
   return {
+    captureViewport(container: HTMLElement, viewport: HTMLElement): ResumeViewport | undefined {
+      if (viewport.scrollTop <= 0) return
+      return query(session, (controller) => {
+        if (!controller.isVirtualizeActive) return
+        const rect = viewport.getBoundingClientRect()
+        if (!rect.height) return
+        const block = getCapricornViewportBlock(container, rect.top + 16)
+        const key = block?.getAttribute('data-cap-key')
+        if (!block || !key) return
+        const path = controller.value.document.getPath(key)
+        if (path?.length !== 1) return
+        const bounds = block.getBoundingClientRect()
+        if (!bounds.height || bounds.bottom <= rect.top || bounds.top >= rect.bottom) return
+        const scale = viewport.offsetHeight ? rect.height / viewport.offsetHeight : 1
+        return {
+          blockIndex: path[0],
+          offset: (rect.top - bounds.top) / scale + viewport.clientTop,
+        }
+      })
+    },
+    restoreViewport(anchor: ResumeViewport, isCurrent: () => boolean) {
+      return query(session, (controller) => {
+        if (!controller.isVirtualizeActive) return
+        // Session keys and folded view indices can both change across opens.
+        const node = controller.value.document.getNodeByPath([anchor.blockIndex])
+        const index = node && controller.view.getPath(node.key)?.[0]
+        if (index == null) return
+        // Capricorn prewarms unmounted blocks, then aligns after measuring them.
+        return controller.virtualizeManager?.workflowToScrollToNode?.(index, anchor.offset, isCurrent)
+      })
+    },
     capture(): ResumeSelection | undefined {
       return query(session, ({ value }) => {
         const selection = value.selection

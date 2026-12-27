@@ -41,6 +41,45 @@ export function getCapricornSelectionHeadingId(
   }) as string | null
 }
 
+export function getCapricornViewportBlock(container: HTMLElement, top: number): Element | null {
+  const children = container.querySelector(
+    '[data-cap-content] [data-cap-editable][data-cap-key]',
+  )?.children
+  if (!children) return null
+  // Mounted top-level blocks are in document order, between virtual spacers.
+  let low = 0
+  let high = children.length - 1
+  while (low <= high && !children[low].hasAttribute('data-cap-key')) low++
+  while (low <= high && !children[high].hasAttribute('data-cap-key')) high--
+  if (low > high) return null
+  const first = low
+  const last = high
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    const block = children[middle]
+    const rect = block.getBoundingClientRect()
+    if (!block.hasAttribute('data-cap-key') || !rect.height) break
+    if (rect.bottom < top) low = middle + 1
+    else high = middle
+  }
+  // Except for the original right boundary, high is a measured visible block.
+  if (low === high && high !== last) return children[low]
+
+  // When a spacer or a collapsed block interrupts the search, only the remaining
+  // range is uncertain. Each advance of low put a visible block just before it.
+  let anchor = low > first ? children[low - 1] : null
+  for (let index = low; index <= high; index++) {
+    const child = children[index]
+    const key = child.getAttribute('data-cap-key')
+    if (!key) continue
+    const rect = child.getBoundingClientRect()
+    if (!rect.height) continue
+    anchor = child
+    if (rect.bottom >= top) break
+  }
+  return anchor
+}
+
 export function getCapricornActiveHeadingId(
   session: CapricornRuntimeSession,
   container: HTMLElement,
@@ -48,18 +87,8 @@ export function getCapricornActiveHeadingId(
   scrollEl: HTMLElement,
 ): string | null {
   if (!headings.length || !container.isConnected) return null
-  const documentNode = container.querySelector<HTMLElement>(
-    '[data-cap-content] [data-cap-editable][data-cap-key]',
-  )
-  if (!documentNode) return null
   const viewportTop = scrollEl.getBoundingClientRect().top + 16
-  let anchorKey: string | null = null
-  for (const child of documentNode.children) {
-    const key = child.getAttribute('data-cap-key')
-    if (!key) continue // The two virtual spacers have no document identity.
-    anchorKey = key
-    if (child.getBoundingClientRect().bottom >= viewportTop) break
-  }
+  const anchorKey = getCapricornViewportBlock(container, viewportTop)?.getAttribute('data-cap-key')
   if (!anchorKey || !session.query) return null
 
   // Since 0.1.17, the runtime forwards query callbacks to Controller.query,
@@ -70,7 +99,7 @@ export function getCapricornActiveHeadingId(
     read: (controller: ViewportController) => Result,
   ) => Result
   return query.call(session, (controller) => {
-    const anchorIndex = controller.view.getPath(anchorKey!)?.[0]
+    const anchorIndex = controller.view.getPath(anchorKey)?.[0]
     if (anchorIndex === undefined) return null
     let start = 0
     let end = headings.length
