@@ -463,37 +463,9 @@ export const getImageUrlInTauri = async (
     return url
   }
 
-  const fileUrlPath = getLocalPathFromFileUrl(url)
-  if (fileUrlPath) {
-    return convertFileSrc(fileUrlPath)
-  }
-
-  // Markdown URLs encode path characters, but decoding an HTTP URL here can
-  // change signed URLs and object-storage keys. Decode only local paths.
-  const localUrl = localResourcePath(url) || url
-  if (isAbsoluteLocalPath(localUrl)) {
-    return convertFileSrc(localUrl)
-  }
-
-  const dirPath = fileFolderPath || useEditorStore.getState().folderData?.[0]?.path
-
-  if (dirPath) {
-    try {
-      const relativeUrl = await join(dirPath, localUrl)
-      const isExists = await invoke('file_exists', { filePath: relativeUrl })
-      if (isExists) {
-        return convertFileSrc(relativeUrl)
-      } else {
-        return convertFileSrc(localUrl)
-      }
-    } catch (error) {
-      return url
-    }
-  }
-
-  try {
-    return convertFileSrc(localUrl)
-  } catch (error) {
-    return url
-  }
+  const directory = fileFolderPath || useEditorStore.getState().folderData?.[0]?.path
+  const path = await resolveLocalImagePath(url, directory)
+  // An empty result makes Capricorn retry the raw URL. Keep its error/retry UI
+  // without resolving a missing image against the app's working directory.
+  return path ? convertFileSrc(path) : 'about:blank'
 }

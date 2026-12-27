@@ -121,6 +121,25 @@ describe('getImageUrlInTauri', () => {
     },
   )
 
+  it('never opens a missing image relative to the process and resolves it again on retry', async () => {
+    const path = '/notes/imgs/img.png'
+    mocks.join.mockResolvedValue(path)
+    mocks.invoke.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+
+    await expect(getImageUrlInTauri('./imgs/img.png', '/notes')).resolves.toBe('about:blank')
+    expect(mocks.convertFileSrc).not.toHaveBeenCalled()
+    await expect(getImageUrlInTauri('./imgs/img.png', '/notes')).resolves.toBe(`asset://localhost/${path}`)
+    expect(mocks.convertFileSrc).toHaveBeenCalledWith(path)
+  })
+
+  it('keeps unresolved relative images out of the asset protocol', async () => {
+    mocks.join.mockRejectedValueOnce(new Error('invalid path'))
+    await expect(getImageUrlInTauri('image.png')).resolves.toBe('about:blank')
+    await expect(getImageUrlInTauri('image.png', '/notes')).resolves.toBe('about:blank')
+    expect(mocks.convertFileSrc).not.toHaveBeenCalled()
+    expect(mocks.fetch).not.toHaveBeenCalled()
+  })
+
   it('passes Base64 images through without native file or network requests', async () => {
     const source =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8L8AAAAASUVORK5CYII='

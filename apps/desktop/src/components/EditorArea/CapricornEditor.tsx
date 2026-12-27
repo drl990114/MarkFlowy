@@ -3,6 +3,7 @@ import { EDITOR_CSS_SCOPE_CLASS } from '@/themes/editorCssScope'
 import { capricornStyle } from '@/themes/runtime'
 import { AsyncSurface } from '@/components/AsyncSurface'
 import { useTranslation } from '@/i18n'
+import { logger } from '@/helper/logger'
 import { InlineInsertPopover } from './InlineInsertPopover'
 import type { KeyboardEvent, MouseEvent, Ref } from 'react'
 import {
@@ -270,7 +271,15 @@ export function CapricornEditor({
         autoFocus: autoFocusRef.current && activeRef.current && optionsRef.current.mode !== 'preview',
         getScrollableContainer,
         mode: optionsRef.current.mode ?? 'edit',
-        onError: (error) => onErrorRef.current(error),
+        onError: (error) => {
+          // Capricorn 0.5.31 also reports image preload failures while restoring
+          // the viewport. The image has its own retry UI and the document is ready.
+          if (error instanceof Error && error.message.startsWith('Image resource failed to load: ')) {
+            logger.warn('Capricorn image unavailable', error)
+            return
+          }
+          onErrorRef.current(error)
+        },
         virtualize: optionsRef.current.virtualize
           ? {
               ...optionsRef.current.virtualize,

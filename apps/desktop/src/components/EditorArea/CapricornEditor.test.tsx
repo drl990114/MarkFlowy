@@ -120,6 +120,16 @@ describe('CapricornEditor native link navigation', () => {
     return { image, link, onError }
   }
 
+  it('keeps a failed image preload local to the image while forwarding editor errors', async () => {
+    const { onError } = await mountLink({})
+    const report = vi.mocked(createCapricornRuntimeAdapter).mock.calls[0][0].options.onError!
+    report(new Error('Image resource failed to load: about:blank'))
+    expect(onError).not.toHaveBeenCalled()
+    const error = new Error('Document initialization failed')
+    report(error)
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error)
+  })
+
   it.each(['edit', 'preview'] as const)(
     'routes unhandled badge clicks, Enter and middle clicks through the host in %s mode',
     async (mode) => {
