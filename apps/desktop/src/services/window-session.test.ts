@@ -10,7 +10,7 @@ import useEditorStore, { type EditorLayoutNode } from '@/stores/useEditorStore'
 import useEditorStateStore from '@/stores/useEditorStateStore'
 import useRecentFilesStore from '@/stores/useRecentFilesStore'
 import { addExistingMarkdownFileEdit, addNewMarkdownFileEdit, ensureDocument } from './editor-file'
-import { captureProtectedDraftSession } from './draft-recovery'
+import * as draftRecovery from './draft-recovery'
 import { stageDraftRecovery } from './staged-draft-recovery'
 import {
   createWindowSessionPersistence,
@@ -72,6 +72,32 @@ const disk = () => {
 }
 
 describe('document-first sessions', () => {
+  it('recaptures the remaining draft when undo retires a descriptor during the flush', async () => {
+    const { store } = disk()
+    restoreWindowDocuments({
+      version: 1, windowLabel: 'main',
+      files: ['a', 'b'].map((id) => ({ id, name: `${id}.md`, path: `/${id}.md` })),
+      editorLayout: { type: 'leaf', id: 'group', opened: ['a', 'b'], activeId: 'b' },
+      drafts: { version: 1, documents: [] },
+    })
+    for (const id of ['a', 'b']) {
+      updateFile({ id, content: `draft ${id}` })
+      useEditorStateStore.getState().setIdStateMap(id, { hasUnsavedChanges: true })
+    }
+    const capture = vi.spyOn(draftRecovery, 'captureProtectedDraftSession')
+      .mockImplementationOnce(async () => {
+        useEditorStateStore.getState().setIdStateMap('a', { hasUnsavedChanges: false })
+        throw new Error('The current draft has not been durably protected.')
+      })
+    const persistence = createWindowSessionPersistence(store, 'main')
+    cleanups.push(persistence.dispose)
+    await persistence.flush()
+    expect(capture).toHaveBeenCalledTimes(2)
+    const saved = await readWindowSession(store, 'main')
+    expect(saved?.drafts.documents).toMatchObject([{ id: 'b', content: 'draft b' }])
+    expect(saved?.files.map((f) => f.id)).toEqual(['a', 'b'])
+  })
+
   it('retries a scheduled snapshot after canceled composition without another edit', async () => {
     vi.useFakeTimers()
     const { store, data } = disk()
@@ -100,6 +126,17 @@ describe('document-first sessions', () => {
     await vi.advanceTimersByTimeAsync(800)
     expect((await readWindowSession(store, 'main'))?.drafts.documents)
       .toMatchObject([{ id: 'a', content: 'committed text' }])
+  })
+
+  it('propagates a protection error when the session did not change', async () => {
+    const { store, data } = disk()
+    const capture = vi.spyOn(draftRecovery, 'captureProtectedDraftSession')
+      .mockRejectedValue(new Error('disk full'))
+    const persistence = createWindowSessionPersistence(store, 'main')
+    cleanups.push(persistence.dispose)
+    await expect(persistence.flush()).rejects.toThrow('disk full')
+    expect(capture).toHaveBeenCalledOnce()
+    expect(data.has(windowSessionKey('main'))).toBe(false)
   })
 
   it('preserves closed recent files and the active file across an update restart', async () => {
@@ -196,7 +233,7 @@ describe('document-first sessions', () => {
     expect(useEditorStateStore.getState().idStateMap.get(state.activeId!)?.hasUnsavedChanges).toBe(
       false,
     )
-    expect((await captureProtectedDraftSession()).documents).toEqual([])
+    expect((await draftRecovery.captureProtectedDraftSession()).documents).toEqual([])
     expect(isSingleDocumentLayout(undefined, state.editorLayout)).toBe(true)
   })
 
@@ -236,7 +273,7 @@ describe('document-first sessions', () => {
     useEditorStateStore.getState().setIdStateMap(id, { hasUnsavedChanges: false })
     await addExistingMarkdownFileEdit({ fileName: 'other.md', path: '/other.md' })
     expect(useEditorStore.getState().opened).toContain(id)
-    expect((await captureProtectedDraftSession()).documents.map((doc) => doc.id)).toEqual([id])
+    expect((await draftRecovery.captureProtectedDraftSession()).documents.map((doc) => doc.id)).toEqual([id])
   })
 
   it('restores saved documents and an untitled draft into their original split groups', async () => {
@@ -277,6 +314,28 @@ describe('document-first sessions', () => {
     expect(useEditorStore.getState().activeId).toBe(draftId)
     expect(getFileObject(draftId).content).toBe('keep my draft')
     expect(getFileObject(savedId).path).toBe('/saved.md')
+  })
+
+  it('keeps a cold-start fallback without letting background windows claim the active pointer', async () => {
+    const { store, data } = disk()
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    await addExistingMarkdownFileEdit({ fileName: 'main.md', path: '/main.md' })
+    const first = createWindowSessionPersistence(store, 'main')
+    cleanups.push(first.dispose)
+    await first.flush()
+    await first.dispose()
+    resetEditor()
+    await addExistingMarkdownFileEdit({ fileName: 'other.md', path: '/other.md' })
+    const second = createWindowSessionPersistence(store, 'main_other')
+    cleanups.push(second.dispose)
+    await second.flush()
+    sessionStorage.clear()
+    expect(data.has(LAST_WINDOW_SESSION_KEY)).toBe(false)
+    expect((await readWindowSession(store, 'main'))?.files[0].path).toBe('/main.md')
+    window.dispatchEvent(new Event('focus'))
+    await second.flush()
+    expect((await readWindowSession(store, 'main'))?.files[0].path).toBe('/other.md')
+    expect(await readWindowSession(store, 'main', null)).toBeUndefined()
   })
 
   it('isolates window snapshots and restores the last active window on a cold launch', async () => {
@@ -455,7 +514,7 @@ describe('document-first sessions', () => {
     expect(state.opened).toHaveLength(1)
     expect(state.activeId).not.toBe(oldId)
     expect(getFileObject(state.activeId!)).toMatchObject({ path: undefined, content: '' })
-    expect((await captureProtectedDraftSession()).documents).toEqual([])
+    expect((await draftRecovery.captureProtectedDraftSession()).documents).toEqual([])
     // An explicit fresh window does not erase the preserved session for another launch.
     expect((await readWindowSession(store, 'main', 'main'))?.files.map(({ id }) => id)).toEqual([oldId])
   })

@@ -54,6 +54,8 @@ cannot satisfy the native test marker/server checks.
 | `draft-restart` | SQLite draft persists before process exit and recovers in a new process |
 | `theme-sync` | Changing theme mode in either window updates the other open document without reloading it |
 | `zoom-sync` | The scaling slider in either window adjusts the actual viewport in both open windows |
+| `undo-baseline` | Undo to the saved version clears the unsaved indicator and the stored draft, then allows closing without saving |
+| `undo-conflict` | Undo to an outdated version retains the draft until the user resolves the disk conflict |
 
 The CLI opens fixtures and reads receipts/hashes. Edits, save shortcuts, mode
 changes, tab switching and history restoration use WebDriver UI interactions.

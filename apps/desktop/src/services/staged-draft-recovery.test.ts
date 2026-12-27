@@ -632,6 +632,31 @@ describe('indexed draft recovery', () => {
     expect(claimed).toEqual([latest])
   })
 
+  it.each([1, 2])('keeps a version %s untitled reload draft separate from a named tab with the same id', async (version) => {
+    open('saved-tab', 'on disk')
+    const document = { id: 'saved-tab', name: 'untitled.md', ext: 'md' }
+    const key = 'mf-draft-reload-document:orphan'
+    if (version === 2) window.sessionStorage.setItem(key, JSON.stringify('older unsaved input'))
+    window.sessionStorage.setItem(RELOAD_SESSION_KEY, JSON.stringify({
+      version, activeId: document.id, documents: [version === 1
+        ? { ...document, content: 'older unsaved input' }
+        : { ...document, source: { kind: 'reload', key } }],
+    }))
+    const onError = vi.fn()
+    const recovery = await start({ reload: true, onError })
+    expect(reads.has('/w/saved-tab.md')).toBe(false)
+    expect(await recovery.finished).toBe(1)
+    expect(onError).not.toHaveBeenCalled()
+    expect(getFileObject('saved-tab')).toMatchObject({ content: 'on disk', path: '/w/saved-tab.md' })
+    expect(useEditorStateStore.getState().idStateMap.get('saved-tab')?.hasUnsavedChanges).not.toBe(true)
+    const { opened } = useEditorStore.getState()
+    expect(opened).toHaveLength(2)
+    const recovered = opened.find((id) => id !== 'saved-tab')!
+    expect(getFileObject(recovered).content).toBe('older unsaved input')
+    expect(getFileObject(recovered).path).toBeUndefined()
+    expect(useEditorStateStore.getState().idStateMap.get(recovered)?.hasUnsavedChanges).toBe(true)
+  })
+
   it.each([1, 2])('merges a version %s reload body with its saved untitled tab', async (version) => {
     const item = descriptor('untitled')
     item.document.path = undefined

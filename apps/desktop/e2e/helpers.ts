@@ -125,13 +125,18 @@ export async function selectTab(fileId: string) {
   await $(`[data-mf-editor-tab-id="${fileId}"]`).click()
 }
 
-export async function persistedDraft(path: string, content: string) {
+export async function persistedDraft(path: string, content: string | null) {
   await browser.waitUntil(() => browser.execute(async (filePath, expected) => {
     const drafts = await window.__TAURI__.core.invoke<{
       document: { path?: string }; content: string
     }[]>('local_history', { operation: 'drafts', payload: { workspace: '' } })
+    if (expected === null) return !drafts.some((draft) => draft.document.path === filePath)
     return drafts.some((draft) => draft.document.path === filePath && draft.content === expected)
-  }, path, content), { timeoutMsg: 'The exact unsaved draft was not persisted in native SQLite' })
+  }, path, content), {
+    timeoutMsg: content === null
+      ? 'The obsolete draft was still present in native SQLite'
+      : 'The exact unsaved draft was not persisted in native SQLite',
+  })
 }
 
 export function installChecks() {

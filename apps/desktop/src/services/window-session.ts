@@ -71,7 +71,7 @@ export async function readWindowSession(
       : restoreSessionLabel !== undefined
         ? windowSessionKey(restoreSessionLabel)
         : label === 'main'
-          ? await store.get<string>(LAST_WINDOW_SESSION_KEY)
+          ? (await store.get<string>(LAST_WINDOW_SESSION_KEY)) ?? windowSessionKey(label)
           : windowSessionKey(label)
   if (!key) return undefined
   const parsed = windowSessionSchema.safeParse(await store.get(key))
@@ -125,24 +125,27 @@ export function createWindowSessionPersistence(store: SessionStore, windowLabel:
     const rootPath = initial.folderData?.[0]?.path
     const metadataRevision = useFileCacheStore.getState().metadataRevision
     const dirtyStates = useEditorStateStore.getState().idStateMap
+    const changed = (state: typeof initial) =>
+      state.editorLayout !== initial.editorLayout ||
+      state.folderData?.[0]?.path !== rootPath ||
+      state.activeGroupId !== initial.activeGroupId ||
+      useEditorStateStore.getState().idStateMap !== dirtyStates ||
+      useFileCacheStore.getState().metadataRevision !== metadataRevision
+
     let drafts: WindowSession['drafts']
     try {
       drafts = await captureProtectedDraftSession()
     } catch (error) {
+      // A save or verified undo can retire a native draft while its descriptor
+      // is being read. Retry the whole snapshot only if its inputs changed.
+      if (changed(useEditorStore.getState())) return save()
       // A forced flush clears the timer too. Reject it, but keep the next
       // background snapshot scheduled even if the composition is canceled.
       if (error instanceof EditorComposingError) schedule()
       throw error
     }
     const state = useEditorStore.getState()
-    if (
-      state.editorLayout !== initial.editorLayout ||
-      state.folderData?.[0]?.path !== rootPath ||
-      state.activeGroupId !== initial.activeGroupId ||
-      useEditorStateStore.getState().idStateMap !== dirtyStates ||
-      useFileCacheStore.getState().metadataRevision !== metadataRevision
-    )
-      return save()
+    if (changed(state)) return save()
     const files = state.opened.flatMap((id) => {
       const file = getFileObject(id)
       if (!file || file.kind !== 'file' || isPristineDocument(id)) return []
@@ -159,8 +162,9 @@ export function createWindowSessionPersistence(store: SessionStore, windowLabel:
       drafts,
     }
     await store.set(key, session)
-    if (focused || !(await store.get(LAST_WINDOW_SESSION_KEY)))
-      await store.set(LAST_WINDOW_SESSION_KEY, key)
+    // A background window cannot atomically test and set a shared pointer.
+    // Until the first focused save, cold launches fall back to the main snapshot.
+    if (focused) await store.set(LAST_WINDOW_SESSION_KEY, key)
     await store.save()
   }
   const flush = () => {

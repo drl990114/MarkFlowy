@@ -736,6 +736,9 @@ export async function stageDraftRecovery({
       : source.restoreIds
         ? getFileObject(doc.id)
         : undefined
+    // Save As can give the original tab a path after an untitled snapshot.
+    // A stale id alone must never attach that draft to a real file.
+    if (!path && existing?.path) existing = undefined
     const inline = doc.source.kind === 'inline' ? doc.source.content : undefined
     const composing = !!(existing && inline !== undefined && !editorSnapshotRegistry.canRead(existing.id))
     if (existing && inline !== undefined && !composing) {

@@ -15,6 +15,17 @@ const mocks = vi.hoisted(() => ({
   release: vi.fn(),
   waitForIdle: vi.fn(),
   hasSources: vi.fn(),
+  atBaseline: vi.fn(),
+  readRevision: vi.fn(),
+  pending: vi.fn(),
+  sourceViews: vi.fn(),
+  conflict: vi.fn(),
+}))
+vi.mock('@/components/EditorArea/conditionalFileWrite', () => ({
+  getFileWriteRevision: mocks.readRevision,
+}))
+vi.mock('@/stores/useExternalFileChangeStore', () => ({
+  isExternalFileSaveBlocked: mocks.conflict,
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke, isTauri: () => true }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ label: 'main' }) }))
@@ -26,7 +37,14 @@ vi.mock('@/helper/files', () => ({
 }))
 vi.mock('@/components/EditorArea/editorSnapshotRegistry', async (importOriginal) => ({
   ...(await importOriginal<typeof SnapshotModule>()),
-  editorSnapshotRegistry: { hasSources: mocks.hasSources },
+  editorSnapshotRegistry: {
+    hasSources: mocks.hasSources,
+    canRead: () => true,
+    hasPending: mocks.pending,
+  },
+}))
+vi.mock('@/components/EditorArea/sourceCodeEditorInstances', () => ({
+  sourceCodeViewRegistry: { getAll: mocks.sourceViews },
 }))
 vi.mock('@/stores/useEditorStore', () => ({
   default: {
@@ -42,12 +60,17 @@ vi.mock('@/stores/useEditorStateStore', () => ({
   default: {
     getState: () => ({
       idStateMap: new Map([['file', { hasUnsavedChanges: mocks.dirty }]]),
+      setIdStateMap: (_id: string, state: { hasUnsavedChanges: boolean }) => {
+        mocks.dirty = state.hasUnsavedChanges
+      },
       delIdStateMap: () => { mocks.dirty = false },
     }),
   },
 }))
 vi.mock('@/components/EditorArea/fileSaveCoordinator', () => ({
   fileSaveCoordinator: {
+    isAtSavedSnapshot: mocks.atBaseline,
+    runExclusive: (_id: string, run: () => Promise<void>) => run(),
     getDiskRevision: () => mocks.diskRevision,
     getPersistedFormat: () => ({ encoding: 'gbk', bom: 'none' }),
     getTextMetadata: () => ({ format: { encoding: 'gbk', bom: 'none' } }),
@@ -81,6 +104,11 @@ beforeEach(async () => {
   mocks.dirty = true
   mocks.content = 'draft'
   mocks.diskRevision = 'disk:old'
+  mocks.atBaseline.mockReset().mockReturnValue(false)
+  mocks.readRevision.mockReset().mockResolvedValue(mocks.diskRevision)
+  mocks.sourceViews.mockReset().mockReturnValue([])
+  mocks.pending.mockReset().mockReturnValue(false)
+  mocks.conflict.mockReset().mockReturnValue(false)
   mocks.file = undefined
   mocks.release.mockReset()
   mocks.waitForIdle.mockReset().mockResolvedValue(undefined)
@@ -101,6 +129,76 @@ afterEach(() => {
 })
 
 describe('background draft protection', () => {
+  it('retires a reverted draft only after verifying the saved text, format and disk revision', async () => {
+    mocks.atBaseline.mockReturnValue(true)
+    history.protectLocalEdit('file')
+    expect(mocks.readRevision).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(mocks.atBaseline).toHaveBeenCalledWith('file', mocks.content)
+    expect(mocks.readRevision).toHaveBeenCalledWith(doc.path)
+    expect(mocks.dirty).toBe(false)
+    expect(calls('finishDraft').at(-1)).toMatchObject({ writer: calls('draft')[0].writer })
+  })
+
+  it.each(['changed', 'unreadable', 'conflict', 'pending', 'paused', 'different format'])(
+    'keeps the draft when verifying a possible undo is unsafe (%s)',
+    async (reason) => {
+      mocks.atBaseline.mockReturnValue(reason !== 'different format')
+      if (reason === 'changed') mocks.readRevision.mockResolvedValue('disk:new')
+      if (reason === 'unreadable') mocks.readRevision.mockRejectedValue(new Error('missing'))
+      if (reason === 'conflict') mocks.conflict.mockReturnValue(true)
+      if (reason === 'pending') mocks.pending.mockReturnValue(true)
+      if (reason === 'paused') history.pauseHistoryAutosave('file', true)
+      history.protectLocalEdit('file')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(mocks.dirty).toBe(true)
+      expect(calls('finishDraft')).toEqual([])
+      if (reason !== 'changed' && reason !== 'unreadable') expect(mocks.readRevision).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['before', 'during'])('protects a source pane starting composition %s the disk check', async (when) => {
+    const cm = { compositionStarted: when === 'before', composing: false }
+    mocks.sourceViews.mockReturnValue([
+      { isDestroyed: false, cm: { compositionStarted: false } },
+      { isDestroyed: false, cm },
+    ])
+    mocks.atBaseline.mockReturnValue(true)
+    mocks.readRevision.mockImplementation(async () => {
+      cm.compositionStarted = true
+      return mocks.diskRevision
+    })
+    history.protectLocalEdit('file')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(mocks.dirty).toBe(true)
+    expect(calls('draft')).toHaveLength(1)
+    expect(calls('finishDraft')).toEqual([])
+    expect(mocks.readRevision).toHaveBeenCalledTimes(when === 'before' ? 0 : 1)
+  })
+
+  it('ignores a destroyed source pane when retiring a reverted draft', async () => {
+    mocks.sourceViews.mockReturnValue([{ isDestroyed: true, cm: { compositionStarted: true } }])
+    mocks.atBaseline.mockReturnValue(true)
+    history.protectLocalEdit('file')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(mocks.dirty).toBe(false)
+    expect(calls('finishDraft')).toHaveLength(1)
+  })
+
+  it('never clears a newer edit made while checking the disk', async () => {
+    let finish!: (revision: string) => void
+    mocks.atBaseline.mockReturnValue(true)
+    mocks.readRevision.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    history.protectLocalEdit('file')
+    await vi.advanceTimersByTimeAsync(1000)
+    mocks.content = 'new work'
+    history.protectLocalEdit('file')
+    finish(mocks.diskRevision)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mocks.dirty).toBe(true)
+    expect(calls('finishDraft')).toEqual([])
+  })
+
   it('detaches a retained recovery writer without retiring its protected body', async () => {
     const draft = { document: doc, writer: 'main:recovered', sequence: 12, content: 'recovered', paused: true }
     await history.bindRecoveredDraft('file', draft)
@@ -196,6 +294,7 @@ describe('background draft protection', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(calls('draft')).toHaveLength(1)
     expect(calls('draft')[0].content).toBe('edit 999')
+    expect(mocks.readRevision).not.toHaveBeenCalled()
     expect(calls('boundary')).toHaveLength(1)
     expect(history.useHistoryProtection.getState().status.file).toBe('protected')
   })

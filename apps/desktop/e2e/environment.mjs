@@ -21,6 +21,8 @@ export const scenarios = [
   'draft-restart',
   'theme-sync',
   'zoom-sync',
+  'undo-baseline',
+  'undo-conflict',
 ]
 
 export function selectScenarios(requested) {

@@ -135,12 +135,13 @@ export class FileSaveCoordinator {
     )
   }
 
-  isAtSavedSnapshot(fileId: string): boolean {
+  isAtSavedSnapshot(fileId: string, content?: string): boolean {
     const state = this.states.get(fileId)
     return (
       !!state &&
       state.savedContent !== undefined &&
       state.content === state.savedContent &&
+      (content === undefined || content === state.savedContent) &&
       sameTextFormat(state.text.format, state.savedFormat)
     )
   }

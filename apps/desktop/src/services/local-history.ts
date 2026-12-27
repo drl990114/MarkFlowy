@@ -5,8 +5,12 @@ import { listen } from '@tauri-apps/api/event'
 import { debounce } from 'lodash'
 import { create } from 'zustand'
 import { fileSaveCoordinator } from '@/components/EditorArea/fileSaveCoordinator'
+import { getFileWriteRevision } from '@/components/EditorArea/conditionalFileWrite'
+import { savePathCoordinator } from '@/components/EditorArea/savePathCoordinator'
+import { isExternalFileSaveBlocked } from '@/stores/useExternalFileChangeStore'
 import { getFileObject, releaseFileContent } from '@/helper/files'
 import type { IFile } from '@/helper/filesys'
+import { sourceCodeViewRegistry } from '@/components/EditorArea/sourceCodeEditorInstances'
 import { EditorComposingError, editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
 import { getPathIdentityKey, rebaseFilePath } from '@/helper/pathIdentity'
 import { logger } from '@/helper/logger'
@@ -183,6 +187,44 @@ function queue(fileId: string, run: () => Promise<void>): Promise<void> {
   return task
 }
 
+// Undo may have returned to the last saved text. Reuse the protected snapshot
+// instead of serializing on each edit. Never wait for the save queue inside a
+// draft flush: a pending save may itself be waiting for that flush.
+function checkRevertedEdit(fileId: string, path: string, content: string, edit: number, seq: number) {
+  if (!fileSaveCoordinator.isAtSavedSnapshot(fileId, content)) return
+  const disk = fileSaveCoordinator.getDiskRevision(fileId)
+  if (!disk) return
+  const current = () =>
+    bindings.get(fileId)?.sequence === seq &&
+    edits.get(fileId) === edit &&
+    getFileObject(fileId)?.path === path &&
+    useEditorStore.getState().opened.includes(fileId) &&
+    useEditorStateStore.getState().idStateMap.get(fileId)?.hasUnsavedChanges &&
+    !isDraftRecoveryPending(fileId) &&
+    !isUntouchedRecoveredDraft(fileId) &&
+    !isHistoryAutosavePaused(fileId) &&
+    !isExternalFileSaveBlocked(fileId) &&
+    !savePathCoordinator.isFileReserved(fileId, path) &&
+    editorSnapshotRegistry.canRead(fileId) &&
+    !editorSnapshotRegistry.hasPending(fileId) &&
+    // A split source pane may start IME input before its first document transaction.
+    !sourceCodeViewRegistry.getAll(fileId).some((view) => !view.isDestroyed && view.cm.compositionStarted) &&
+    fileSaveCoordinator.getDiskRevision(fileId) === disk &&
+    fileSaveCoordinator.isAtSavedSnapshot(fileId, content) &&
+    fileSaveCoordinator.getPersistedFormat(fileId) &&
+    !fileSaveCoordinator.getTextMetadata(fileId).saveError
+
+  void fileSaveCoordinator.runExclusive(fileId, async () => {
+    if (!current()) return
+    // A failed read, a changed disk file or a newer edit leaves the draft intact.
+    const revision = await getFileWriteRevision(path).catch(() => undefined)
+    if (revision !== disk || !current()) return
+    const state = useEditorStateStore.getState()
+    state.setIdStateMap(fileId, { ...state.idStateMap.get(fileId), hasUnsavedChanges: false })
+    historyFileSaved(fileId)
+  }).catch((error) => logger.error('Failed to verify reverted edit', error))
+}
+
 async function capture(fileId: string): Promise<void> {
   // The original recovery source still protects this content. Do not register
   // an unvalidated path or retire its writer before recovery has bound it.
@@ -233,7 +275,10 @@ async function capture(fileId: string): Promise<void> {
   })
   if (!result.persisted)
     throw new Error('A newer draft already exists; this snapshot was not acknowledged.')
-  if (binding.sequence === seq && edits.get(fileId) === edit) status(fileId, 'protected')
+  if (binding.sequence === seq && edits.get(fileId) === edit) {
+    status(fileId, 'protected')
+    if (edit && path && !paused) checkRevertedEdit(fileId, path, content, edit, seq)
+  }
   if (Date.now() - binding.checkpoint > 60_000 && binding.editing) {
     binding.checkpoint = Date.now()
     await historyCall('checkpoint', { document, content, format, kind: 'checkpoint' }).catch(
