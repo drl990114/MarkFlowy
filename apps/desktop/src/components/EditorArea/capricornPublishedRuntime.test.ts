@@ -42,6 +42,39 @@ describe.skipIf(!isCapricornRuntimeAvailable)('published Capricorn runtime', () 
     expect(container.childElementCount).toBeGreaterThan(0)
   })
 
+  it('resizes the mounted virtual window without replacing the editor or changing Markdown', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const markdown = Array.from({ length: 128 }, (_, i) => 'Paragraph ' + i).join('\n\n')
+    const mount = vi.fn(createCapricornRuntime as CapricornRuntimeFactory)
+    const onChange = vi.fn()
+    const adapter = createCapricornRuntimeAdapter({
+      container,
+      createRuntime: mount,
+      onChange,
+      options: { markdown, mode: 'edit', virtualize: CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS },
+    })
+    try {
+      const runtime = mount.mock.results[0].value as CapricornRuntimeSession
+      const query = runtime.query as unknown as (
+        read: (controller: { virtualizeManager: { viewManager: { bufferRange: number } } }) => number,
+      ) => number
+      const range = () => query.call(runtime, (c) => c.virtualizeManager.viewManager.bufferRange)
+      const editable = container.querySelector('[data-cap-editable]')
+      expect(editable).not.toBeNull()
+      for (const buffer of [2400, 3000, 3600]) {
+        await act(async () => adapter.resizeViewport!(buffer))
+        expect(range()).toBe(buffer)
+        expect(container.querySelector('[data-cap-editable]')).toBe(editable)
+      }
+      expect(mount).toHaveBeenCalledOnce()
+      expect(runtime.getMarkdown()).toBe(markdown)
+      expect(onChange).not.toHaveBeenCalled()
+    } finally {
+      act(() => adapter.destroy())
+    }
+  })
+
   it('edits images through the Desktop adapter and preserves source snapshots and undo', async () => {
     const container = document.createElement('div')
     document.body.append(container)

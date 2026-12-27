@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CapricornEditor, type CapricornEditorHandle } from './CapricornEditor'
 import type * as CapricornRuntimeModule from './capricornRuntimeAdapter'
 import {
+  CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS,
   createCapricornRuntimeAdapter,
   createCapricornRuntimeAdapterAsync,
   getLoadedCapricornRuntimeFactory,
@@ -372,6 +373,77 @@ describe('CapricornEditor background preparation', () => {
     onError: vi.fn(),
     onUnavailable: vi.fn(),
     options: {},
+  })
+
+  it.each([
+    [360, 2400],
+    [734, 2400],
+    [800, 2400],
+    [801, 3000],
+    [1014, 3000],
+    [1100, 3000],
+    [1101, 3600],
+    [1374, 3600],
+    [2160, 3600],
+    [0, 3600],
+  ])('sizes the desktop scroll buffer for a %i px viewport', async (height, expected) => {
+    const viewport = document.createElement('div')
+    Object.defineProperty(viewport, 'clientHeight', { value: height })
+    vi.mocked(loadCapricornRuntimeAsyncFactory).mockResolvedValue(vi.fn())
+    vi.mocked(createCapricornRuntimeAdapterAsync).mockResolvedValue(createMountAdapter(largeMarkdown))
+    render(
+      <CapricornEditor
+        {...baseProps()}
+        options={{
+          getScrollableContainer: () => viewport,
+          virtualize: CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS,
+        }}
+      />,
+    )
+    await waitFor(() => expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce())
+    const { options } = vi.mocked(createCapricornRuntimeAdapterAsync).mock.calls[0][0]
+    expect(options.virtualize).toMatchObject({ bufferRange: expected, enableScrollAnchoring: true })
+  })
+
+  it('resizes a live desktop pane without reopening it or reacting to hidden panes', async () => {
+    const viewport = document.createElement('div')
+    let height = 734
+    Object.defineProperty(viewport, 'clientHeight', { get: () => height })
+    let notify!: () => void
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private callback: () => void) {}
+      observe(target: Element) {
+        if (target === viewport) notify = this.callback
+      }
+      disconnect = disconnect
+    })
+    try {
+      const adapter = { ...createMountAdapter(largeMarkdown), resizeViewport: vi.fn() }
+      vi.mocked(loadCapricornRuntimeAsyncFactory).mockResolvedValue(vi.fn())
+      vi.mocked(createCapricornRuntimeAdapterAsync).mockResolvedValue(adapter)
+      const { unmount } = render(
+        <CapricornEditor
+          {...baseProps()}
+          options={{
+            getScrollableContainer: () => viewport,
+            virtualize: CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS,
+          }}
+        />,
+      )
+      await waitFor(() => expect(notify).toBeDefined())
+      for (height of [734, 1014, 1374, 1374, 0, 2094, 734]) notify()
+      expect(adapter.resizeViewport.mock.calls).toEqual([[3000], [3600], [3600], [2400]])
+      expect(createCapricornRuntimeAdapterAsync).toHaveBeenCalledOnce()
+      expect(adapter.destroy).not.toHaveBeenCalled()
+      unmount()
+      height = 1374
+      notify()
+      expect(disconnect).toHaveBeenCalled()
+      expect(adapter.resizeViewport).toHaveBeenCalledTimes(4)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('applies a preview switch during preparation before exposing the editor or focusing it', async () => {

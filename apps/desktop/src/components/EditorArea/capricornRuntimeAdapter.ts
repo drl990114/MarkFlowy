@@ -398,6 +398,20 @@ export function requiresAsyncCapricornOpen(markdown: string): boolean {
   return new TextEncoder().encode(markdown).byteLength >= CAPRICORN_ASYNC_OPEN_THRESHOLD_BYTES
 }
 
+// Size overscan to the pane, not the monitor. Group nearby heights so that
+// dragging the window edge does not remount table rows for every pixel.
+export function getDesktopScrollBuffer(height: number) {
+  if (height > 0 && height <= 800) return 2400
+  if (height > 0 && height <= 1100) return 3000
+  return CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS.bufferRange
+}
+
+interface ViewportController {
+  virtualizeManager?: {
+    resizeViewport: (bufferRange: number) => Promise<unknown> | void
+  }
+}
+
 export function getCapricornFirstPaintBlockSize(viewportHeight: number): number {
   return Math.max(
     1,
@@ -414,6 +428,7 @@ export interface CapricornRuntimeAdapter {
   readonly insertBlock?: ReturnType<typeof createCapricornBlockInsertApi>
   canInsertBlock?: () => boolean
   readonly resume?: ReturnType<typeof createCapricornResumeApi>
+  resizeViewport?: (bufferRange: number) => void
   readonly markdownSelection?: ReturnType<typeof createCapricornMarkdownSelectionApi>
   captureEmbeddedCodeFocus?: () => EmbeddedCodeFocusSnapshot | null
   validateKeybindings: (configuration: CapricornKeybindingConfiguration) => {
@@ -598,6 +613,15 @@ export function createCapricornRuntimeAdapter({
     validateKeybindings: (configuration) =>
       session.keybindings.validateConfiguration(configuration),
     resume: createCapricornResumeApi(session),
+    resizeViewport(bufferRange) {
+      if (destroyed || !session.query) return
+      const query = session.query as unknown as (
+        read: (controller: ViewportController) => void,
+      ) => void
+      query.call(session, ({ virtualizeManager: manager }) => {
+        void manager?.resizeViewport(bufferRange)?.catch(options.onError)
+      })
+    },
     copilotCommand: (action) => {
       if (!destroyed && options.copilot) session.execute?.('copilot.' + action)
     },

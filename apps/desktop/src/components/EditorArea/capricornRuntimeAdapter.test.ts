@@ -44,6 +44,29 @@ describe('Capricorn opening policy', () => {
     expect(getCapricornFirstPaintBlockSize(4000)).toBe(96)
   })
 
+  it('forwards resize errors and ignores viewport notifications after disposal', async () => {
+    const harness = createRuntimeHarness()
+    const error = new Error('Viewport update failed')
+    const resizeViewport = vi.fn().mockRejectedValueOnce(error)
+    const onError = vi.fn()
+    harness.session.query = vi.fn((read) =>
+      read({ virtualizeManager: { resizeViewport } }),
+    ) as CapricornRuntimeSession['query']
+    const adapter = createCapricornRuntimeAdapter({
+      container: document.createElement('div'),
+      createRuntime: harness.createRuntime,
+      onChange: vi.fn(),
+      options: { markdown: '# Initial', onError },
+    })
+    adapter.resizeViewport!(2400)
+    expect(resizeViewport).toHaveBeenCalledWith(2400)
+    await Promise.resolve()
+    expect(onError).toHaveBeenCalledWith(error)
+    adapter.destroy()
+    adapter.resizeViewport!(3600)
+    expect(resizeViewport).toHaveBeenCalledOnce()
+  })
+
   it('adapts async sessions with the existing change and snapshot ownership', async () => {
     const harness = createRuntimeHarness('# Initial', true)
     const onChange = vi.fn()

@@ -24,6 +24,7 @@ import {
   createCapricornRuntimeAdapter,
   createCapricornRuntimeAdapterAsync,
   getCapricornFirstPaintBlockSize,
+  getDesktopScrollBuffer,
   getLoadedCapricornRuntimeFactory,
   loadCapricornRuntimeAsyncFactory,
   loadCapricornRuntimeFactory,
@@ -235,6 +236,8 @@ export function CapricornEditor({
 
     let disposed = false
     let ownedAdapter: CapricornRuntimeAdapter | null = null
+    let desktopViewport: { element: HTMLElement; height: number } | undefined
+    let viewportObserver: ResizeObserver | undefined
     let request:
       | {
           abort: AbortController
@@ -266,13 +269,19 @@ export function CapricornEditor({
       const viewport = getScrollableContainer()
       const viewportHeight =
         'innerHeight' in viewport ? viewport.innerHeight : viewport.clientHeight
+      const { virtualize } = optionsRef.current
+      const desktop = virtualize === CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS
+      desktopViewport =
+        desktop && 'clientHeight' in viewport
+          ? { element: viewport, height: viewportHeight }
+          : undefined
       return {
         ...optionsRef.current,
         autoFocus: autoFocusRef.current && activeRef.current && optionsRef.current.mode !== 'preview',
         getScrollableContainer,
         mode: optionsRef.current.mode ?? 'edit',
         onError: (error) => {
-          // Capricorn 0.5.31 also reports image preload failures while restoring
+          // Capricorn also reports image preload failures while restoring
           // the viewport. The image has its own retry UI and the document is ready.
           if (error instanceof Error && error.message.startsWith('Image resource failed to load: ')) {
             logger.warn('Capricorn image unavailable', error)
@@ -280,11 +289,12 @@ export function CapricornEditor({
           }
           onErrorRef.current(error)
         },
-        virtualize: optionsRef.current.virtualize
+        virtualize: virtualize
           ? {
-              ...optionsRef.current.virtualize,
+              ...virtualize,
+              bufferRange: desktop ? getDesktopScrollBuffer(viewportHeight) : virtualize.bufferRange,
               firstPaintBlockSize: Math.min(
-                optionsRef.current.virtualize.firstPaintBlockSize ??
+                virtualize.firstPaintBlockSize ??
                   CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS.firstPaintBlockSize,
                 getCapricornFirstPaintBlockSize(viewportHeight),
               ),
@@ -342,6 +352,18 @@ export function CapricornEditor({
       }
       request = undefined
       ownedAdapter = adapter
+      if (desktopViewport && typeof ResizeObserver !== 'undefined') {
+        const { element } = desktopViewport
+        let previousHeight = desktopViewport.height
+        viewportObserver = new ResizeObserver(() => {
+          if (disposed) return
+          const height = element.clientHeight
+          if (!height || height === previousHeight) return
+          previousHeight = height
+          adapter.resizeViewport?.(getDesktopScrollBuffer(height))
+        })
+        viewportObserver.observe(element)
+      }
       adapterRef.current = adapter
       attachedIdentityRef.current = {
         contentRevision: current.contentRevision,
@@ -516,6 +538,7 @@ export function CapricornEditor({
 
     return () => {
       disposed = true
+      viewportObserver?.disconnect()
       request?.abort.abort()
       request = undefined
       if (startRuntimeRef.current === start) startRuntimeRef.current = undefined
