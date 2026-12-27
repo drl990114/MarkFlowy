@@ -1330,6 +1330,10 @@
     "clear_group": "Vaciar grupo",
     "clear_group_confirm_title": "¿Vaciar las conversaciones de este grupo?",
     "clear_group_confirm_desc": "Se eliminarán {{count}} conversación(es) en \"{{name}}\".",
+    "section_missing": "La sección cambió. Vuelve a seleccionarla.",
+    "pin": "Fijar en este chat",
+    "unpin": "Desfijar y enviar una vez",
+    "entire_document": "Todo el documento",
     "quote_to_ai": "Citar a la IA"
   },
   "welcome": {

@@ -11,6 +11,7 @@ import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskRuntimeHost, useAskRuntimeSession } from './AskRuntimeHost'
+import { AskContextBar } from './AskContextBar'
 import { AskSessionHistoryBar } from './AskSessionHistory'
 import type { AskRuntimeSession } from './AskWorkspaceRuntime'
 import {
@@ -21,6 +22,8 @@ import {
 
 const mocks = vi.hoisted(() => ({
   workspace: '/workspace/a',
+  markdown: 'v1',
+  read: vi.fn(),
   createModel: vi.fn(),
   run: vi.fn<(options: ChatModelRunOptions) => AsyncGenerator<ChatModelRunResult>>(),
   confirm: vi.fn(),
@@ -89,6 +92,10 @@ vi.mock('@tauri-apps/api/core', () => ({
       expectedRevision: number
     },
   ) => {
+    if (command === 'get_file_content') {
+      mocks.read()
+      return { code: 'Success', content: mocks.markdown }
+    }
     expect(command).toBe('save_ask_history')
     const saved = mocks.store.get(key) as { revision?: number } | undefined
     if ((saved?.revision ?? 0) !== expectedRevision) return false
@@ -130,6 +137,12 @@ describe('Ask runtime ownership', () => {
         <AskSessionHistoryBar disabled={current.isMutatingHistory} session={current} />
         <ThreadPrimitive.ViewportProvider>
           <ComposerPrimitive.Root onSubmit={current.handleComposerSubmit}>
+            <AskContextBar
+              adapter={current.attachmentAdapter}
+              onSectionChange={current.clearSectionError}
+              disabled={current.isPreparing}
+              errors={current.attachmentErrors}
+            />
             <ComposerPrimitive.Input data-testid='draft' />
           </ComposerPrimitive.Root>
         </ThreadPrimitive.ViewportProvider>
@@ -163,6 +176,7 @@ describe('Ask runtime ownership', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.workspace = '/workspace/a'
+    mocks.markdown = 'v1'
     mocks.store.clear()
     localStorage.clear()
     session = undefined
@@ -275,6 +289,95 @@ describe('Ask runtime ownership', () => {
     expect(sessions).toHaveLength(2)
     return { first, activeSessionId, otherId: sessions.find((s) => s.id !== activeSessionId)!.id }
   }
+
+  async function chooseScope(label: string) {
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[title*="note-a.md"]')!.click()
+      await import('./markdownSections')
+    })
+    const option = Array.from(document.querySelectorAll('button')).find(
+      (button) => button.textContent === label,
+    )
+    expect(option).toBeDefined()
+    await act(async () => option!.click())
+  }
+
+  async function submitDraft() {
+    await act(async () => {
+      container.querySelector('form')!.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      )
+    })
+  }
+
+  it.each(['Plan', 'Other'])(
+    'shows the error over a stale preview when the selected heading is renamed before "%s"',
+    async (nextTitle) => {
+      const first = await open()
+      const { composer } = first.runtime.thread
+      mocks.markdown = '## Plan\nPUBLIC_A\n## ' + nextTitle + '\nPRIVATE_B'
+      await act(async () => {
+        composer.setText('question')
+        await composer.addAttachment(first.attachmentAdapter.createFile({ ...doc, pinned: true }))
+      })
+      await chooseScope('H2Plan')
+      expect(container.textContent).toContain('8000 tokens')
+      mocks.markdown = mocks.markdown.replace('## Plan', '## Renamed')
+      await submitDraft()
+      expect(mocks.run).not.toHaveBeenCalled()
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe('ai.section_missing')
+      expect(container.textContent).not.toContain('8000 tokens')
+      expect(composer.getState().text).toBe('question')
+      expect(composer.getState().attachments).toHaveLength(1)
+
+      await chooseScope('H2Renamed')
+      expect(container.querySelector('[role="alert"]')).toBeNull()
+      expect(container.textContent).toContain('8000 tokens')
+      mocks.markdown = mocks.markdown.replace('PUBLIC_A', 'PUBLIC_UPDATED')
+      finishRun.resolve()
+      await submitDraft()
+      expect(mocks.run).toHaveBeenCalledOnce()
+      const sent = JSON.stringify(mocks.run.mock.calls[0][0].messages)
+      expect(sent).toContain('PUBLIC_UPDATED')
+      expect(sent).not.toContain('PRIVATE_B')
+      expect(first.attachmentAdapter.getPinned()).toMatchObject([{ section: { title: 'Renamed' } }])
+    },
+  )
+
+  it('keeps the error through retry and pinning until the user chooses the whole file', async () => {
+    const first = await open()
+    const { composer } = first.runtime.thread
+    mocks.markdown = '## Plan\nA\n## Other\nB'
+    await act(async () => {
+      composer.setText('question')
+      await composer.addAttachment(first.attachmentAdapter.createFile(doc))
+    })
+    await chooseScope('H2Plan')
+    mocks.markdown = '## Plan\nA\nB'
+    await submitDraft()
+    expect(mocks.run).not.toHaveBeenCalled()
+
+    const retry = deferred<void>()
+    const prepare = first.attachmentAdapter.prepare.bind(first.attachmentAdapter)
+    vi.spyOn(first.attachmentAdapter, 'prepare').mockImplementationOnce(async (attachments) => {
+      await retry.promise
+      return prepare(attachments)
+    })
+    await submitDraft()
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('ai.section_missing')
+    expect(container.textContent).not.toContain('8000 tokens')
+    await act(async () => retry.resolve())
+    expect(mocks.run).not.toHaveBeenCalled()
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="ai.pin"]')!.click())
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('ai.section_missing')
+    await chooseScope('ai.entire_document')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    finishRun.resolve()
+    await submitDraft()
+    expect(mocks.run).toHaveBeenCalledOnce()
+    expect(JSON.stringify(mocks.run.mock.calls[0][0].messages)).toContain('## Plan\\nA\\nB')
+    expect(first.attachmentAdapter.getPinned()[0].section).toBeUndefined()
+  })
 
   it('keeps unsent text and files on cancel and only discards them after confirmation', async () => {
     const { first, activeSessionId, otherId } = await openWithHistory()

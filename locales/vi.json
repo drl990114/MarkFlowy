@@ -1357,6 +1357,10 @@
     "clear_group": "Xóa nhóm",
     "clear_group_confirm_title": "Xóa tất cả cuộc trò chuyện trong nhóm này?",
     "clear_group_confirm_desc": "Thao tác này sẽ xóa {{count}} cuộc trò chuyện trong \"{{name}}\".",
+    "section_missing": "Mục đã thay đổi. Hãy chọn lại.",
+    "pin": "Ghim vào cuộc trò chuyện này",
+    "unpin": "Bỏ ghim và gửi một lần",
+    "entire_document": "Toàn bộ tài liệu",
     "quote_to_ai": "Trích dẫn vào AI"
   },
   "capricorn": {

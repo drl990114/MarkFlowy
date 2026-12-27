@@ -1330,6 +1330,10 @@
     "clear_group": "グループをクリア",
     "clear_group_confirm_title": "このグループの会話をすべて削除しますか？",
     "clear_group_confirm_desc": "「{{name}}」の {{count}} 件の会話が削除されます。",
+    "section_missing": "セクションが変更されました。もう一度選択してください。",
+    "pin": "このチャットに固定",
+    "unpin": "固定を解除して次回だけ送信",
+    "entire_document": "文書全体",
     "quote_to_ai": "AI に引用"
   },
   "welcome": {

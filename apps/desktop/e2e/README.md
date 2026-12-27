@@ -48,6 +48,7 @@ cannot satisfy the native test marker/server checks.
 | `atomic-replace` | Rename replacement reloads and subsequent writes remain watched |
 | `dirty-conflict` | The draft and disk version survive until Update is clicked, then the visible WYSIWYG or source body and the disk both contain the external version |
 | `switch-tabs` | Rapid A/B switching preserves content ownership and save targets |
+| `ai-section` | Renaming the first of two identical headings blocks sending until the user reselects it. Only that section reaches the provider |
 | `history-restore` | UI restoration creates a dirty draft; disk changes only after save |
 | `draft-restart` | SQLite draft persists before process exit and recovers in a new process |
 | `theme-sync` | Changing theme mode in either window updates the other open document without reloading it |
@@ -66,6 +67,10 @@ root; Tauri plugin profiles use the unique identifier. The native E2E binary
 refuses to start without the matching ownership marker. Automatic update checks
 and CLI installation are disabled in this test environment. Default settings
 are English, light theme, 1200 × 800 and autosave off.
+
+`ai-section` starts a keyless Ollama stub on an ephemeral loopback port and
+configures only that scenario's profile. Its `state/chat.jsonl` contains the
+actual chat request bodies for the synthetic fixture.
 
 Scenarios use fresh processes with no retries. Pending (`skip`), exclusive (`only`)
 and zero-test runs fail the gate. Each phase requires both a successful process

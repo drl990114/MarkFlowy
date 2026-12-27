@@ -1,5 +1,6 @@
 import type { IFile } from '@markflowy/interface'
 import { describe, expect, it, vi } from 'vitest'
+import { markdownSections } from './markdownSections'
 
 vi.mock('@/helper/files', () => ({ getFileObject: vi.fn() }))
 vi.mock('@/stores/useEditorStore', () => ({
@@ -102,5 +103,70 @@ describe('editor context snapshots', () => {
     expect(serializeEditorContexts('question', result.contexts)).toContain(
       '[Context truncated at the token budget]',
     )
+  })
+})
+
+it('selects a chapter including subsections, ignores fenced headings, and fails closed on removal', async () => {
+  const text =
+    '# Start\n' +
+    'x'.repeat(18000) +
+    '\n## Plan\ntext\n~~~\n# fake\n~~~\n### Next\nmore\n## Plan\nend'
+  const sections = markdownSections(text)
+  expect(sections.map((s) => s.title)).toEqual(['Start', 'Plan', 'Next', 'Plan (2)'])
+  const ref = { id: 'a', name: 'a.md', section: sections[1].select() }
+  const read = (content: string) =>
+    freezeEditorContexts([ref], {
+      getFile: () => file({ ...ref, content }),
+      readFile: vi.fn(),
+    })
+  expect(await read(text)).toMatchObject({
+    ok: true,
+    contexts: [{ truncated: false, content: '## Plan\ntext\n~~~\n# fake\n~~~\n### Next\nmore' }],
+  })
+  expect(await read('# Changed')).toMatchObject({
+    ok: false,
+    failures: [{ code: 'section-missing' }],
+  })
+})
+
+describe('selected section identity at submit time', () => {
+  const repeated = '## Plan\nPUBLIC_A\n## Plan\nPRIVATE_B'
+  const unique = '## Plan\nPUBLIC_A\n## Other\nPRIVATE_B'
+
+  function read(original: string, content: string, index = 0) {
+    const section = markdownSections(original)[index].select()
+    return freezeEditorContexts([{ id: 'file', name: 'file.md', section }], {
+      getFile: () => file({ content }),
+      readFile: vi.fn(),
+    })
+  }
+
+  it.each([
+    ['renamed first occurrence', repeated, '## Renamed\nPUBLIC_A\n## Plan\nPRIVATE_B'],
+    ['removed first occurrence', repeated, '## Plan\nPRIVATE_B'],
+    ['inserted duplicate', unique, '## Plan\nPRIVATE_B\n' + unique],
+    ['swapped duplicates', repeated, '## Plan\nPRIVATE_B\n## Plan\nPUBLIC_A'],
+    ['reordered headings', unique, '## Other\nPRIVATE_B\n## Plan\nPUBLIC_A'],
+    ['edited duplicate', repeated, '## Plan\nEdited\n## Plan\nPRIVATE_B'],
+    ['removed boundary', unique, '## Plan\nPUBLIC_A\nPRIVATE_B'],
+    ['demoted boundary', unique, '## Plan\nPUBLIC_A\n### Other\nPRIVATE_B'],
+  ])('requires reselection after a structural or ambiguous edit (%s)', async (_, before, after) => {
+    const result = await read(before, after)
+    expect(result).toMatchObject({ ok: false, failures: [{ code: 'section-missing' }] })
+    expect(JSON.stringify(result)).not.toContain('PRIVATE_B')
+  })
+
+  it('accepts fresh unsaved edits within unique headings without relying on line numbers', async () => {
+    const current = 'intro\r\n\r\n## Plan\r\nUpdated\r\nmore\r\n## Other\r\nPRIVATE_B'
+    const result = await read(unique, current)
+    expect(result).toMatchObject({ ok: true, contexts: [{ content: '## Plan\nUpdated\nmore' }] })
+    expect(JSON.stringify(result)).not.toContain('PRIVATE_B')
+  })
+
+  it('accepts an unchanged second occurrence without exposing the other section', async () => {
+    expect(JSON.stringify(markdownSections(repeated)[1].select())).not.toContain('PRIVATE_B')
+    const result = await read(repeated, repeated, 1)
+    expect(result).toMatchObject({ ok: true, contexts: [{ content: '## Plan\nPRIVATE_B' }] })
+    expect(JSON.stringify(result)).not.toContain('PUBLIC_A')
   })
 })

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n'
 import useEditorStore from '@/stores/useEditorStore'
 import {
@@ -8,7 +9,7 @@ import {
   type Unstable_Mention,
   type Unstable_TriggerItem,
 } from '@assistant-ui/react'
-import { FileTextIcon } from 'lucide-react'
+import { FilePlus2, FileTextIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { AskModelSelector, type AskModelCatalogState } from './AskModelSelector'
 import {
@@ -21,13 +22,46 @@ import {
 import type { EditorContextAttachmentAdapter } from './editorContextAttachmentAdapter'
 
 export function AskComposerTools({
+  attachmentAdapter,
   disabled,
   modelState,
 }: {
+  attachmentAdapter: EditorContextAttachmentAdapter
   disabled: boolean
   modelState: AskModelCatalogState
 }) {
-  return <AskModelSelector disabled={disabled} modelState={modelState} />
+  const { t } = useTranslation()
+  const api = useAui()
+  const activeId = useEditorStore((s) => s.activeId)
+  const files = useAuiState((s) => s.composer.attachments)
+  return (
+    <>
+      <Button
+        size='icon-sm'
+        variant='ghost'
+        type='button'
+        aria-label={t('ai.add_active_file')}
+        title={t('ai.add_active_file')}
+        disabled={
+          disabled ||
+          !activeId ||
+          files.length >= MAX_EDITOR_CONTEXT_FILES ||
+          files.some(({ id }) => attachmentAdapter.getReference(id)?.id === activeId)
+        }
+        onClick={() => {
+          const current = getActiveEditorContextReference()
+          if (current)
+            void api
+              .composer()
+              .addAttachment(attachmentAdapter.createFile(current))
+              .catch(() => undefined)
+        }}
+      >
+        <FilePlus2 aria-hidden className='size-4' />
+      </Button>
+      <AskModelSelector disabled={disabled} modelState={modelState} />
+    </>
+  )
 }
 
 export function AskComposerTriggers({

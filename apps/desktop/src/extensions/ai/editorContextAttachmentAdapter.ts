@@ -78,9 +78,10 @@ export class EditorContextAttachmentAdapter implements AttachmentAdapter {
     this.preparedContexts.clear()
   }
 
-  async prepare(attachments: readonly Attachment[]): Promise<
-    | { ok: true }
-    | { ok: false; failures: Array<EditorContextFailure & { attachmentId?: string }> }
+  async prepare(
+    attachments: readonly Attachment[],
+  ): Promise<
+    { ok: true } | { ok: false; failures: (EditorContextFailure & { attachmentId?: string })[] }
   > {
     this.preparedContexts.clear()
     const pending = attachments.filter(
@@ -90,6 +91,14 @@ export class EditorContextAttachmentAdapter implements AttachmentAdapter {
       const reference = this.attachmentReferences.get(attachment.id)
       return reference ? [{ attachment, reference }] : []
     })
+    if (entries.length !== pending.length) {
+      return {
+        ok: false,
+        failures: pending
+          .filter(({ id }) => !this.attachmentReferences.has(id))
+          .map(({ id, name }) => ({ id, name, attachmentId: id, code: 'missing' as const })),
+      }
+    }
     const result = await this.freeze(entries.map(({ reference }) => reference))
     if (!result.ok) {
       return {
@@ -116,14 +125,29 @@ export class EditorContextAttachmentAdapter implements AttachmentAdapter {
 
     this.preparedContexts.delete(attachment.id)
     this.attachmentReferences.delete(attachment.id)
+    const name = context.section ? context.name + ' › ' + context.section.title : context.name
     return {
       id: attachment.id,
       type: 'document',
-      name: context.truncated ? `${context.name} (truncated)` : context.name,
+      name: context.truncated ? name + ' (truncated)' : name,
       contentType: 'text/markdown',
       status: { type: 'complete' },
       content: [{ type: 'text', text: serializeEditorContexts('', [context]).trim() }],
     }
+  }
+
+  updateReference(
+    attachmentId: string,
+    changes: Pick<EditorContextReference, 'pinned' | 'section'>,
+  ) {
+    const reference = this.attachmentReferences.get(attachmentId)
+    if (!reference) return
+    this.attachmentReferences.set(attachmentId, { ...reference, ...changes })
+    this.preparedContexts.delete(attachmentId)
+  }
+
+  getPinned() {
+    return [...this.attachmentReferences.values()].filter((reference) => reference.pinned)
   }
 
   getReference(attachmentId: string): EditorContextReference | undefined {

@@ -10,6 +10,7 @@ import useAppSettingStore from '@/stores/useAppSettingStore'
 import { AuiProvider, ThreadPrimitive } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
+import { AskContextBar } from './AskContextBar'
 import { AskComposerTools, AskComposerTriggers } from './AskComposerTools'
 import { AskSessionHistoryBar, NewChatDocumentDialog } from './AskSessionHistory'
 import { AskSuggestions, AskWelcome } from './AskWelcome'
@@ -128,7 +129,14 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
         <AsyncSurface retryLabel={t('ai.ollama_retry')} state={modelSurfaceState}>
           {() => (
             <Thread
-              attachmentErrors={attachmentErrors}
+              composerAttachments={
+                <AskContextBar
+                  adapter={attachmentAdapter}
+                  onSectionChange={session.clearSectionError}
+                  disabled={interactionDisabled}
+                  errors={attachmentErrors}
+                />
+              }
               composerDisabled={!readyToSend || interactionDisabled}
               composerSendShortcut={composerSendShortcut}
               composerTriggers={
@@ -138,7 +146,11 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
                 />
               }
               composerTools={
-                <AskComposerTools disabled={interactionDisabled} modelState={modelState} />
+                <AskComposerTools
+                  attachmentAdapter={attachmentAdapter}
+                  disabled={interactionDisabled}
+                  modelState={modelState}
+                />
               }
               attachmentsRemovable={!interactionDisabled}
               labels={{

@@ -11,6 +11,7 @@ import {
   assertBinary, assertOwner, assertSupportedPlatform, availablePort, createEnvironment, preserveEnvironment,
   removeEnvironment, selectScenarios,
 } from './environment.mjs'
+import { startOllama } from './fixtures/ollama.mjs'
 import { assertPhasePassed } from './results.mjs'
 import { hardStopTimeout, phaseTimeout } from './timeouts.ts'
 
@@ -108,7 +109,9 @@ for (const name of selected) {
   const environment = await createEnvironment(name)
   const report = join(output, name)
   let failed = false
+  let ollama
   try {
+    if (name === 'ai-section') ollama = await startOllama(environment.root)
     for (const phase of name === 'draft-restart' ? ['persist', 'recover'] : ['run']) {
       const code = await runPhase(environment, name, phase, report)
       if (code !== 0) { failed = true; break }
@@ -117,6 +120,7 @@ for (const name of selected) {
     failed = true
     console.error(error)
   } finally {
+    await ollama?.[Symbol.asyncDispose]()
     // Preserve receipts, real files, native profile and SQLite/WAL before cleanup.
     await stopOwnedApp(environment)
     await preserveEnvironment(environment, report)

@@ -1330,6 +1330,10 @@
     "clear_group": "Vider le groupe",
     "clear_group_confirm_title": "Supprimer les discussions de ce groupe ?",
     "clear_group_confirm_desc": "{{count}} discussion(s) sous « {{name}} » seront supprimées.",
+    "section_missing": "La section a changé. Sélectionnez-la à nouveau.",
+    "pin": "Épingler à cette discussion",
+    "unpin": "Détacher et envoyer une fois",
+    "entire_document": "Document entier",
     "quote_to_ai": "Citer dans l’IA"
   },
   "welcome": {

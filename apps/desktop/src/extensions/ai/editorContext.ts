@@ -1,7 +1,9 @@
+import { editorSnapshotRegistry } from '@/components/EditorArea/editorSnapshotRegistry'
 import { getFileObject } from '@/helper/files'
 import useEditorStore from '@/stores/useEditorStore'
 import type { IFile } from '@markflowy/interface'
 import { invoke } from '@tauri-apps/api/core'
+import type { SelectedMarkdownSection } from './markdownSections'
 
 interface FileReadResult {
   code: string
@@ -16,6 +18,8 @@ export interface EditorContextReference {
   id: string
   name: string
   path?: string
+  pinned?: boolean
+  section?: SelectedMarkdownSection
 }
 
 export interface FrozenEditorContext extends EditorContextReference {
@@ -26,6 +30,7 @@ export interface FrozenEditorContext extends EditorContextReference {
 }
 
 export type EditorContextErrorCode =
+  | 'section-missing'
   | 'missing'
   | 'unreadable'
   | 'binary'
@@ -117,7 +122,17 @@ export async function freezeEditorContexts(
 
   if (failures.length > 0) return { ok: false, failures }
 
-  const readable = loaded as Array<EditorContextReference & { rawContent: string }>
+  const readable = loaded as (EditorContextReference & { rawContent: string })[]
+  for (const item of readable) {
+    if (!item.section) continue
+    const section = item.section.read(item.rawContent)
+    if (!section)
+      return {
+        ok: false,
+        failures: [{ id: item.id, name: item.name, path: item.path, code: 'section-missing' }],
+      }
+    item.rawContent = section
+  }
   const originalTokenCounts = readable.map(({ rawContent }) => estimateTokenCount(rawContent))
   const requestedBudgets = originalTokenCounts.map((tokenCount) =>
     Math.min(tokenCount, MAX_EDITOR_CONTEXT_TOKENS_PER_FILE),
@@ -141,14 +156,30 @@ export async function freezeEditorContexts(
   }
 }
 
+export async function readContextMarkdown(reference: EditorContextReference) {
+  const result = await loadEditorContext(reference, defaultDependencies)
+  return 'rawContent' in result ? result.rawContent : undefined
+}
+
 async function loadEditorContext(
   reference: EditorContextReference,
   dependencies: EditorContextDependencies,
 ): Promise<(EditorContextReference & { rawContent: string }) | EditorContextFailure> {
+  try {
+    editorSnapshotRegistry.flushForRead(reference.id)
+  } catch {
+    return { ...reference, code: 'unreadable' }
+  }
   const current = dependencies.getFile(reference.id)
+  if (
+    reference.path &&
+    current &&
+    normalizePath(current.path ?? '') !== normalizePath(reference.path)
+  ) {
+    return { ...reference, code: 'missing' }
+  }
   if (!current) return { ...reference, code: 'missing' }
 
-  // TextEditor synchronizes unsaved content into the file cache on every change.
   // For on-disk files we still perform a read as a submit-time existence/type
   // check, then prefer the cached value so unsaved edits are never lost.
   if (!current.path) {

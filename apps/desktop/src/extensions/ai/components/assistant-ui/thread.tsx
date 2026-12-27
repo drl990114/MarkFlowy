@@ -95,6 +95,7 @@ function isComposerSendKeyDown(
 
 type ThreadContextValue = {
   labels: ThreadLabels
+  composerAttachments?: ReactNode
   composerTriggers?: ReactNode
   composerTools?: ReactNode
   composerDisabled: boolean
@@ -119,6 +120,7 @@ export type ThreadProps = {
   className?: string
   welcome?: ReactNode
   suggestions?: ReactNode
+  composerAttachments?: ReactNode
   composerTriggers?: ReactNode
   composerTools?: ReactNode
   composerDisabled?: boolean
@@ -134,6 +136,7 @@ export const Thread: FC<ThreadProps> = ({
   className,
   welcome,
   suggestions,
+  composerAttachments,
   composerTriggers,
   composerTools,
   composerDisabled = false,
@@ -151,6 +154,7 @@ export const Thread: FC<ThreadProps> = ({
     <ThreadContext.Provider
       value={{
         labels,
+        composerAttachments,
         composerTriggers,
         composerTools,
         composerDisabled,
@@ -254,6 +258,7 @@ function useComposerSendKeyDown(composerSendShortcut: ComposerSendShortcut) {
 export function Composer() {
   const {
     labels,
+    composerAttachments,
     composerTriggers,
     composerTools,
     composerDisabled,
@@ -272,12 +277,14 @@ export function Composer() {
         onSubmit={onComposerSubmit}
       >
         {composerTriggers}
-        <ComposerAttachments
-          errors={attachmentErrors}
-          removable={attachmentsRemovable}
-          removeLabel={labels.removeAttachment}
-          unavailableLabel={labels.attachmentUnavailable}
-        />
+        {composerAttachments ?? (
+          <ComposerAttachments
+            errors={attachmentErrors}
+            removable={attachmentsRemovable}
+            removeLabel={labels.removeAttachment}
+            unavailableLabel={labels.attachmentUnavailable}
+          />
+        )}
         <ComposerPrimitive.Input
           addAttachmentOnPaste={false}
           aria-label={labels.composerPlaceholder}

@@ -1357,6 +1357,10 @@
     "clear_group": "Limpar grupo",
     "clear_group_confirm_title": "Limpar conversas deste grupo?",
     "clear_group_confirm_desc": "Isso excluirá {{count}} conversa(s) em \"{{name}}\".",
+    "section_missing": "A seção mudou. Selecione-a novamente.",
+    "pin": "Fixar nesta conversa",
+    "unpin": "Desafixar e enviar uma vez",
+    "entire_document": "Documento inteiro",
     "quote_to_ai": "Citar na IA"
   },
   "capricorn": {

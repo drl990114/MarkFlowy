@@ -1357,6 +1357,10 @@
     "clear_group": "Очистить группу",
     "clear_group_confirm_title": "Очистить беседы в этой группе?",
     "clear_group_confirm_desc": "Будет удалено бесед: {{count}} в группе «{{name}}».",
+    "section_missing": "Раздел изменился. Выберите его снова.",
+    "pin": "Закрепить в этом чате",
+    "unpin": "Открепить и отправить один раз",
+    "entire_document": "Весь документ",
     "quote_to_ai": "Цитировать в ИИ"
   },
   "capricorn": {

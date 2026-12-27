@@ -1357,6 +1357,10 @@
     "clear_group": "Clear group",
     "clear_group_confirm_title": "Clear conversations in this group?",
     "clear_group_confirm_desc": "This will delete {{count}} conversation(s) under \"{{name}}\".",
+    "section_missing": "Section changed. Select it again.",
+    "pin": "Pin to this chat",
+    "unpin": "Unpin and send once",
+    "entire_document": "Entire document",
     "quote_to_ai": "Quote to AI"
   },
   "capricorn": {

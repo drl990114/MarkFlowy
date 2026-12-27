@@ -45,7 +45,8 @@ export interface AskRuntimeSession {
   modelState: ReturnType<typeof useAskModelCatalog>
   isPreparing: boolean
   isMutatingHistory: boolean
-  attachmentErrors: Record<string, string>
+  attachmentErrors: Record<string, EditorContextErrorCode>
+  clearSectionError: (attachmentId: string) => void
   readyToSend: boolean
   getSessionsSnapshot: () => AskSessionsSnapshot
   refreshSessions: () => Promise<AskSessionsSnapshot>
@@ -274,11 +275,30 @@ function AskSessionController({
   const composerAttachments = useAuiState((state) => state.composer.attachments)
   const [isPreparing, setIsPreparing] = useState(false)
   const [isMutatingHistory, setIsMutatingHistory] = useState(false)
-  const [attachmentErrors, setAttachmentErrors] = useState<Record<string, string>>({})
+  const [attachmentErrors, setAttachmentErrors] = useState<Record<string, EditorContextErrorCode>>({})
+  const clearSectionError = useCallback((attachmentId: string) => {
+    setAttachmentErrors((current) => {
+      if (current[attachmentId] !== 'section-missing') return current
+      const next = { ...current }
+      delete next[attachmentId]
+      return next
+    })
+  }, [])
   const [pendingNewChatDocs, setPendingNewChatDocs] = useState<EditorContextReference[] | null>(
     null,
   )
   const preparingRef = useRef(false)
+  // Keep only references in memory. Never silently reactivate file access on restart.
+  const sessionPins = useRef(new Map<string, EditorContextReference[]>())
+  const restorePins = useCallback(
+    async (pins: EditorContextReference[]) => {
+      for (const pin of pins) {
+        if (!mountedRef.current) return
+        await runtime.thread.composer.addAttachment(attachmentAdapter.createFile(pin))
+      }
+    },
+    [runtime, attachmentAdapter],
+  )
   const historyMutationRef = useRef(false)
   const mountedRef = useRef(false)
   const submissionEpochRef = useRef(0)
@@ -353,7 +373,6 @@ function AskSessionController({
       const submissionEpoch = ++submissionEpochRef.current
       preparingRef.current = true
       setIsPreparing(true)
-      setAttachmentErrors({})
       const composer = api.composer()
       const submittedState = composer.getState()
       const submittedText = submittedState.text
@@ -378,9 +397,7 @@ function AskSessionController({
             setAttachmentErrors(
               Object.fromEntries(
                 result.failures.flatMap((failure) =>
-                  failure.attachmentId
-                    ? [[failure.attachmentId, getAttachmentError(t, failure.code)]]
-                    : [],
+                  failure.attachmentId ? [[failure.attachmentId, failure.code]] : [],
                 ),
               ),
             )
@@ -393,8 +410,14 @@ function AskSessionController({
               reasoningEffort: getPreferredAIReasoningEffort(),
             },
           })
+          const pins = attachmentAdapter.getPinned()
           composer.send()
           setAttachmentErrors({})
+          return restorePins(pins)
+        })
+        .catch(() => {
+          if (mountedRef.current && submissionEpochRef.current === submissionEpoch)
+            void dialog.info({ title: t('ai.attachment_unreadable') })
         })
         .finally(() => {
           if (!mountedRef.current || submissionEpochRef.current !== submissionEpoch) return
@@ -402,7 +425,7 @@ function AskSessionController({
           setIsPreparing(false)
         })
     },
-    [api, attachmentAdapter, modelState.selectedModelKey, readyToSend, t],
+    [api, attachmentAdapter, modelState.selectedModelKey, readyToSend, restorePins, t],
   )
 
   const handleDeleteTurn = useCallback(
@@ -476,7 +499,8 @@ function AskSessionController({
       historyMutationRef.current = true
       setIsMutatingHistory(true)
       try {
-        const discardDraft = leavesActive && (text.length > 0 || ids.length > 0)
+        const pins = attachmentAdapter.getPinned()
+        const discardDraft = leavesActive && (text.length > 0 || ids.length > pins.length)
         if (
           change.type === 'new' &&
           (discardDraft ||
@@ -500,11 +524,18 @@ function AskSessionController({
         const result = await applyHistoryChange(history, change)
         if (!stillMounted() || !result) return
         if ('switchedActive' in result && !result.switchedActive) return
-        void composer.reset()
+        if (pins.length) sessionPins.current.set(active, pins)
+        else sessionPins.current.delete(active)
+        const current = history.getSnapshot()
+        for (const key of sessionPins.current.keys()) {
+          if (!current.sessions.some((item) => item.id === key)) sessionPins.current.delete(key)
+        }
+        await composer.reset()
         attachmentAdapter.reset()
         setAttachmentErrors({})
         if (result.repository.messages.length > 0) runtime.thread.import(result.repository)
         else runtime.thread.reset()
+        await restorePins(sessionPins.current.get(current.activeSessionId) ?? [])
       } catch (error) {
         if (stillMounted()) reportHistoryError(error)
       } finally {
@@ -512,7 +543,7 @@ function AskSessionController({
         if (mountedRef.current) setIsMutatingHistory(false)
       }
     },
-    [attachmentAdapter, history, runtime, t],
+    [attachmentAdapter, history, restorePins, runtime, t],
   )
 
   const confirmNewChatForDocument = useCallback(
@@ -599,6 +630,7 @@ function AskSessionController({
     isPreparing,
     isMutatingHistory,
     attachmentErrors,
+    clearSectionError,
     readyToSend,
     getSessionsSnapshot: history.getSnapshot,
     refreshSessions: history.listSessions,
@@ -622,6 +654,7 @@ function AskSessionController({
     isPreparing,
     isMutatingHistory,
     attachmentErrors,
+    clearSectionError,
     readyToSend,
     history,
     pendingNewChatDocs,
@@ -659,17 +692,3 @@ async function waitForThreadIdle(runtime: AssistantRuntime): Promise<void> {
     finishIfIdle()
   })
 }
-
-function getAttachmentError(
-  t: ReturnType<typeof useTranslation>['t'],
-  code: EditorContextErrorCode,
-) {
-  const keys: Record<EditorContextErrorCode, string> = {
-    missing: 'ai.attachment_missing',
-    unreadable: 'ai.attachment_unreadable',
-    binary: 'ai.attachment_binary',
-    'too-many-files': 'ai.attachment_too_many',
-  }
-  return t(keys[code])
-}
-

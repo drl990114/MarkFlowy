@@ -1357,6 +1357,10 @@
     "clear_group": "清空该分组",
     "clear_group_confirm_title": "清空该文档分组下的会话？",
     "clear_group_confirm_desc": "将删除「{{name}}」下的 {{count}} 条会话，此操作不可撤销。",
+    "section_missing": "原章节已变更，请重新选择",
+    "pin": "固定到当前会话",
+    "unpin": "取消固定，仅下次发送",
+    "entire_document": "整篇文档",
     "quote_to_ai": "引用到 AI"
   },
   "capricorn": {
