@@ -22,6 +22,7 @@ export const scenarios = [
   'theme-sync',
   'zoom-sync',
   'localization',
+  'open-containing-folder',
   'undo-baseline',
   'undo-conflict',
 ]

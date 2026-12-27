@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPathIdentityKey, rebaseFilePath } from '../pathIdentity'
+import { getPathIdentityKey, getRelativeFilePath, rebaseFilePath } from '../pathIdentity'
 
 describe('getPathIdentityKey', () => {
   it('normalizes Windows separators and casing', () => {
@@ -14,6 +14,15 @@ describe('getPathIdentityKey', () => {
 })
 
 describe('rebaseFilePath', () => {
+  it('recognizes an explicitly Windows network path without folding a POSIX mount into the same root', () => {
+    expect(getRelativeFilePath('\\\\Server\\Share\\A.md', '//SERVER/Share')).toBe('A.md')
+    expect(getRelativeFilePath('//Server/Share/A.md', '\\\\SERVER\\Share')).toBe('A.md')
+    expect(getRelativeFilePath('\\\\Server\\Share\\A.md', '/server/share')).toBeUndefined()
+    expect(getRelativeFilePath('/server/share/A.md', '\\\\Server\\Share')).toBeUndefined()
+    expect(getRelativeFilePath('/Server/share/A.md', '/server/share')).toBeUndefined()
+    expect(rebaseFilePath('//Server/Share/A.md', '\\\\server\\share', 'C:\\Work')).toBe('C:\\Work\\A.md')
+  })
+
   it('requires a path boundary, retains case and supports root paths', () => {
     expect(rebaseFilePath('/work/old/A.md', '/work/old/', '/work/new')).toBe('/work/new/A.md')
     expect(rebaseFilePath('/work/older/A.md', '/work/old', '/work/new')).toBeUndefined()

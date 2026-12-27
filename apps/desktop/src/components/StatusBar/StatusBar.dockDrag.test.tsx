@@ -11,6 +11,7 @@ import { DockViewportContext, type DockViewport } from '../SideBar/dockViewport'
 import StatusBar from './index'
 
 vi.mock('@/hooks', () => ({ useGlobalOSInfo: () => ({ osType: 'macos' }) }))
+vi.mock('@/hooks/useOpen', () => ({ default: () => ({ openFolder: vi.fn() }) }))
 vi.mock('@/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,

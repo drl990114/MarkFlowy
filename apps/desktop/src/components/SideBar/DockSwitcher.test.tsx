@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@/components/ui/tooltip'
 import useLayoutStore from '@/stores/useLayoutStore'
 import useEditorStore from '@/stores/useEditorStore'
+import useFileCacheStore from '@/helper/files'
 import { desktopDarkTheme } from '@markflowy/theme'
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,6 +12,9 @@ import { DockDragLifecycle } from './DockDragLifecycle'
 import { DockPanelMenu } from './DockPanelMenu'
 import { clearDockDrag, DOCK_PANEL_DRAG_TYPE, readDockPanelDragData, useDockDragStore } from './dockDragData'
 
+const openFolder = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/useOpen', () => ({ default: () => ({ openFolder }) }))
+
 vi.mock('@/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
@@ -18,6 +22,9 @@ vi.mock('@/i18n', () => ({
 }))
 
 beforeEach(() => {
+  openFolder.mockReset().mockResolvedValue(undefined)
+  useFileCacheStore.setState(useFileCacheStore.getInitialState())
+  useEditorStore.setState({ activeId: undefined })
   useLayoutStore.setState(useLayoutStore.getInitialState())
   clearDockDrag()
   useEditorStore.setState({ folderData: [{ id: 'workspace', kind: 'dir', name: 'Workspace', path: '/workspace' }] })
@@ -41,6 +48,37 @@ function renderSwitcher() {
 }
 
 describe('DockSwitcher', () => {
+  it('only opens the active file’s folder on request, in the configured Files dock', async () => {
+    useLayoutStore.getState().moveDockPanel('explorer', 'right', 0)
+    useEditorStore.setState({ activeId: 'a', folderData: null })
+    useFileCacheStore.setState({ entries: {
+      a: { id: 'a', name: 'one.md', path: '/notes/one.md', kind: 'file' },
+      b: { id: 'b', name: 'two.md', path: 'C:\\Notes\\two.md', kind: 'file' },
+    } })
+    renderMovableDocks()
+    const trigger = () => screen.getByRole('button', { name: 'sidebar.open_containing_folder' })
+    expect(trigger().closest('[role=group]')?.getAttribute('aria-label')).toBe('sidebar.rightDock')
+    expect(openFolder).not.toHaveBeenCalled()
+    await userEvent.click(trigger())
+    expect(openFolder).toHaveBeenCalledWith('/notes')
+    act(() => useEditorStore.setState({ activeId: 'b' }))
+    await userEvent.click(trigger())
+    expect(openFolder).toHaveBeenLastCalledWith('C:\\Notes')
+    act(() => useEditorStore.setState({ folderData: [{ id: 'dir', name: 'Notes', kind: 'dir', path: 'C:\\Notes' }] }))
+    expect(screen.queryByRole('button', { name: 'sidebar.open_containing_folder' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Files' })).toBeTruthy()
+  })
+
+  it.each([undefined, 'unsaved.md', '/note.md', 'C:\\note.md', '\\\\server\\share\\note.md', 'https://example.org/note.md'])(
+    'does not offer to scan a drive, draft or remote folder for %s',
+    (path) => {
+      useEditorStore.setState({ activeId: 'a', folderData: null })
+      useFileCacheStore.setState({ entries: { a: { id: 'a', name: 'note.md', kind: 'file', path } } })
+      renderSwitcher()
+      expect(screen.queryByRole('button', { name: 'sidebar.open_containing_folder' })).toBeNull()
+    },
+  )
+
   it('keeps bookmarks available without showing workspace tools for independent documents', () => {
     useEditorStore.setState({ folderData: null })
     renderSwitcher()

@@ -1,8 +1,16 @@
 import { scheduleActiveEditorFocus } from '@/components/EditorArea/focusActiveEditor'
 import { useTranslation } from '@/i18n'
-import useLayoutStore, { type DockPanelId, type DockSide } from '@/stores/useLayoutStore'
+import useLayoutStore, {
+  isDockPanelAvailable,
+  type DockPanelId,
+  type DockSide,
+} from '@/stores/useLayoutStore'
 import { StatusBarButton } from '@/components/StatusBar/StatusBarButton'
-import { getDockPanels } from './dockPanels'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import useFileCacheStore from '@/helper/files'
+import { getContainingWorkspaceFolder } from '@/helper/pathIdentity'
+import useOpen from '@/hooks/useOpen'
+import { getDockPanelDefinition } from './dockPanels'
 import useEditorStore from '@/stores/useEditorStore'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { DockPanelContextMenu } from './DockPanelMenu'
@@ -31,6 +39,47 @@ export function scheduleDockFocus(side: DockSide): void {
   })
 }
 
+function OpenContainingFolder() {
+  const { t } = useTranslation()
+  const { openFolder } = useOpen()
+  const activeId = useEditorStore((state) => state.activeId)
+  const path = useFileCacheStore((state) => (activeId ? state.entries[activeId]?.path : undefined))
+  const folder = getContainingWorkspaceFolder(path)
+  const [opening, setOpening] = useState(false)
+  if (!folder) return null
+
+  const label = t('sidebar.open_containing_folder')
+  const Icon = getDockPanelDefinition('explorer').icon
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <StatusBarButton
+          aria-label={label}
+          className='mf-dock-switcher__button'
+          disabled={opening}
+          format='icon'
+          onClick={async () => {
+            setOpening(true)
+            try {
+              await openFolder(folder)
+            } finally {
+              setOpening(false)
+            }
+          }}
+        >
+          <Icon aria-hidden='true' size={14} strokeWidth={1.75} />
+        </StatusBarButton>
+      </TooltipTrigger>
+      <TooltipContent side='top'>
+        {label}
+        <span className='block max-w-[min(24rem,80vw)] truncate text-ui-caption text-content-muted' dir='ltr'>
+          {folder}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function DockSwitcher({ side }: { side: DockSide }) {
   const { t } = useTranslation()
   const dock = useLayoutStore((state) => (side === 'left' ? state.leftBar : state.rightBar))
@@ -47,7 +96,6 @@ export function DockSwitcher({ side }: { side: DockSide }) {
     edge: 'before' | 'after'
   } | null>(null)
   const suppressClickUntil = useRef(0)
-  const panels = getDockPanels(side, panelOrder, hasWorkspace)
   const dropTarget = useDockDropTarget(side)
   useEffect(() => {
     if (!dragging) setInsertion(null)
@@ -87,14 +135,17 @@ export function DockSwitcher({ side }: { side: DockSide }) {
           setInsertion(null)
       }}
     >
-      {panels.map((panel) => {
+      {panelOrder[side].map((id, index) => {
+        if (!isDockPanelAvailable(id, hasWorkspace)) {
+          return id === 'explorer' ? <OpenContainingFolder key={id} /> : null
+        }
+        const panel = getDockPanelDefinition(id)
         const label = t(panel.labelKey, { defaultValue: panel.fallbackLabel })
         const pressed = visiblePanel === panel.id
         const tooltipLabel = pressed
           ? `${t('common.close')} · ${t(side === 'left' ? 'sidebar.leftDock' : 'sidebar.rightDock')}`
           : label
         const Icon = panel.icon
-        const index = panelOrder[side].indexOf(panel.id)
 
         return (
           <span
