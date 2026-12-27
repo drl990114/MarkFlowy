@@ -224,6 +224,11 @@ export function InlineInsertPopover({
     >
       <Popover.Anchor virtualRef={anchor} />
       <Popover.Content
+        container={
+          !image && !request.focus
+            ? anchorElement?.closest<HTMLElement>('[data-overlayscrollbars-viewport]')
+            : undefined
+        }
         align='start'
         sideOffset={6}
         collisionPadding={8}

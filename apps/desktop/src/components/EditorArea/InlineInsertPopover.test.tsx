@@ -209,6 +209,31 @@ describe('InlineInsertPopover', () => {
     )
   })
 
+  it('keeps wheel events over a link address in the owning editor without dropping edits', async () => {
+    const h = harness()
+    h.bookmark.link = { key: 'link-1', href: './original.md' }
+    const onWheel = vi.fn()
+    render(
+      <>
+        <div data-overlayscrollbars-viewport='' />
+        <div data-overlayscrollbars-viewport=''>
+          <div data-testid='editor' />
+        </div>
+      </>,
+    )
+    const anchor = screen.getByTestId('editor')
+    const viewport = anchor.parentElement!
+    viewport.addEventListener('wheel', onWheel)
+    render(<InlineInsertPopover editor={h.editor} active anchorElement={anchor} />)
+    h.show('link', false)
+    const address = await screen.findByDisplayValue('./original.md')
+    fireEvent.change(address, { target: { value: './draft.md' } })
+    fireEvent.wheel(address, { deltaY: 80 })
+    expect(onWheel).toHaveBeenCalledOnce()
+    expect(screen.getByDisplayValue('./draft.md')).toBe(address)
+    expect(h.editor.commands.updateLink).not.toHaveBeenCalled()
+  })
+
   it('keeps focus in the document when inspecting a clicked link and unwraps it explicitly', async () => {
     const h = harness()
     h.bookmark.link = { key: 'link-1', href: 'https://example.com' }
