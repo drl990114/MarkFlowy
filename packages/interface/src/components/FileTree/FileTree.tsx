@@ -1,3 +1,4 @@
+import { useTranslation } from '@markflowy/i18n'
 import React, {
   createContext,
   memo,
@@ -139,6 +140,7 @@ export const fileTreeHandler: {
 }
 
 const FileTree: FC<FileTreeProps> = (props) => {
+  const { t } = useTranslation()
   const {
     data,
     compareNodes,
@@ -757,7 +759,7 @@ const FileTree: FC<FileTreeProps> = (props) => {
                 if (workspaceRoot) {
                   items.push(
                     {
-                      label: 'New File',
+                      label: t('contextmenu.explorer.add_file'),
                       value: 'new_file',
                       handler: () => {
                         const newData = {
@@ -774,7 +776,7 @@ const FileTree: FC<FileTreeProps> = (props) => {
                       },
                     },
                     {
-                      label: 'New Folder',
+                      label: t('contextmenu.explorer.add_folder'),
                       value: 'new_folder',
                       handler: () => {
                         const newData = {

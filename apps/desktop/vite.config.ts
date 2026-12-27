@@ -171,6 +171,12 @@ export default defineConfig(async ({ command, mode }) => {
               { find: /^zens\/esm\/(.*)$/, replacement: `${zensSourceRoot}/$1` },
               { find: /^zens$/, replacement: `${zensSourceRoot}/index.ts` },
               {
+                find: /^@markflowy\/interface$/,
+                replacement: fileURLToPath(
+                  new URL('../../packages/interface/src/index.ts', import.meta.url),
+                ),
+              },
+              {
                 find: /^@markflowy\/theme$/,
                 replacement: fileURLToPath(
                   new URL('../../packages/theme/src/index.ts', import.meta.url),

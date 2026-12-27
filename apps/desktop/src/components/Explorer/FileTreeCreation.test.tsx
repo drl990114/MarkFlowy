@@ -398,9 +398,7 @@ describe('FileTree inline creation', () => {
     async (kind) => {
       render(<Harness />)
       fireEvent.contextMenu(screen.getByRole('tree'), { clientX: 80, clientY: 180 })
-      fireEvent.click(
-        await screen.findByRole('menuitem', { name: kind === 'file' ? 'New File' : 'New Folder' }),
-      )
+      fireEvent.click(await screen.findByRole('menuitem', { name: `contextmenu.explorer.add_${kind}` }))
       await settleFocus()
       await settleFocus()
       const input = screen.getByRole<HTMLInputElement>('textbox')

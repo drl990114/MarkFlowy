@@ -4,6 +4,7 @@ import { codeMirrorSyntaxStyles } from '@markflowy/theme/semantic'
 import { useContext, useMemo } from 'react'
 import type { RmeRuntime } from './rmeRuntime'
 import { alignCodeMirrorTheme } from '@/appThemeTokens'
+import { isInitialized } from '@/i18n'
 import { EditorThemeContext } from '@/editorThemeContext'
 import { FALLBACK_DARK_THEME, FALLBACK_LIGHT_THEME } from '@/stores/useThemeStore'
 
@@ -52,7 +53,10 @@ export function RmeThemeProvider({
           : undefined),
     }
   }, [config, runtime, semantic])
-  const i18n = useMemo(() => ({ language: config?.language }), [config?.language])
+  // RME and Desktop share one i18next instance. A late editor or export must
+  // never switch it back to the language captured with an earlier theme.
+  const language = config?.language && !isInitialized() ? config.language : undefined
+  const i18n = useMemo(() => (language ? { language } : undefined), [language])
   if (!config) return children
   const ThemeProvider = runtime.ThemeProvider
   return (

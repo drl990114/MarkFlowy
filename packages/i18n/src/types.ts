@@ -8,6 +8,7 @@ export const locales = {
   vi: 'Tiếng Việt',
   'pt-BR': 'Português (Brasil)',
   'ar-EG': 'العربية',
+  tr: 'Türkçe',
 } as const
 
 export type Langs = keyof typeof locales

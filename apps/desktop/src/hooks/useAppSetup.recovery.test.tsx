@@ -35,6 +35,8 @@ const mocks = vi.hoisted(() => ({
   closeRequested: async () => {},
   settingsChanged: async () => {},
   setupSettings: vi.fn(),
+  i18n: { language: 'en' },
+  initLanguage: vi.fn(),
   changeLanguage: vi.fn(),
   openExternalPaths: vi.fn(),
   opened: [] as string[],
@@ -67,7 +69,8 @@ vi.mock('@/helper/files', () => ({ getFileObject: (id: string) => ({ id, name: `
 vi.mock('@/helper/filesys', () => ({ getFileNameFromPath: vi.fn(), releaseSecurityScope: vi.fn() }))
 vi.mock('@/helper/updater', () => ({ checkUpdate: mocks.checkUpdate }))
 vi.mock('@/i18n', async () => ({
-  i18nInit: vi.fn(),
+  i18n: mocks.i18n,
+  i18nInit: mocks.initLanguage,
   changeLng: mocks.changeLanguage,
   locales: (await import('../../../../packages/i18n/src/types')).locales,
   t: (key: string) => key,
@@ -146,6 +149,8 @@ beforeEach(async () => {
   mocks.settingData.auto_update = false
   const { default: settings } = await import('@/stores/useAppSettingStore')
   settings.setState({ settingData: mocks.settingData })
+  mocks.i18n.language = 'en'
+  mocks.changeLanguage.mockImplementation(async (language: string) => { mocks.i18n.language = language })
   mocks.setupSettings.mockResolvedValue({ theme_mode: 'system' })
   mocks.opened = []
   mocks.paths = {}
@@ -248,6 +253,25 @@ describe('shared setting notifications', () => {
     expect(readConfig).toHaveBeenCalledTimes(2)
   })
 
+  it('retries a failed shared language on the next notification, then stops retrying', async () => {
+    const { default: settings } = await import('@/stores/useAppSettingStore')
+    settings.getState().setSettingData({ language: 'en' })
+    const { appSettingStoreSetup } = await vi.importActual<typeof AppSetting>('@/services/app-setting')
+    mocks.setupSettings.mockImplementation(appSettingStoreSetup)
+    mocks.invoke.mockImplementation(async (command) =>
+      command === 'get_app_conf' ? { language: 'tr' } : undefined,
+    )
+    const failure = new Error('language load failed')
+    mocks.changeLanguage.mockRejectedValueOnce(failure)
+    await startRuntime()
+    await mocks.settingsChanged()
+    expect(mocks.changeLanguage).toHaveBeenCalledOnce()
+    expect(mocks.error).toHaveBeenCalledWith(expect.any(String), failure)
+    await mocks.settingsChanged()
+    await mocks.settingsChanged()
+    expect(mocks.changeLanguage.mock.calls).toEqual([['tr'], ['tr']])
+  })
+
   it('applies a shared zoom reset once and still updates language if the webview rejects a change', async () => {
     const { default: settings } = await import('@/stores/useAppSettingStore')
     settings.getState().setSettingData({ language: 'en', webview_zoom: '1.4' })
@@ -264,11 +288,11 @@ describe('shared setting notifications', () => {
     await mocks.settingsChanged()
     expect(mocks.setZoom).toHaveBeenCalledOnce()
     mocks.setZoom.mockRejectedValueOnce(new Error('not available'))
-    config = { language: 'frFR', webview_zoom: '1.2' }
+    config = { language: 'tr', webview_zoom: '1.2' }
     await mocks.settingsChanged()
     expect(mocks.setZoom).toHaveBeenLastCalledWith(1.2)
     expect(mocks.error).toHaveBeenCalledWith('Failed to apply window zoom', expect.any(Error))
-    expect(mocks.changeLanguage).toHaveBeenCalledWith('frFR')
+    expect(mocks.changeLanguage).toHaveBeenCalledWith('tr')
   })
 
   it('does not revert a newer language selection while applying shared zoom', async () => {
@@ -281,12 +305,12 @@ describe('shared setting notifications', () => {
     )
     await startRuntime()
     mocks.setZoom.mockImplementationOnce(async () => {
-      settings.getState().setSettingData({ language: 'frFR', webview_zoom: '1.1' })
-      await mocks.changeLanguage('frFR')
+      settings.getState().setSettingData({ language: 'tr', webview_zoom: '1.1' })
+      await mocks.changeLanguage('tr')
     })
     await mocks.settingsChanged()
     expect(mocks.setZoom).toHaveBeenCalledWith(1.1)
-    expect(mocks.changeLanguage).toHaveBeenLastCalledWith('frFR')
+    expect(mocks.changeLanguage).toHaveBeenLastCalledWith('tr')
   })
 
   it('updates this window’s translated UI when another window changes language without an RME editor', async () => {
@@ -315,6 +339,40 @@ describe('shared setting notifications', () => {
 })
 
 describe('application window restoration', () => {
+  it('recovers the session in English when the preferred language cannot load without overwriting the preference', async () => {
+    vi.resetModules()
+    bootstrapSession('main')
+    const session = { windowLabel: 'main', rootPath: '/workspace' }
+    const settings = { language: 'tr' }
+    const failure = new Error('translation chunk unavailable')
+    mocks.readSession.mockResolvedValue(session)
+    mocks.setupSettings.mockResolvedValue(settings)
+    mocks.initLanguage.mockClear().mockRejectedValueOnce(failure)
+    await (await import('./useAppSetup')).startAppSetup()
+    expect(mocks.initLanguage.mock.calls).toEqual([[{ lng: 'tr' }], [{ lng: 'en' }]])
+    expect(mocks.error).toHaveBeenCalledWith(expect.any(String), failure)
+    expect(mocks.restoreDocuments).toHaveBeenCalledWith(session)
+    expect(mocks.stageRecovery).toHaveBeenLastCalledWith(expect.objectContaining({ session }))
+    expect(settings.language).toBe('tr')
+    expect(mocks.invoke).not.toHaveBeenCalledWith('save_app_conf', expect.anything())
+  })
+
+  it('leaves startup retryable if even the default language fails', async () => {
+    vi.resetModules()
+    mocks.setupSettings.mockResolvedValue({ language: 'en' })
+    mocks.initLanguage.mockClear().mockRejectedValueOnce(new Error('English missing'))
+    mocks.stageRecovery.mockClear()
+    const restarted = await import('./useAppSetup')
+    await restarted.startAppSetup()
+    expect(mocks.initLanguage).toHaveBeenCalledOnce()
+    expect(mocks.stageRecovery).not.toHaveBeenCalled()
+    const state = renderHook(() => restarted.default())
+    expect(state.result.current.shell.status).toBe('error')
+    await act(async () => { await state.result.current.retry() })
+    expect(state.result.current.shell.status).toBe('ready')
+    expect(mocks.stageRecovery).toHaveBeenCalledOnce()
+  })
+
   it('restores documents and drafts and allows workspace switching when shared history is unreadable', async () => {
     vi.resetModules()
     bootstrapSession('main')

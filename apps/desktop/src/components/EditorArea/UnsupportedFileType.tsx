@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { t } from '@/i18n'
+import { useTranslation } from '@/i18n'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { FileQuestionIcon } from 'lucide-react'
 
@@ -8,6 +8,7 @@ interface UnsupportedFileTypeProps {
 }
 
 export function UnsupportedFileType({ fileName }: UnsupportedFileTypeProps) {
+  const { t } = useTranslation()
   return (
     <div data-slot='unsupported-file' className='flex h-full min-h-0 items-center justify-center overflow-auto bg-surface-app p-6'>
       <div className='flex max-w-80 flex-col items-center gap-2 text-center' role='status'>
@@ -16,7 +17,7 @@ export function UnsupportedFileType({ fileName }: UnsupportedFileTypeProps) {
           {t('file.unsupportedFileType')}
         </p>
         {fileName ? (
-          <p className='m-0 max-w-full truncate text-ui-caption text-content-secondary' title={fileName}>
+          <p className='m-0 max-w-full truncate text-ui-caption text-content-secondary' dir='auto' title={fileName}>
             {fileName}
           </p>
         ) : null}

@@ -3,7 +3,7 @@ import { lazy, StrictMode, Suspense } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { EditorLoadingBoundary, EditorLoadingSuspense, useEditorLoading } from './EditorLoadingBoundary'
 
-vi.mock('@/i18n', () => ({ t: () => 'Loading' }))
+vi.mock('@/i18n', () => ({ useTranslation: () => ({ t: () => 'Loading' }) }))
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => { cleanup(); vi.useRealTimers() })

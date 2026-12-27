@@ -1,0 +1,2039 @@
+{
+  "drafts": {
+    "reload_failed": "Yeniden yükleme için kaydedilmemiş belgeler korunamadı. Dosyalarını kaydet ve yeniden dene.",
+    "restore_failed": "Kaydedilmemiş belgeler geri yüklenemedi. Önbellekteki taslaklar saklandı.",
+    "close_failed_description": "Kurtarmayı yeniden dene veya etkilenen taslakları bir sonraki kurtarma için saklayıp belgelerini kapat.",
+    "keep_and_close": "Taslağı sakla ve kapat",
+    "keep_failed": "Taslak kapatma için korunamadı. Belge açık tutuldu.",
+    "close_failed": "Pencere güvenli şekilde kapatılamadı. Belgeleriniz açık tutuldu. Lütfen yeniden deneyin.",
+    "error_details": "Hata ayrıntıları",
+    "restored": "{{count}} kaydedilmemiş belge kurtarıldı."
+  },
+  "link_editing": {
+    "label": "Bağlantı düzenleme",
+    "description": "Varsayılan bağlantı düzenleyiciyi seç. Her bağlantı ayrıca Markdown olarak da düzenlenebilir.",
+    "popover": "Açılır pencere",
+    "markdown": "Markdown sözdizimi",
+    "open_failed": "Bağlantı açılamadı veya başlığı bulunamadı."
+  },
+  "command_palette": {
+    "title": "Komut Paleti",
+    "placeholder": "Komutlarda ara…",
+    "empty": "Eşleşen komut yok",
+    "recent": "Son Kullanılanlar",
+    "hints": "↑↓ Gezin · Enter Çalıştır · Esc Kapat",
+    "failed": "“{{command}}” çalıştırılamadı.",
+    "categories": {
+      "file": "Dosya",
+      "editor": "Düzenleyici",
+      "view": "Görünüm",
+      "app": "Uygulama"
+    },
+    "reasons": {
+      "no_document": "Önce bir belge aç",
+      "unavailable": "Geçerli bağlamda kullanılamaz",
+      "preview": "Önizleme kipinde düzenlenemez",
+      "read_only": "Bu belge salt okunur",
+      "stale_target": "Özgün düzenleyici değişti",
+      "selection_unavailable": "Özgün seçim artık kullanılamıyor",
+      "no_undo": "Geri alınacak işlem yok",
+      "no_redo": "Yinelenecek işlem yok",
+      "markdown_only": "Markdown belgeleri için kullanılabilir",
+      "wysiwyg_only": "Yalnızca WYSIWYG kipinde kullanılabilir",
+      "no_headings": "Belgede başlık yok",
+      "zen_mode": "Önce Odak Modu'ndan çık"
+    }
+  },
+  "quick_open": {
+    "title": "Hızlı Aç",
+    "placeholder": "Dosyaları ada veya yola göre ara…",
+    "loading": "Çalışma alanı dosyaları yükleniyor…",
+    "load_error": "Çalışma alanı dosyaları yüklenemedi",
+    "empty": "Eşleşen dosya yok",
+    "no_recent": "Son açılan dosya yok. Çalışma alanında aramak için bir dosya adı yaz.",
+    "no_workspace": "Dosyalarında aramak için bir çalışma alanı aç",
+    "show_more": "Daha fazla göster (kalan {{count}})",
+    "keyboard_hint": "Gezinmek için ↑ ↓ · Açmak için Enter · Kapatmak için Esc"
+  },
+  "app_name": "MarkFlowy",
+  "editor": {
+    "render_failed": "Düzenleyici oluşturulamadı"
+  },
+  "find_replace": {
+    "navigation_unsupported": "Bu sürüm hassas arama gezintisini desteklemiyor. Uygulamayı güncelle ve yeniden dene.",
+    "navigation_stale": "Arama sonucu değişti. Aramayı yeniden çalıştır.",
+    "navigation_failed": "Bu sonuca gidilemedi. Belge yüklendikten sonra yeniden dene.",
+    "find": "Bul",
+    "replace": "Değiştir",
+    "replace_with": "Şununla değiştir",
+    "replace_all": "Tümü",
+    "previous_match": "Önceki eşleşmeyi bul",
+    "next_match": "Sonraki eşleşmeyi bul",
+    "match_case": "Büyük/küçük harfe duyarlı",
+    "close": "Bul ve değiştir'i kapat",
+    "result_count": "{{current}} / {{total}}"
+  },
+  "startup": {
+    "opening_workspace": "Çalışma alanı açılıyor…",
+    "workspace_open_failed": "Çalışma alanı açılamadı"
+  },
+  "common": {
+    "none": "Hiçbiri",
+    "name": "ad",
+    "ok": "tamam",
+    "confirm": "onayla",
+    "cancel": "iptal",
+    "close": "kapat",
+    "copy": "kopyala",
+    "error": "hata",
+    "delete": "sil",
+    "file": "dosya",
+    "folder": "klasör",
+    "fetching": "Yükleniyor...",
+    "submit": "gönder",
+    "addHeader": "Başlık Ekle",
+    "addPattern": "Desen Ekle",
+    "key": "Anahtar",
+    "value": "Değer",
+    "success": "Başarılı",
+    "import": "İçe aktar",
+    "menu": "Menü",
+    "or": "veya",
+    "retry": "Yeniden dene"
+  },
+  "dialog": {
+    "remember_choice": "Bu seçimi hatırla"
+  },
+  "external_file_change": {
+    "conflict": "Harici değişiklik algılandı",
+    "conflict_description": "Otomatik kaydetme duraklatıldı. Güncelle diskteki sürümü yükler; Üzerine yaz ise mevcut içeriğinle değiştirir.",
+    "update": "Güncelle",
+    "overwrite": "Üzerine yaz",
+    "reloaded": "Harici değişiklikler yüklendi",
+    "overwritten": "Diskteki sürümün üzerine yazıldı",
+    "read_failed": "Diskteki güncel sürüm okunamadı. Yeniden dene.",
+    "resolve_failed": "Dosya değişikliği çözümlenemedi. Mevcut içeriğin korundu."
+  },
+  "view": {
+    "label": "Görünüm",
+    "theme": {
+      "label": "Tema"
+    },
+    "wysiwyg": "WYSIWYG",
+    "source_code": "Kaynak Kodu",
+    "preview": "Önizleme"
+  },
+  "toolbar": {
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "h1": "Başlık 1",
+    "h2": "Başlık 2",
+    "h3": "Başlık 3",
+    "bold": "Kalın",
+    "italic": "İtalik",
+    "code": "Satır içi kod",
+    "strike": "Üstü çizili",
+    "link": "Bağlantı",
+    "image": "Görsel",
+    "quote": "Alıntı",
+    "bulletList": "Madde işaretli liste",
+    "orderedList": "Numaralı liste",
+    "taskList": "Görev listesi",
+    "insert": "Ekle",
+    "codeBlock": "Kod bloğu",
+    "mathBlock": "Matematik bloğu",
+    "headingNumbering": "Belge başlık numaralandırmasını aç/kapat"
+  },
+  "image_insert": {
+    "title": "Görsel Ekle",
+    "description": "Bir görsel bağlantısı gir veya bilgisayarından bir görsel seç.",
+    "url_label": "Görsel bağlantısı",
+    "url_placeholder": "https://example.com/image.png",
+    "insert_url": "Ekle",
+    "invalid_url": "Geçerli bir HTTP veya HTTPS görsel bağlantısı gir.",
+    "local_filter": "Görseller",
+    "select_local": "Yerel görsel seç",
+    "selecting_local": "Seçiliyor...",
+    "local_error": "Seçilen görsel açılamadı veya okunamadı. Yeniden dene.",
+    "local_behavior_hint": "Yerel görseller Ayarlar > Görsel > Yerel görsel ekleme davranışı ayarına uyar."
+  },
+  "image_preview": {
+    "toolbar": "Görsel önizleme denetimleri",
+    "zoom_out": "Uzaklaştır",
+    "zoom_in": "Yakınlaştır",
+    "actual_size": "Gerçek boyut",
+    "fit_to_window": "Pencereye sığdır"
+  },
+  "action": {
+    "bookmark": "yer imi",
+    "bookmarked": "yer imlerine eklendi",
+    "done": "bitti",
+    "edit": "düzenle",
+    "more": "daha fazla",
+    "save": "kaydet",
+    "unsave": "kaydı kaldır",
+    "create_file": "Yeni dosya oluştur",
+    "save_and_close": "Kaydet ve kapat",
+    "save_and_continue": "Kaydet ve devam et",
+    "unsave_and_close": "Doğrudan kapat",
+    "continue_without_save": "Kaydetmeden devam et",
+    "convert_text": "Metni dönüştür",
+    "convert_simplified_to_traditional_tw": "Basitleştirilmiş → Geleneksel (Tayvan)",
+    "convert_simplified_to_traditional_hk": "Basitleştirilmiş → Geleneksel (Hong Kong)",
+    "convert_traditional_to_simplified": "Geleneksel → Basitleştirilmiş"
+  },
+  "confirm": {
+    "move": {
+      "description": "\"{{name}}\" öğesini taşımak istediğinden emin misin?"
+    },
+    "replace": {
+      "description": "Hedef klasörde \"{{name}}\" adında bir dosya veya klasör zaten var. Değiştirmek istiyor musun?"
+    },
+    "delete": {
+      "description": "\"{{name}}\" {{something}} öğesini silmek istediğinden emin misin?"
+    },
+    "trash": {
+      "description": "\"{{name}}\" öğesini çöp kutusuna taşımak istediğinden emin misin?"
+    },
+    "edit_filename_cancel": {
+      "description": "Yeniden adlandırma içeriğini kaydetmek istiyor musun?"
+    },
+    "close": {
+      "title": "Değişiklikler kaydedilsin mi?",
+      "description": "Kaydedilmemiş dosyaların var, çıkmak istediğinden emin misin?"
+    },
+    "continue": {
+      "description": "Kaydedilmemiş değişiklikleriniz var. Devam etmeden önce kaydetmek istiyor musunuz?"
+    }
+  },
+  "error": {
+    "unsupported_file_format": "Desteklenmeyen dosya biçimi"
+  },
+  "sidebar": {
+    "move_left": "Sola taşı",
+    "move_right": "Sağa taşı",
+    "panel_actions": "Panel işlemleri",
+    "reset_layout": "Varsayılan kenar çubuğu düzenini geri yükle",
+    "drag_hint": "Taşımak için sürükle · Seçenekler için sağ tıkla",
+    "move_explorer_command": "Dosyalar: Diğer tarafa taşı",
+    "move_search_command": "Arama: Diğer tarafa taşı",
+    "move_bookmarks_command": "Yer imleri: Diğer tarafa taşı",
+    "move_toc_command": "İçindekiler: Diğer tarafa taşı",
+    "move_ai_command": "AI: Diğer tarafa taşı",
+    "outline_find_heading": "Başlık bul",
+    "outline_collapse": "Daralt",
+    "outline_expand": "Genişlet",
+    "outline_collapse_all": "Tüm başlıkları daralt",
+    "outline_expand_all": "Tüm başlıkları genişlet",
+    "outline_hide_generated_numbers": "Otomatik numaralandırmayı gizle",
+    "outline_show_generated_numbers": "Otomatik numaralandırmayı göster",
+    "explorer": "gezgin",
+    "search": "ara",
+    "bookmarks": "Yer İmleri",
+    "leftDock": "Sol Panel",
+    "open_containing_folder": "Dosyanın bulunduğu klasörü kenar çubuğunda aç",
+    "rightDock": "Sağ Panel",
+    "table_of_contents": "İçindekiler",
+    "heading_numbering": "Başlık numaralandırmasını aç/kapat",
+    "heading_numbering_add": "Belge başlık numaralandırması ekle",
+    "heading_numbering_remove": "Belge başlık numaralandırmasını kaldır",
+    "heading_numbering_description": "Bu işlem geçerli Markdown belgesindeki başlıkları değiştirir. Değişikliği geri alabilirsin.",
+    "no_heading_lines": "Başlık satırı bulunamadı"
+  },
+  "bookmarks": {
+    "path": "Yol",
+    "name": "Ad",
+    "tags": "Etiketler",
+    "tag_placeholder": "Etiket ekle",
+    "create_tag": "Oluştur",
+    "remove_tag": "{{tag}} öğesini kaldır",
+    "no_tags_found": "Etiket bulunamadı.",
+    "empty": "Yer imi yok",
+    "loading": "Yer imleri yükleniyor…",
+    "loadError": "Yer imleri yüklenemedi",
+    "retry": "Yeniden dene",
+    "viewByTags": "Etikete göre grupla",
+    "viewAsList": "Liste olarak göster",
+    "removed": "“{{title}}” kaldırıldı",
+    "undo": "Geri al",
+    "removeFailed": "Yer imi silinemedi",
+    "saving": "Kaydediliyor…",
+    "saveError": "Yer imi kaydedilemedi.",
+    "sort": "Yer imlerini sırala",
+    "sortNameAsc": "Ad: A'dan Z'ye",
+    "sortNameDesc": "Ad: Z'den A'ya",
+    "sortNewest": "En yeni önce",
+    "sortOldest": "En eski önce",
+    "untagged": "Etiketsiz",
+    "saveConflict": "Yer imleri başka bir pencerede değişti. Düzenlemeleriniz hâlâ burada. Yeniden kaydetmeden önce yükle.",
+    "noLongerExists": "Bu yer imi başka bir pencerede silindi. Düzenlemeleriniz hâlâ burada.",
+    "reloadBookmark": "Yükle ve mevcut düzenlemelerin yerine koy",
+    "reloadLibrary": "En son yer imlerini yükle",
+    "legacyCleanupWarning": "Yer imleriniz yükseltildi ancak önceki yer imi dosyası kaldırılamadı. Temizliği tamamlamak için yeniden dene.",
+    "legacyConflictWarning": "Önceki bir yer imi dosyası taşınmamış veya değişmiş. Korundu ve mevcut yer imleriniz kullanılabilir durumda."
+  },
+  "welcome": {
+    "title": "{{appName}}'a yeniden hoş geldin",
+    "subtitle": "Markdown için odaklanmış çalışma alanı",
+    "getStarted": "Başla",
+    "recentWorkspaces": "Son Çalışma Alanları",
+    "emptyEditorDescription": "Kenar çubuğundan bir dosya seç veya yeni bir belge oluştur.",
+    "openWorkspaceError": "Bu çalışma alanı açılamadı"
+  },
+  "statusBar": {
+    "label": "Durum çubuğu",
+    "words": "sözcük",
+    "chars": "karakter",
+    "pureChars": "yalın karakter",
+    "pureCharsOption": "yalın karakter (boşluksuz ve satır sonu olmadan)",
+    "displaySettings": "Görüntü Ayarları"
+  },
+  "titleBar": {
+    "label": "Pencere başlık çubuğu",
+    "minimize": "Pencereyi küçült",
+    "maximize": "Pencereyi büyüt",
+    "restore": "Pencereyi geri yükle"
+  },
+  "zenMode": {
+    "openFileFirst": "Odak Modu'na girmek için bir belge aç",
+    "exitHint": "Odak Modu · Çıkmak için {{shortcut}} veya Esc'ye iki kez bas",
+    "shortcutFallback": "Cmd/Ctrl+Shift+F"
+  },
+  "explorer": {
+    "collapse_folders": "Klasörleri daralt",
+    "refresh_folder_data": "Klasör verilerini yenile",
+    "focus_active_file": "Etkin dosyaya odaklan",
+    "sort": "Dosyaları sırala",
+    "sort_name_asc": "Ad: A'dan Z'ye",
+    "sort_name_desc": "Ad: Z'den A'ya"
+  },
+  "file": {
+    "save_dialog_title": "Dosyayı Kaydet",
+    "read_failed": "Dosya içeriği okunamadı",
+    "binary_not_openable": "İkili dosyalar metin olarak açılamaz",
+    "untitled": "adsız",
+    "not_found": "Dosya bulunamadı",
+    "openDir": "Klasör Aç",
+    "openFolderInNewWindow": "Klasörü Yeni Pencerede Aç",
+    "closeFolder": "Klasörü Kapat",
+    "closeDocument": "Belgeyi kapat",
+    "location": "Dosya konumu",
+    "copyPath": "Dosya yolunu kopyala",
+    "pathCopied": "Yol kopyalandı",
+    "copyPathFailed": "Yol kopyalanamadı. Yeniden dene.",
+    "showInFolderFailed": "Dosya klasöründe gösterilemedi. Dosyanın hâlâ mevcut olduğundan emin ol.",
+    "renameErrors": {
+      "empty": "Bir dosya adı gir.",
+      "invalid": "Yol ayırıcı veya ayrılmış karakter içermeyen geçerli bir dosya adı kullan.",
+      "exists": "Bu ada sahip bir dosya zaten var."
+    },
+    "openFile": "Dosya Aç",
+    "recentDir": "Son açılan klasörler",
+    "emptyOpened": "Açık dosya yok",
+    "emptyFolder": "Boş klasör",
+    "unsupportedFileType": "Desteklenmeyen dosya türü",
+    "unsupportedFileTypeDesc": "Bu dosya biçimi görüntüleme veya düzenleme için henüz desteklenmiyor.",
+    "unsupportedFileTypeLink": "GitHub'da destek iste",
+    "lastModified": "Son güncellenme",
+    "size": "Dosya Boyutu",
+    "info": "Dosya Bilgileri",
+    "newTab": "Yeni Sekme",
+    "path": "Dosya Yolu",
+    "clearRecent": "Geçmişi temizle",
+    "openFolderModal": {
+      "title": "Klasör nasıl açılır?",
+      "currentWindow": "Mevcut Pencere",
+      "newWindow": "Yeni Pencere"
+    }
+  },
+  "about": {
+    "description": "Yapay zekâ destekli, platformlar arası Markdown düzenleyici.",
+    "powered_by_tauri": "Tauri {{version}} ile çalışır",
+    "label": "Hakkında",
+    "version": "Sürüm",
+    "newVersion": "Yeni sürüm",
+    "install": "Yükle",
+    "author": "Yazar",
+    "release": "Sürüm",
+    "website": "Web sitesi",
+    "feedback": "geri bildirim",
+    "issues": "Sorunlar",
+    "license": "Lisans",
+    "current": "mevcut sürüm"
+  },
+  "contextmenu": {
+    "label": "Bağlam menüsü",
+    "explorer": {
+      "new": "Yeni",
+      "add_file": "Yeni dosya",
+      "add_folder": "Yeni klasör",
+      "rename": "Yeniden adlandır",
+      "delete_file": "Dosyayı sil",
+      "delete_folder": "Klasörü sil",
+      "moveto_trash": "Çöp kutusuna taşı",
+      "copy": "Kopyala",
+      "duplicate_file": "Dosyayı çoğalt",
+      "copy_to": "Klasöre kopyala…",
+      "copy_to_title": "Klasöre kopyala",
+      "absolute_path": "Mutlak yol",
+      "relative_path": "Göreli yol",
+      "duplicate_success": "Kopya oluşturuldu: {{name}}",
+      "copy_to_success": "{{name}}, {{folder}} konumuna kopyalandı",
+      "copy_failed": "Dosya kopyalanamadı: {{reason}}",
+      "copy_path": "Yolu kopyala",
+      "copy_relative_path": "Göreli yolu kopyala",
+      "show_in_folder": "Klasörde göster"
+    },
+    "editor_tab": {
+      "close": "Kapat",
+      "unsaved": "Kaydedilmemiş değişiklikler",
+      "previous": "Önceki sekme",
+      "next": "Sonraki sekme",
+      "close_others": "Diğerlerini kapat",
+      "close_right": "Sağdakileri kapat",
+      "close_all": "Tümünü kapat",
+      "export_html": "HTML olarak dışa aktar",
+      "export_pdf": "Yazdır / PDF olarak dışa aktar",
+      "export_pdf_failed": "Bu belge yazdırma için hazırlanamadı.",
+      "export_pdf_image_warning": "{{count}} görsel yüklenemedi. Alternatif metinleri yazdırılacak.",
+      "export_pdf_embedded_media": "Etkileşimli içerik",
+      "export_pandoc": "Pandoc ile dışa aktar",
+      "export_pandoc_docx": "Word belgesi (.docx)",
+      "export_pandoc_odt": "OpenDocument metni (.odt)",
+      "export_pandoc_epub": "EPUB kitabı (.epub)",
+      "export_pandoc_format": "{{format}} olarak dışa aktar",
+      "export_pandoc_exporting": "{{format}} olarak dışa aktarılıyor...",
+      "export_pandoc_success": "{{path}} konumuna dışa aktarıldı",
+      "export_pandoc_warning": "{{path}} konumuna dışa aktarıldı, ancak Pandoc {{count}} uyarı döndürdü.",
+      "export_pandoc_setup_title": "Pandoc bulunamadı",
+      "export_pandoc_setup_desc": "DOCX, ODT ve EPUB dosyalarını dışa aktarmak için Pandoc kur veya yürütülebilir dosyasını seç.",
+      "export_pandoc_install": "Kurulum kılavuzu",
+      "export_pandoc_select": "Yürütülebilir dosya seç",
+      "export_pandoc_error_not_found": "Pandoc bulunamadı. Kur veya yürütülebilir dosya yolunu Dışa aktarma ayarlarından yapılandır.",
+      "export_pandoc_error_invalid_executable": "Seçilen dosya geçerli bir Pandoc yürütülebilir dosyası değil.",
+      "export_pandoc_error_unsupported_format": "Bu Pandoc kurulumu seçilen dışa aktarma biçimini desteklemiyor.",
+      "export_pandoc_error_conversion_failed": "Pandoc bu belgeyi dönüştüremedi.",
+      "export_pandoc_error_timed_out": "Pandoc dışa aktarma 120 saniye sonra zaman aşımına uğradı.",
+      "export_pandoc_error_output_commit_failed": "Dönüştürülen dosya hedef dosyanın yerine yazılamadı.",
+      "export_pandoc_failed_title": "Pandoc dışa aktarma başarısız oldu",
+      "export_pandoc_copy_error": "Hata ayrıntılarını kopyala",
+      "export_pandoc_copied": "Hata ayrıntıları kopyalandı",
+      "export_pandoc_copy_failed": "Hata ayrıntıları kopyalanamadı.",
+      "export_pandoc_error_code": "Hata kodu",
+      "export_pandoc_exit_code": "Çıkış kodu",
+      "export_pandoc_error_message": "İleti",
+      "export_pandoc_error_details": "Ayrıntılar",
+      "export_image": "Görsel olarak dışa aktar",
+      "keep_open": "Açık Tut",
+      "preview": "Önizleme sekmesi",
+      "preview_hint": "Önizleme sekmesi — açık tutmak için çift tıkla"
+    }
+  },
+  "notification": {},
+  "search": {
+    "mode": "Arama yeri",
+    "modeContent": "İçerik",
+    "modeFilename": "Dosya adları",
+    "filename": "Dosya adlarında ara",
+    "filenameReadyDesc": "Bir dosya adı gir, ardından Enter'a bas veya aramaya tıkla",
+    "filenameSearchingDesc": "Geçerli çalışma alanındaki dosya adları aranıyor",
+    "filenameSummary": "{{files}} dosya: {{keyword}}",
+    "filenameEmptyDesc": "Başka bir dosya adı dene veya arama hariç tutmalarını kontrol et",
+    "line": "Satır {{number}}:",
+    "search_empty": "Arama terimleriyle eşleşen bir şey bulunamadı",
+    "text": "Ara",
+    "caseSensitive": "Büyük/küçük harfe duyarlı",
+    "toggleExpandAll": "Tümünü genişlet/daralt",
+    "ready": "Aramaya hazır",
+    "readyDesc": "Bir anahtar sözcük gir, ardından Enter'a bas veya ara",
+    "searching": "Aranıyor",
+    "searchingDesc": "Mevcut çalışma alanındaki Markdown dosyaları taranıyor",
+    "searchingWithKeyword": "\"{{keyword}}\" aranıyor...",
+    "resultSummary": "{{files}} dosya, {{matches}} eşleşme: {{keyword}}",
+    "emptyDesc": "Başka bir anahtar sözcük dene veya büyük/küçük harf duyarlılığını kapat",
+    "search_failed": "Arama başarısız oldu"
+  },
+  "command": {
+    "id_descriptions": {
+      "app_outlineCollapseAll": "Tüm başlıkları daralt",
+      "app_outlineExpandAll": "Tüm başlıkları genişlet",
+      "app_commandPalette": "Komut Paleti",
+      "app_quickOpen": "Hızlı Aç",
+      "app_openFolder": "Klasör aç",
+      "app_openSetting": "Ayarlar penceresini aç",
+      "app_toggleLeftsidebarVisible": "Sol kenar çubuğunu göster/gizle",
+      "app_toggleRightsidebarVisible": "Sağ kenar çubuğunu göster/gizle",
+      "app_toggleZenMode": "Odak Modu'nu aç/kapat",
+      "app_save": "Etkin dosyayı kaydet",
+      "app_findReplaceEditor": "Düzenleyicide bul ve değiştir",
+      "app_closeCurrentEditorTab": "Etkin düzenleyici sekmesini kapat",
+      "app_hide": "Uygulamayı gizle",
+      "app_toggleEditorType": "Kaynak kodu / WYSIWYG kipini değiştir",
+      "app_splitEditorRight": "Düzenleyiciyi sağa böl",
+      "app_splitEditorDown": "Düzenleyiciyi aşağı böl",
+      "editor_copy": "Düzenleyicide seçili metni kopyala",
+      "editor_cut": "Düzenleyicide seçili metni kes",
+      "editor_redo": "Yinele",
+      "editor_undo": "Geri al",
+      "editor_paste": "Düzenleyiciye yapıştır",
+      "editor_foldSection": "Geçerli bölümü daralt",
+      "editor_unfoldSection": "Geçerli bölümü genişlet",
+      "editor_foldAllSections": "Tüm bölümleri daralt",
+      "editor_unfoldAllSections": "Tüm bölümleri genişlet",
+      "editor_insertTableRowAbove": "Yukarıya tablo satırı ekle",
+      "editor_insertTableRowBelow": "Aşağıya tablo satırı ekle",
+      "editor_toggleStrong": "Kalın biçimini aç/kapat",
+      "editor_toggleEmphasis": "İtalik biçimini aç/kapat",
+      "editor_toggleCodeText": "Kod biçimini aç/kapat",
+      "editor_toggleDelete": "Üstü çizili biçimini aç/kapat",
+      "editor_insertCurrentDate": "Geçerli tarihi ekle",
+      "editor_toggleH1": "Başlık 1'e dönüştür",
+      "editor_toggleH2": "Başlık 2'ye dönüştür",
+      "editor_toggleH3": "Başlık 3'e dönüştür",
+      "editor_toggleH4": "Başlık 4'e dönüştür",
+      "editor_toggleH5": "Başlık 5'e dönüştür",
+      "editor_toggleH6": "Başlık 6'ya dönüştür",
+      "app_keepEditorOpen": "Açık Tut",
+      "editor_insertCodeBlock": "Kod bloğu ekle",
+      "editor_insertMathBlock": "Matematik bloğu ekle",
+      "app_zoomIn": "Yakınlaştır",
+      "app_zoomOut": "Uzaklaştır",
+      "app_zoomReset": "Yakınlaştırmayı %100'e sıfırla"
+    }
+  },
+  "text_encoding": {
+    "label": "Metin kodlaması ve satır sonları",
+    "encoding": "Metin kodlaması",
+    "description": "Yeniden aç, bu dosyayı diskten seçili kodlamayla okur. Kodlamayla kaydet, mevcut metni dönüştürür. Var olan satır sonları korunur.",
+    "mixed_endings": "Karışık satır sonları",
+    "no_endings": "Satır sonu yok",
+    "unconfirmed": "Doğrulanmadı",
+    "confirm_hint": "Kodlama içerikten çıkarıldı veya eski bir taslaktan geri yüklendi. Seçili kodlamayla kaydetmeden önce metnin doğru göründüğünü kontrol et.",
+    "roundtrip_hint": "Bu dosya standart dışı bayt eşlemeleri içeriyor. Düzenledikten sonra açıkça başka bir kodlamaya dönüştür.",
+    "preview_hint": "İlk 4.000 karakterin önizlemesi. Uygulamadan önce mevcut içeriğin kurtarma taslağı saklanır.",
+    "preview_reopen": "Yeniden açmayı önizle",
+    "apply_reopen": "Yeniden açmayı uygula",
+    "save_with_encoding": "Bu kodlamayla kaydet",
+    "save_failed": "Henüz kaydedilmedi. İçeriğiniz ve kodlama seçiminiz korundu. Kaydetme iletisini kontrol edip yeniden deneyin.",
+    "errors": {
+      "invalid_encoding": "Bu dosya seçili kodlamayla okunamıyor. Başka bir kodlamayı önizleyip yeniden açmadan önce metni kontrol edin.",
+      "unsupported_encoding": "Dosya kodlaması belirlenemedi veya desteklenmiyor. Metin kodlaması ve satır sonlarını açın, bir kodlama seçin ve yeniden açmadan önce önizleyin.",
+      "binary": "Bu dosya ikili veri içeriyor ve metin olarak açılamıyor.",
+      "invalid_bom": "Dosyanın kodlama işaretçisi (BOM) seçili kodlamayla eşleşmiyor. Eşleşen kodlamayı seçip yeniden deneyin.",
+      "unmappable": "Geçerli kodlama bazı karakterleri kaydedemiyor. İçeriğiniz hâlâ düzenleyicide. UTF-8 olarak kaydedin veya desteklenmeyen karakterleri kaldırıp yeniden deneyin.",
+      "unmappable_character": "{{encoding}}, “{{character}}” karakterini kaydedemiyor. İçeriğiniz hâlâ düzenleyicide. UTF-8 olarak kaydedin veya bu karakteri kaldırıp yeniden deneyin.",
+      "confirm_encoding": "Algılanan kodlama doğrulanmadı. İçeriğiniz hâlâ düzenleyicide. Metin kodlaması ve satır sonlarını açın, metni önizleyin ve ardından Bu kodlamayla kaydet'i seçin.",
+      "noncanonical": "Düzenlemeden sonra özgün bayt eşlemesi korunamıyor. UTF-8 gibi farklı bir kodlama seçin veya bir kopya kaydedin.",
+      "not_reversible": "Seçili kodlama bazı karakterleri değiştirir. Kaydetmeden önce UTF-8 veya tüm metni koruyan başka bir kodlama seçin.",
+      "ambiguous_bom": "Metin görünmez bir kodlama işaretçisiyle başlıyor. Kaydetmeden önce geçerli Unicode kodlamasının BOM varyantını seçin.",
+      "finish_input": "Yeniden denemeden önce geçerli metin girişini tamamlayın.",
+      "save_first": "Başka bir kodlamayı önizlemeden önce dosyayı kaydedin.",
+      "retry_read": "Dosya değişiyor. Değişikliklerin bitmesini bekleyip yeniden önizleyin.",
+      "preview_again": "Belge veya dosyası değişti. Yeni kodlamayı uygulamadan önce yeniden önizleyin.",
+      "draft_pending": "Geçerli içerik henüz bir kurtarma taslağıyla korunmadı. Dosyayı yeniden açmadan önce yeniden deneyin.",
+      "invalid_unicode": "Metin geçersiz bir karakter dizisi içeriyor. Özgün dosya yazılmadı. Etkilenen metni düzeltip yeniden deneyin.",
+      "save_failed": "Henüz kaydedilmedi. İçeriğiniz hâlâ düzenleyicide. Dosyanın yazılabilir olduğunu kontrol edip yeniden deneyin veya bir kopya kaydedin.",
+      "read_failed": "Dosya okunamadı. Dosyanın hâlâ var olduğunu ve okuma izniniz olduğunu kontrol edip yeniden deneyin.",
+      "preview_failed": "Kodlama işlemi tamamlanamadı. Mevcut içeriğiniz korundu. Lütfen yeniden deneyin."
+    }
+  },
+  "settings": {
+    "select_placeholder": "Bir seçenek seç",
+    "font_placeholder": "Bir yazı tipi seç",
+    "select_folder": "Klasör Seç",
+    "value_placeholder": "Bir değer gir…",
+    "edit_item": "Öğeyi düzenle",
+    "delete_item": "Öğeyi sil",
+    "label": "Ayarlar",
+    "back_to_app": "Uygulamaya dön",
+    "back_to_settings": "Ayarlara dön",
+    "search_placeholder": "Ayarlarda ara...",
+    "search_empty": "Eşleşen ayar bulunamadı",
+    "search_results": "{{count}} sonuç",
+    "navigation": {
+      "preferences": "Tercihler",
+      "writing": "Yazma ve dosyalar",
+      "ai": "AI",
+      "help": "Yardım"
+    },
+    "general": {
+      "startup": {
+        "label": "Başlangıç",
+        "left": "Başlangıçta sol kenar çubuğu",
+        "right": "Başlangıçta sağ kenar çubuğu",
+        "restore": "Son durumu geri yükle",
+        "description": "Uygulama bir sonraki başlatmada uygulanır. Geri yükleme, seçili paneli ve kenar çubuğunun açık/kapalı durumunu hatırlar."
+      },
+      "label": "Genel",
+      "app": {
+        "label": "Uygulama",
+        "open_file_in_new_window": {
+          "label": "Tek dosyaları yeni pencerede aç",
+          "desc": "Geçerli çalışma alanı dışındaki bağımsız dosyaları yeni pencerede aç. Geçerli çalışma alanındaki dosyalar geçerli pencerede kalır. Tüm dosyaları geçerli pencerede açmak için kapatın."
+        },
+        "automatic_updates": {
+          "label": "Otomatik güncelleme",
+          "desc": "Uygulama başlatılırken güncellemeleri otomatik olarak denetle ve yükle."
+        },
+        "error_reporting": {
+          "label": "Hata raporlarını paylaş",
+          "desc": "Varsayılan olarak kapalı. Hata türlerini ve uygulama kod konumlarını Sentry'ye gönder. Belge içeriği, dosya yolları, kimlik bilgileri ve tarama etkinliği hariç tutulur. Bunu istediğiniz zaman kapatabilirsiniz."
+        }
+      },
+      "autosave": {
+        "label": "Otomatik kaydetme",
+        "switch_auto_save": {
+          "label": "Otomatik kaydetme",
+          "desc": "Otomatik kaydetmeyi aç/kapat. Dosya belirlenen zaman aralığında otomatik olarak kaydedilir."
+        },
+        "autosaveInterval": {
+          "label": "Otomatik kaydetme aralığı",
+          "desc": "Otomatik kaydetme aralığını milisaniye cinsinden belirle."
+        }
+      },
+      "misc": {
+        "label": "Çeşitli",
+        "language": {
+          "label": "Dil",
+          "desc": "Uygulamanın dilini ayarla.",
+          "load_failed": "Dil tercihi kaydedildi ancak dil yüklenemedi. MarkFlowy bir sonraki açılışta yeniden deneyecek."
+        },
+        "file_exclude_patterns": {
+          "label": "Dosya hariç tutma listesi",
+          "desc": "Gezgin ve aramadan hariç tutulacak dosya ve klasörleri belirle. Satır başına bir gitignore tarzı desen yaz.",
+          "placeholder": "örn. **/node_modules/*"
+        }
+      },
+      "desc": "Uygulamanın genel ayarları."
+    },
+    "editor": {
+      "label": "Düzenleyici",
+      "style": {
+        "label": "Biçim",
+        "content_width": {
+          "label": "Belge genişliği",
+          "desc": "Markdown yazma ve önizlemede en fazla satır genişliğini ayarla veya bölmenin tam genişliğini kullan.",
+          "fixed": "Sabit genişlik",
+          "theme": "Temayı izle",
+          "full": "Tam genişlik",
+          "maximum": "En fazla genişlik",
+          "default": "Varsayılan {{value}}",
+          "reset": "{{value}} px değerine sıfırla",
+          "invalid": "{{min}} ile {{max}} arasında bir tam sayı gir.",
+          "save_failed": "Belge genişliği kaydedilemedi. Lütfen yeniden deneyin."
+        },
+        "font_size": {
+          "label": "Yazı tipi boyutu",
+          "desc": "Düzenleyicinin temel yazı boyutunu ayarla."
+        },
+        "line_height": {
+          "label": "Satır yüksekliği",
+          "desc": "Düzenleyicinin temel satır yüksekliğini ayarla."
+        },
+        "source_font_size": {
+          "label": "Kaynak yazı tipi boyutu",
+          "desc": "Kaynak kipindeki yazı tipi boyutu. Belge metninden ayrıdır."
+        },
+        "source_line_height": {
+          "label": "Kaynak satır yüksekliği",
+          "desc": "Kaynak kipindeki satır yüksekliği."
+        },
+        "font_family": {
+          "label": "Yazı tipi ailesi",
+          "desc": "Düzenleyicinin temel yazı tipi ailesini ayarla."
+        },
+        "code_font_family": {
+          "label": "Kod yazı tipi ailesi",
+          "desc": "Düzenleyicinin kod yazı tipi ailesini ayarla."
+        },
+        "first_line_indent": {
+          "label": "İlk satır girintisi",
+          "desc": "Düzenleyici, önizleme ve dışa aktarmalarda gövde paragraflarını iki karakter girintile. Markdown değişmez."
+        }
+      },
+      "behavior": {
+        "label": "Davranış",
+        "md_default_mode": {
+          "label": "Varsayılan Markdown kipi",
+          "desc": "Yeni bir Markdown dosyası oluştururken kullanılacak varsayılan düzenleme kipini belirle."
+        },
+        "text_direction": {
+          "follow_global": "Genel ayarı izle",
+          "label": "Metin yönü",
+          "desc": "WYSIWYG ve Önizleme'de gövde metni yönü. Otomatik, her paragrafın yönünü algılar.",
+          "auto": "Otomatik",
+          "ltr": "Soldan sağa (LTR)",
+          "rtl": "Sağdan sola (RTL)"
+        },
+        "typewriter_scroll": {
+          "label": "Daktilo kaydırması",
+          "desc": "Etkinleştirildiğinde, düzenleme sırasında imleç görünümün ortasında tutulur."
+        },
+        "focus_mode": {
+          "label": "Odak Modu",
+          "desc": "Görsel düzenleme modunda geçerli paragrafı vurgulamak için diğer paragrafları soluk göster."
+        },
+        "caret_animation": {
+          "label": "Yumuşak imleç",
+          "desc": "WYSIWYG kipinde gövde metni imlecini canlandır. Sistemin hareket azaltma tercihine uyar."
+        },
+        "placeholder": {
+          "label": "Yer tutucu",
+          "desc": "Etkinleştirildiğinde, boş paragraflarda yer tutucu metin gösterilir."
+        },
+        "insert_date_format": {
+          "label": "Tarih ekleme biçimi",
+          "desc": "Geçerli tarihi ekle komutunun kullandığı tarih biçimi. Day.js belirteçlerini kullanır, örneğin YYYY-MM-DD veya YYYY-MM-DD HH:mm.",
+          "preview": "Önizleme:"
+        }
+      },
+      "wysiwyg": {
+        "label": "WYSIWYG",
+        "codemirror_linewrap": {
+          "label": "Kod bloğunda satır kaydırma",
+          "desc": "Kod bloğunda satır uzunluğu sınırı aşıldığında satırların kaydırılıp kaydırılmayacağını belirle."
+        },
+        "live_preview_block_behavior": {
+          "label": "Canlı önizleme blokları",
+          "desc": "HTML, Mermaid ve blok matematik için kaynak kodun ne zaman gösterileceğini seç.",
+          "options": {
+            "auto": "Kaynağı yalnızca düzenlerken göster",
+            "always_split": "Kaynak ve önizlemeyi her zaman birlikte göster"
+          }
+        },
+        "spellcheck": {
+          "label": "Yazım denetimi",
+          "desc": "WYSIWYG kipinde yazım denetimini etkinleştir."
+        }
+      },
+      "sourcecode": {
+        "label": "Kaynak Kodu",
+        "spellcheck": {
+          "label": "Yazım denetimi",
+          "desc": "Kaynak Kodu kipinde yazım denetimini etkinleştir."
+        }
+      },
+      "desc": "Düzenleyicinin biçim, davranış ve WYSIWYG kipi dâhil Markdown yapılandırma seçenekleri.",
+      "code_editing": {
+        "label": "Kod düzenleme",
+        "embedded_label": "Gömülü kod",
+        "default": "Varsayılan",
+        "custom": "Özel",
+        "on": "Açık",
+        "off": "Kapalı",
+        "indent_style": {
+          "label": "Girinti",
+          "desc": "Kaynak kipi ve gömülü kod tarafından paylaşılır. Frontmatter kaynak düzenleyicisi her zaman boşluk kullanır.",
+          "spaces": "Boşluklar",
+          "tabs": "Sekmeler"
+        },
+        "indent_size": {
+          "label": "Girinti genişliği",
+          "desc": "Boşluk girintisi varsayılan olarak 2 sütundur. Sekmeler kaynak kipinde 4, gömülü kodda 2 sütun görünür. Bir genişlik seçmek ikisine de uygulanır.",
+          "default": "2 sütun (sekmeler kipe göre değişir)"
+        },
+        "auto_close": {
+          "label": "Parantezleri ve tırnakları otomatik kapat",
+          "desc": "Kaynak kipi ve gömülü kodda yazarken eşleşen parantez ve tırnakları ekle."
+        },
+        "whitespace": {
+          "label": "Boşlukları göster",
+          "desc": "Belge içeriğini değiştirmeden boşlukları ve sekmeleri göster.",
+          "trailing": "Satır sonu boşlukları",
+          "all": "Tüm boşluklar ve sekmeler"
+        },
+        "line_wrap": {
+          "label": "Uzun satırları sar",
+          "desc": "Satır sonu eklemeden uzun satırları düzenleyicinin kenarında sar. Çok uzun satırlarda yatay kaydırma devam edebilir.",
+          "mixed_default": "Alana göre (varsayılan)",
+          "mixed_desc": "Varsayılan olarak normal kod blokları sarılmaz; önizleme kaynağı ve frontmatter sarılır. Tüm alanlara tek ayar uygulamak için Açık veya Kapalı seçin. Çok uzun satırlarda yatay kaydırma devam edebilir."
+        },
+        "line_numbers": {
+          "label": "Satır numaraları",
+          "desc": "Seyrek, ilk satırı ve her onuncu satırı gösterir.",
+          "all": "Her satır",
+          "sparse": "Seyrek"
+        },
+        "active_line": {
+          "label": "Geçerli satırı vurgula",
+          "desc": "Düzenleme konumunuzu bulmayı kolaylaştırmak için imleci içeren satırı vurgula."
+        },
+        "font_size": {
+          "label": "Kod yazı tipi boyutu",
+          "desc": "Varsayılan olarak belge yazı tipi boyutunun %87,5'idir ve onunla ölçeklenir. Sabit boyut için Özel'i seçin.",
+          "default": "Belgeyi izle ({{value}} px)",
+          "relative_default": "Belgeyi izle (%87,5)",
+          "unit": "{{value}} px"
+        },
+        "line_height": {
+          "label": "Kod satır yüksekliği",
+          "desc": "Satır yüksekliği yazı tipi boyutunun katıdır. Varsayılan 1,6×; satır aralığını ayarlamak için Özel'i seçin.",
+          "default": "1,6× (varsayılan)",
+          "unit": "{{value}}×"
+        },
+        "default_value": "{{value}} (varsayılan)",
+        "typography_disabled": "“Kişisel yazı tipleri, boyut ve satır yüksekliği kullan” kapalı. Özel yazı tipi boyutu ve satır yüksekliği şu anda uygulanmıyor."
+      },
+      "tabs": {
+        "label": "Sekmeler",
+        "enable_preview": {
+          "label": "Önizleme sekmelerini etkinleştir",
+          "desc": "Gezgin veya arama sonuçlarındaki dosyalara tek tıklayarak bir önizleme sekmesini yeniden kullan. Açık tutmak için çift tıkla veya düzenle. Kaydedilen sekmeler açık kalır."
+        }
+      }
+    },
+    "keyboard": {
+      "label": "Klavye Kısayolları",
+      "shortcut_conflict": "Bu kısayol zaten kullanımda",
+      "desc": "Komutları ara ve değiştirmek için bir kısayola tıkla.",
+      "table_label": "Klavye kısayolları tablosu",
+      "command": "Komut",
+      "keybinding": "Kısayol",
+      "scope": "Bağlam",
+      "edit": "Düzenle",
+      "edit_shortcut": "Kısayolu Düzenle",
+      "shortcut": "Kısayol",
+      "save": "Kaydet",
+      "load_failed": "Kısayollar yüklenemedi. Yapılandırma dosyasını denetle ve yeniden dene.",
+      "save_failed": "Kısayol kaydedilemedi. Önceki yapılandırman korundu. Lütfen yeniden dene.",
+      "invalid_binding": "Birincil tuş içeren geçerli bir birleşime bas.",
+      "reserved_binding": "Bu birleşim yazma, gezinme veya sistem panosu için ayrılmış. Başkasını seç.",
+      "unsupported_binding": "Geçerli düzenleyici bu birleşimi desteklemiyor. Başkasını seç.",
+      "conflict_with": "“{{command}}” tarafından zaten kullanılıyor. Önce o komutun kısayolunu değiştir.",
+      "saving": "Kaydediliyor…",
+      "unbound": "Atanmamış",
+      "record_help": "Tuşlara bas · Kaydetmek için Enter · İptal için Esc",
+      "remove_binding": "Kısayolu kaldır",
+      "reset_default": "Varsayılanı geri yükle",
+      "clipboard_note": "Sistem kesme kısayolu kullanılabilir durumda. Buraya ek bir kesme kısayolu atayabilirsin.",
+      "search": "Komut veya kısayol ara",
+      "modified_only": "Yalnızca değiştirilenler",
+      "retry": "Yeniden dene",
+      "scope_app": "Uygulama",
+      "scope_editor": "Düzenleyici",
+      "modified": "Değiştirildi",
+      "system_binding": "Sistem kısayolu",
+      "no_results": "Eşleşen kısayol yok"
+    },
+    "ai": {
+      "label": "Yapay Zekâ",
+      "model": {
+        "label": "Yapay zekâ modeli"
+      },
+      "ChatGPT": {
+        "label": "OpenAI",
+        "api_base": {
+          "label": "API Adresi",
+          "desc": "Varsayılan adresi kullanmak için boş bırak. /v1 gibi gerekli yolları ekle."
+        },
+        "api_key": {
+          "label": "API Anahtarı",
+          "desc": "OpenAI API anahtarı."
+        },
+        "models": {
+          "label": "Modeller",
+          "desc": "Model seç veya bir model kimliği yazıp Enter tuşuna bas. Birden çok kimliği virgülle ayır."
+        }
+      },
+      "DeepSeek": {
+        "label": "DeepSeek",
+        "api_base": {
+          "label": "API Adresi",
+          "desc": "Aşağıda gösterilen varsayılan adresi kullanmak için boş bırak."
+        },
+        "api_key": {
+          "label": "API Anahtarı",
+          "desc": "DeepSeek için API anahtarı."
+        },
+        "models": {
+          "label": "Modeller",
+          "desc": "Model seç veya bir model kimliği yazıp Enter tuşuna bas. Birden çok kimliği virgülle ayır."
+        }
+      },
+      "Ollama": {
+        "label": "Ollama",
+        "api_base": {
+          "label": "API Adresi",
+          "desc": "Aşağıda gösterilen varsayılan adresi kullanmak için boş bırak."
+        },
+        "models": {
+          "label": "Modeller",
+          "desc": "Sohbet ve Copilot yerel modelleri otomatik olarak bulur. Favorilerini listede tutmak için buraya ekle."
+        }
+      },
+      "Google": {
+        "label": "Google",
+        "api_base": {
+          "label": "API Adresi",
+          "desc": "Aşağıda gösterilen varsayılan adresi kullanmak için boş bırak."
+        },
+        "api_key": {
+          "label": "API Anahtarı",
+          "desc": "Google Yapay Zekâ için API anahtarı."
+        },
+        "models": {
+          "label": "Model Listesi",
+          "desc": "Model seç veya bir model kimliği yazıp Enter tuşuna bas. Birden çok kimliği virgülle ayır."
+        }
+      },
+      "desc": "Sohbet ve Copilot için sağlayıcıları ve modelleri yapılandır. Her biri farklı bir model kullanabilir.",
+      "chat": {
+        "label": "Sohbet",
+        "send_shortcut": {
+          "label": "Mesaj Gönderme Kısayolu",
+          "desc": "Yapay zekâ sohbetinde mesaj göndermek için kullanılacak tuş birleşimini seç.",
+          "options": {
+            "enter": "Göndermek için Enter, yeni satır için Shift+Enter",
+            "shift_enter": "Göndermek için Shift+Enter, yeni satır için Enter"
+          }
+        }
+      },
+      "provider": {
+        "fetch": "Modelleri getir",
+        "search": "Model ara veya model kimliği gir",
+        "add": "Ekle",
+        "empty": "Model bulunamadı. Elle bir model kimliği girebilirsin.",
+        "found": "{{total}} model bulundu. Sohbeti destekleyen modelleri seç.",
+        "limit": "En fazla {{limit}} sonuç gösteriliyor. Listeyi daraltmak için yaz.",
+        "protocol": "API protokolü",
+        "save": "Ayarları kaydet",
+        "keep": "Kaydedildi. Korumak için boş bırak",
+        "encrypted": "Şifrelendi. Değiştirmek için yeni bir değer gir",
+        "remove": "Kaydedildiğinde anahtar kaldırılacak",
+        "security": "API anahtarları ve üst bilgi değerleri, sistemin kimlik bilgisi deposu kullanılarak bu cihazda şifrelenir.",
+        "changed": "Yeni adresi kaydettiğinde eski anahtar ve üst bilgiler kaldırılır. Gerekirse yeni kimlik bilgilerini gir.",
+        "migration": "Mevcut kimlik bilgileri henüz şifrelenmedi. Sistemin kimlik bilgisi deposunun kilidini aç ve yeniden kaydet.",
+        "address": "Kimlik bilgisi, sorgu parametresi veya parça tanımlayıcısı içermeyen bir HTTPS adresi kullan. Localhost için HTTP de kullanılabilir.",
+        "headers": "Üst bilgileri eksiksiz gir ve her birine farklı bir ad ver.",
+        "auth": "API anahtarını ve izinleri kontrol et. Boşlukları ve Bearer ön ekini çıkar.",
+        "rateLimit": "Çok fazla istek gönderildi. Daha sonra yeniden dene.",
+        "unsupported": "Model listeleme desteklenmiyor. Adresi kontrol et veya elle bir model kimliği gir.",
+        "tooLarge": "Liste çok büyük. Elle bir model kimliği gir.",
+        "timeout": "İstek zaman aşımına uğradı. Yeniden dene veya elle bir model kimliği gir.",
+        "unavailable": "Modeller alınamadı. Sunucuyu ve adresi kontrol et veya elle bir model kimliği gir.",
+        "credentials": "Sistemin kimlik bilgisi deposunun kilidini açıp yeniden dene veya kimlik bilgilerini tekrar gir.",
+        "stale": "Bu ayarlar başka bir pencerede değiştirildi. Bu sağlayıcıyı yeniden aç.",
+        "saveFailed": "Kaydedilemedi. Önceki ayarların korundu. Yeniden dene.",
+        "presets": "Hazır ayar kullan"
+      }
+    },
+    "resetAppConf": {
+      "label": "Uygulama ayarlarını sıfırla",
+      "desc": "Uygulama yapılandırmasını varsayılan ayarlara sıfırlar. Tema, dil, otomatik kaydetme dâhil tüm ayarlar sıfırlanır ve geri alınamaz.",
+      "success": "Uygulama ayarları varsayılan değerlere sıfırlandı."
+    },
+    "image": {
+      "label": "Görsel",
+      "paste_event": {
+        "label": "Düzenleyici Yapıştırma Olayı",
+        "when_paste_image": {
+          "label": "Yapıştırılan metin görsel içerdiğinde",
+          "desc": "Düzenleyiciye görsel yapıştırırken varsayılan davranışı seç.",
+          "options": {
+            "do_nothing": "İşlem yapma",
+            "save_to_local_relative": "Çalışma alanına göreli yola kaydet",
+            "save_to_local_absolute": "Genel mutlak yola kaydet",
+            "paste_as_base64": "Base64 olarak yapıştır",
+            "save_to_file_relative": "Mevcut dosyaya göreli yola kaydet"
+          }
+        },
+        "paste_image_save_absolute_path": {
+          "label": "Genel Mutlak Yol",
+          "desc": "Görsel yapıştırıldığında görsel bu yola kaydedilir."
+        },
+        "paste_image_save_relative_path": {
+          "label": "Çalışma alanına göreli yol",
+          "desc": "Görsel yapıştırıldığında, görsel kurallarına göre mevcut çalışma alanına göre hesaplanarak bu yola kaydedilir."
+        },
+        "paste_image_save_relative_path_rule": {
+          "label": "Yol Kuralları",
+          "desc": "Desteklenen değişkenler: ${documentPath} (mevcut dosyanın üst klasör yolu), ${fileName} (uzantısız mevcut dosya adı). Örnek: ${documentPath}/photo/${fileName}"
+        }
+      },
+      "upload_img": {
+        "label": "Yerel görsel ekle",
+        "when_upload_image": {
+          "label": "Yerel görsel ekleme davranışı",
+          "desc": "Bilgisayardan seçilen, düzenleyiciye sürüklenen veya ekran görüntüsü yazılımıyla yapıştırılan yerel görseller için varsayılan davranışı seç.",
+          "options": {
+            "insert_path": "Özgün dosya yolunu ekle",
+            "save_to_local_absolute": "Genel mutlak yola kaydet",
+            "save_to_local_relative": "Çalışma alanına göreli yola kaydet",
+            "paste_as_base64": "Base64 olarak yapıştır",
+            "save_to_file_relative": "Mevcut dosyaya göreli yola kaydet"
+          }
+        },
+        "upload_image_save_absolute_path": {
+          "label": "Genel Mutlak Yol",
+          "desc": "Görsel yüklendiğinde görsel bu yola kaydedilir."
+        },
+        "upload_image_save_relative_path": {
+          "label": "Çalışma alanına göreli yol",
+          "desc": "Görsel yüklendiğinde, görsel kurallarına göre mevcut çalışma alanına göre hesaplanarak bu yola kaydedilir."
+        },
+        "upload_image_save_relative_path_rule": {
+          "label": "Yol Kuralları",
+          "desc": "Desteklenen değişkenler: ${documentPath} (mevcut dosyanın üst klasör yolu), ${fileName} (uzantısız mevcut dosya adı). Örnek: ${documentPath}/photo/${fileName}"
+        }
+      },
+      "desc": "Görsel işleme ve yükleme ayarları; görsel yapıştırma, kaydetme yolları ve yükleme davranışlarını içerir."
+    },
+    "export": {
+      "label": "Dışa aktar",
+      "desc": "Belgeleri dışa aktarmak için kullanılan isteğe bağlı araçları yapılandır.",
+      "pandoc": {
+        "label": "Pandoc",
+        "executable": {
+          "label": "Pandoc yürütülebilir dosyası",
+          "desc": "Pandoc, MarkFlowy ile birlikte gelmez. Otomatik algılamayı kullan veya yerel bir yürütülebilir dosya seç."
+        },
+        "status": {
+          "checking": "Pandoc denetleniyor...",
+          "ready": "Pandoc {{version}} hazır.",
+          "invalid_executable": "Yapılandırılan yol geçerli bir Pandoc yürütülebilir dosyası değil.",
+          "incompatible": "Pandoc bulundu ancak tüm gerekli biçimleri desteklemiyor.",
+          "not_found": "Pandoc bulunamadı."
+        },
+        "select": "Yürütülebilir dosya seç",
+        "automatic": "Otomatik algılamayı kullan",
+        "check_again": "Yeniden denetle",
+        "install_guide": "Kurulum kılavuzu"
+      },
+      "pdf": {
+        "label": "PDF dışa aktarma",
+        "executable": {
+          "label": "PDF dışa aktarma tarayıcısı",
+          "desc": "MarkFlowy, başlık yer imleriyle PDF dışa aktarmak için yerel Chrome, Chromium veya Edge tarayıcısını kullanır. Otomatik algıla veya çalıştırılabilir dosyasını seç."
+        },
+        "status": {
+          "checking": "PDF dışa aktarma tarayıcısı aranıyor…",
+          "ready": "Tarayıcı {{version}} hazır.",
+          "invalid_executable": "Yapılandırılan yol geçerli, desteklenen bir tarayıcı çalıştırılabilir dosyası değil.",
+          "incompatible": "Tarayıcı bulundu ancak sürümü PDF başlık yer imlerini desteklemiyor.",
+          "not_found": "Uyumlu PDF dışa aktarma tarayıcısı bulunamadı.",
+          "save_failed": "Tarayıcı ayarı kaydedilemedi. Yeniden deneyin."
+        },
+        "select": "Tarayıcı seç…",
+        "automatic": "Otomatik algıla",
+        "check_again": "Yeniden denetle"
+      }
+    },
+    "display": {
+      "label": "Görünüm",
+      "theme": {
+        "unavailable": "{{name}} (kullanılamıyor)",
+        "unavailable_help": "Seçili temalar kullanılamıyor: {{names}}. Yerleşik temalar geçici olarak kullanılıyor ve seçimleriniz korunuyor. Temaları JSON olarak yeniden içe aktarın veya başka bir tema seçin. Eski JS temaları ve otomatik yüklenen CSS'nin elle taşınması gerekir.",
+        "migration_guide": "Tema taşıma kılavuzu",
+        "label": "Tema",
+        "mode": {
+          "label": "Tema kipi",
+          "desc": "Uygulamanın açık ve koyu tema arasında nasıl geçiş yapacağını seç",
+          "system": "Sistemi izle",
+          "light": "Açık",
+          "dark": "Koyu"
+        },
+        "light_theme": {
+          "label": "Açık Tema",
+          "desc": "Açık kipte kullanılacak temayı seç"
+        },
+        "dark_theme": {
+          "label": "Koyu Tema",
+          "desc": "Koyu kipte kullanılacak temayı seç"
+        },
+        "accent_color": {
+          "label": "Vurgu Rengi",
+          "desc": "Seçili temanın vurgu rengini geçersiz kıl",
+          "follow_theme": "Temayı izle",
+          "custom": "Özel"
+        }
+      },
+      "size": {
+        "label": "Boyutlar",
+        "zoom": {
+          "label": "Yakınlaştırma",
+          "desc": "Tüm sayfanın görüntü ölçeğini büyüt veya küçült"
+        }
+      },
+      "desc": "Arayüz ölçeklendirme ve tema gibi görsel ayarlar dâhil uygulamanın görünüm ve görüntü ayarları."
+    },
+    "updates": {
+      "label": "Güncellemeler",
+      "desc": "Başlangıçta güncellemeleri denetle. Yalnızca siz seçtiğinizde indir ve yükle.",
+      "checks": "Güncelleme denetimleri",
+      "interval": "Uygulama açıkken denetle",
+      "interval_desc": "Denetimler yalnızca MarkFlowy açıkken çalışır. Her başlatmada da güncellemeler denetlenir.",
+      "interval_0": "Yalnızca başlangıçta",
+      "interval_60": "Her saat",
+      "interval_120": "Her 2 saatte",
+      "interval_240": "Her 4 saatte"
+    },
+    "support": {
+      "label": "Destek",
+      "desc": "Her desteğin bizim için önemli! Bu açık kaynak projeyi daha iyi hâle getirmek için şu yollarla katkıda bulunabilirsin",
+      "github_star": "GitHub'da Yıldız ver",
+      "github_star_desc": "Bu projeyi beğendiysen lütfen GitHub'da yıldız ver, bu bizim için en büyük motivasyon!",
+      "github_issue": "Sorun veya öneri bildir",
+      "github_issue_desc": "Karşılaştığın sorunları veya önerilerini GitHub'da Issue olarak bildir."
+    },
+    "copilot": {
+      "label": "Copilot",
+      "desc": "Yapay zekâ destekli yazma yapılandırması; yapılandırdığın yapay zekâ sağlayıcısını ve modelini seç. Yanıt hızını artırmak için yaklaşık 2 milyar parametre ve altı küçük bir model seçilmesi önerilir.",
+      "enable": {
+        "label": "Copilot'u etkinleştir",
+        "desc": "Yapay zekâ destekli yazmayı etkinleştir"
+      },
+      "provider": {
+        "label": "Sağlayıcı",
+        "desc": "Yapay zekâ hizmet sağlayıcısını seç"
+      },
+      "model": {
+        "label": "Model",
+        "desc": "Kullanılacak yapay zekâ modelini seç"
+      }
+    },
+    "themeStore": {
+      "controls": {
+        "retryPreview": "Önizlemeyi yeniden dene",
+        "loadingPreview": "Tema önizlemesi yükleniyor",
+        "reinstall": "Yeniden yükle",
+        "builtIn": "Yerleşik temalar",
+        "builtInDescription": "MarkFlowy ile birlikte gelir.",
+        "local": "Yerel temalar",
+        "localDescription": "Oluşturduğunuz veya içe aktardığınız temalar.",
+        "active": "Kullanımda",
+        "currentTheme": "Geçerli tema",
+        "tools": "Tema araçları",
+        "more": "Diğer işlemler",
+        "customization": "Tipografi ve CSS",
+        "unknownAuthor": "Yazar belirtilmemiş",
+        "noInstalled": "Henüz topluluk teması yüklenmedi.",
+        "installedOnly": "Yalnızca yüklü",
+        "title": "Temalar",
+        "create": "Tema oluştur",
+        "import": "JSON içe aktar",
+        "export": "JSON dışa aktar",
+        "edit": "Düzenle",
+        "copy": "Kopyala ve düzenle",
+        "remove": "Kaldır",
+        "apply": "Uygula",
+        "save": "Kaydet ve uygula",
+        "close": "Kapat",
+        "undo": "Geri al",
+        "redo": "Yinele",
+        "search": "Token ara…",
+        "modified": "Yalnızca değişenler",
+        "reset": "Sıfırla",
+        "link": "Tokene bağla",
+        "value": "Değer",
+        "inspect": "Önizlemeyi incele",
+        "snippets": "Kişisel CSS parçacıkları",
+        "addCss": "CSS içe aktar",
+        "createCss": "Yeni parçacık",
+        "untitledCss": "Adsız parçacık",
+        "disableAll": "Tümünü devre dışı bırak",
+        "includeCss": "Kişisel CSS'i dahil et",
+        "up": "Yukarı taşı",
+        "down": "Aşağı taşı",
+        "name": "Ad",
+        "author": "Yazar",
+        "variant": "Varyant",
+        "addLight": "Açık varyant ekle",
+        "addDark": "Koyu varyant ekle",
+        "advanced": "Gelişmiş JSON / CSS",
+        "options": "Tema seçenekleri",
+        "previewOptions": "Önizleme seçenekleri",
+        "closeAdvanced": "Gelişmiş düzenleyiciyi kapat",
+        "noTokens": "Eşleşen token yok",
+        "css": "Tema CSS",
+        "json": "Tema JSON",
+        "applyJson": "JSON'dan güncelle",
+        "revertJson": "JSON düzenlemelerini at",
+        "pendingJson": "Görsel düzenlemeye ve dışa aktarmaya devam etmek için JSON düzenlemelerini uygulayın veya atın.",
+        "catalog": "Topluluk temaları",
+        "install": "Yükle",
+        "emptyCatalog": "Henüz topluluk teması yok.",
+        "replace": "Bu tema kimliği zaten var. Değiştirilsin mi?",
+        "replaceAction": "Değiştir",
+        "cancel": "İptal",
+        "saveCopy": "Kopya kaydet",
+        "draft": "Yerel bir taslak var.",
+        "resume": "Taslağa devam et",
+        "discard": "Taslağı at",
+        "preview": "Tema önizlemesi",
+        "loadError": "Düzenleyici önizlemesi yüklenemedi.",
+        "retry": "Yeniden dene",
+        "linked": "Bağlı",
+        "inherited": "Varsayılan",
+        "customCss": "Özel CSS, incelenen tokeni geçersiz kılabilir.",
+        "preferences": "Önizleme yalnızca temayı gösterir. Kullandığınızda seçtiğiniz kişisel tercihler de uygulanır.",
+        "personalTypography": "Kişisel yazı tipleri, boyut ve satır yüksekliği kullan",
+        "saved": "Kaydedildi",
+        "error": "Hata",
+        "enabled": "Etkin",
+        "editCss": "CSS düzenle",
+        "saveCss": "Parçacığı kaydet",
+        "insertCssTemplate": "Şablon ekle",
+        "cssSelectorReference": "Seçici başvurusu",
+        "cssPreviewHint": "Önizleme bu taslağı ve diğer etkin parçacıkları içerir. Değişikliklerinizi uygulamak için kaydedin.",
+        "enableCssAfterSave": "Kaydettikten sonra etkinleştir",
+        "cssTemplateCompletedTasks": "Tamamlanan görevlerde üstü çizili",
+        "cssTemplateHeadingDividers": "Başlık ayırıcıları",
+        "cssTemplateCompactTables": "Kompakt tablolar",
+        "cssTemplateQuoteAccent": "Alıntı vurgusu",
+        "noSnippets": "Kişisel CSS parçacığı yok.",
+        "deleteConfirm": "Bu tema kaldırılsın mı?",
+        "removeVariant": "Varyantı kaldır",
+        "schema": "JSON Şemasını dışa aktar",
+        "light": "Açık",
+        "dark": "Koyu",
+        "catalogMismatch": "Tema kimliği topluluk kataloğuyla eşleşmiyor.",
+        "previewNotes": "Notlar",
+        "previewIdeas": "Fikirler",
+        "previewWelcome": "Hoş geldiniz",
+        "previewSearch": "Arama önizlemesi",
+        "previewSearchPlaceholder": "Ara…",
+        "previewNewNote": "Yeni not",
+        "changeTheme": "Değiştir",
+        "changeLight": "Açık temayı değiştir",
+        "changeDark": "Koyu temayı değiştir",
+        "useInLight": "Açık kipte kullanılır",
+        "useInDark": "Koyu kipte kullanılır",
+        "browseThemes": "Tüm temalara göz at",
+        "backToAppearance": "Görünüme dön",
+        "chooseLight": "Bir açık tema seç",
+        "chooseDark": "Bir koyu tema seç",
+        "preserveMode": "Bir tema seçmek mevcut görüntüleme kipinizi korur.",
+        "selected": "Seçili",
+        "setLight": "Açık tema olarak ayarla",
+        "setDark": "Koyu tema olarak ayarla",
+        "noLightVariant": "Açık varyant yok",
+        "noDarkVariant": "Koyu varyant yok",
+        "installAndSelect": "Yükle ve seç",
+        "noMatchingThemes": "Bu kip için topluluk teması yok.",
+        "openCssDirectory": "CSS klasörünü aç",
+        "cssDirectoryHint": "Bu klasördeki CSS dosyaları otomatik eşitlenir. Yeni dosyalar devre dışı başlar; klasörde düzenleyin veya silin.",
+        "externalCssFile": "Harici dosya",
+        "revealCssFile": "Klasörde göster"
+      },
+      "label": "Tema Mağazası",
+      "desc": "Düzenleyicinin görünümünü zenginleştirmek için topluluk tarafından oluşturulan temalara göz at ve indir.",
+      "submit_theme": "Tema gönder",
+      "name": "Ad",
+      "mode": "Kip",
+      "version": "Sürüm",
+      "author": "Yazar",
+      "description": "Açıklama",
+      "tags": "Etiketler",
+      "action": "İşlem",
+      "official": "Resmî",
+      "builtin": "Yerleşik",
+      "installed": "Yüklü",
+      "download": "İndir",
+      "uninstall": "Kaldır",
+      "only_installed": "Yalnızca yüklü olanları göster",
+      "no_local_themes": "Yerel tema yok",
+      "remove_local_theme": "\"{{name}}\" adlı yerel temayı kaldırmak istediğinden emin misin? Bu işlem klasör altındaki dosyaları siler.",
+      "online_themes": "Çevrimiçi Temalar",
+      "local_css_files": "Yerel CSS dosyaları",
+      "install_theme": "Temayı Yükle",
+      "install_theme_confirm": "{{name}} kurulacak, emin misin?",
+      "uninstall_theme": "Temayı Kaldır",
+      "uninstall_theme_confirm": "{{name}} kaldırılacak, emin misin?"
+    }
+  },
+  "updater": {
+    "install": "yükle",
+    "download_and_install": "İndir ve yükle",
+    "view_release_notes": "Sürüm notlarını görüntüle",
+    "downloading": "Yeni sürüm indiriliyor…",
+    "install_success": "Güncelleme başarıyla yüklendi.",
+    "restart": "Yeniden başlat",
+    "install_failed": "Güncelleme yüklenemedi: {{error}}",
+    "check_failed": "Güncellemeler denetlenemedi: {{error}}",
+    "interrupted_title": "Güncelleme tamamlanmadı",
+    "interrupted_description": "{{version}} sürümüne önceki güncelleme tamamlanmadı. Otomatik yükleme duraklatıldı. Yeniden deneyebilir, otomatik güncellemeleri kapatabilir veya MarkFlowy'yi kullanmaya devam etmek için iptal edebilirsiniz.",
+    "disable_auto_update": "Otomatik güncellemeleri kapat"
+  },
+  "workspace": {
+    "info": "Çalışma Alanı Bilgileri",
+    "none": "Çalışma alanı açık değil",
+    "searchPlaceholder": "Çalışma alanlarında ara…",
+    "open": "Aç",
+    "openFileOrFolder": "Dosya veya Klasör Aç",
+    "recentFiles": "Son Dosyalar",
+    "sync_mode": {
+      "git_local": {
+        "name": "Yerel Git",
+        "description": "Yerel Git deposuyla eşitle"
+      },
+      "git_remote": {
+        "name": "Uzak Git",
+        "description": "Uzak Git deposuyla eşitle"
+      },
+      "pure_local": {
+        "name": "Yalnızca Yerel",
+        "description": "Yalnızca yerel çalışma alanı"
+      }
+    },
+    "label": "Çalışma Alanı"
+  },
+  "request": {
+    "headers_config": {
+      "label": "İstek Başlığını Yapılandır",
+      "desc": "Birden çok anahtar-değer çiftini destekleyen özel HTTP istek başlıkları ekle."
+    }
+  },
+  "ai": {
+    "capabilities": "İşlev",
+    "export_conversation": "Sohbeti dışa aktar",
+    "assistant": "Sohbet Asistanı",
+    "you": "Sen",
+    "sources": "Kaynaklar",
+    "response_interrupted": "Yanıt durduruldu",
+    "error": "Hata",
+    "request_failed": "İstek başarısız oldu",
+    "settings": "Ayarlar",
+    "new_chat": "Yeni sohbet",
+    "welcome_title": "Bugün sana nasıl yardımcı olabilirim?",
+    "welcome_description": "Soru sor, fikirleri keşfet veya mevcut belgeyi bağlam olarak ekle.",
+    "try_asking": "Şunu sormayı dene",
+    "prompt_document_title": "Bu belgeyi özetle",
+    "prompt_document_description": "Etkin belgeyi bağlam olarak kullan",
+    "prompt_document_value": "Mevcut belgeyi özetle ve önemli noktaları vurgula.",
+    "prompt_explain_title": "Bir konuyu açıkla",
+    "prompt_explain_description": "Karmaşık bir konuyu anlaşılır biçimde özetle",
+    "prompt_explain_value": "Bu konuyu pratik bir örnekle açık ve anlaşılır biçimde açıkla: ",
+    "ask_placeholder": "Bir şey sor… Bağlam için @ kullan",
+    "current_document": "Mevcut belge",
+    "no_active_document": "Etkin belge yok",
+    "select_model": "Model seç",
+    "search_models": "Modellerde ara…",
+    "no_models_found": "Model bulunamadı",
+    "no_models_configured": "Yapılandırılmış yapay zekâ modeli yok",
+    "model_unavailable": "Bu model kullanılamıyor",
+    "select_available_model": "Göndermek için kullanılabilir bir model seç",
+    "provider_not_configured": "{{provider}} yapılandırılmadı",
+    "configure_provider": "{{provider}}'ı yapılandır",
+    "provider_settings": "{{provider}} ayarları",
+    "manage_providers": "Yapay zekâ sağlayıcılarını yönet",
+    "ollama_connecting": "Ollama'ya bağlanılıyor…",
+    "ollama_offline": "Ollama çevrimdışı",
+    "ollama_empty": "Uyumlu Ollama modeli bulunamadı",
+    "ollama_retry": "Yeniden dene",
+    "add_context": "Bağlam ekle",
+    "add_active_file": "Etkin dosyayı ekle",
+    "add_open_tabs": "Açık sekmeleri ekle",
+    "search_open_tabs": "Açık sekmelerde ara…",
+    "no_open_tabs": "Açık sekme yok",
+    "no_context_files_available": "Eklenecek başka açık dosya yok",
+    "selected_context_files": "Bağlam dosyaları ({{count}}/8)",
+    "context_limit_reached": "En fazla 8 dosya ekleyebilirsin",
+    "remove_attachment": "{{name}} öğesini kaldır",
+    "attachment_missing": "Dosya artık mevcut değil",
+    "attachment_unreadable": "Dosya okunamadı",
+    "attachment_binary": "Yalnızca metin dosyaları bağlam olarak kullanılabilir",
+    "attachment_too_many": "En fazla 8 dosya ekleyebilirsin",
+    "attachment_truncated": "İçerik, bağlam sınırına sığması için kısaltıldı",
+    "attachment_errors": "Göndermeden önce ekli dosya hatalarını düzelt",
+    "send": "Gönder",
+    "stop": "Durdur",
+    "working": "Asistan çalışıyor",
+    "scroll_to_bottom": "En alta kaydır",
+    "edit": "Düzenle",
+    "save_edit": "Değişiklikleri kaydet",
+    "cancel_edit": "Düzenlemeyi iptal et",
+    "regenerate": "Yeniden oluştur",
+    "previous_branch": "Önceki dal",
+    "next_branch": "Sonraki dal",
+    "branch_position": "{{current}} / {{total}}",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "delete": "Sil",
+    "new_chat_confirm_title": "Yeni sohbet başlatılsın mı?",
+    "new_chat_confirm_description": "Bu işlem mevcut çalışma alanındaki sohbeti temizler.",
+    "new_chat_confirm": "Yeni sohbet başlat",
+    "cancel": "İptal",
+    "export_empty": "Dışa aktarılacak sohbet yok",
+    "reasoning_effort": "Akıl yürütme düzeyi",
+    "reasoning_default": "Otomatik",
+    "reasoning_low": "Düşük",
+    "reasoning_medium": "Orta",
+    "reasoning_high": "Yüksek",
+    "thinking": "Düşünüyor…",
+    "thought_process": "Düşünme süreci",
+    "reasoning_minimal": "En düşük",
+    "reasoning_max": "En yüksek",
+    "history": "Sohbet Geçmişi",
+    "general_chats": "Genel",
+    "untitled_chat": "Yeni sohbet",
+    "no_history": "Henüz sohbet geçmişi yok",
+    "discard_draft_title": "Gönderilmemiş mesaj silinsin mi?",
+    "discard_draft_description": "Gönderilmemiş metin ve ekler silinecek.",
+    "discard_draft": "Sil",
+    "delete_session_description": "“{{name}}” silinsin mi? Bu işlem geri alınamaz.",
+    "history_change_failed": "Sohbet geçmişi güncellenemedi. Yeniden dene.",
+    "session_limit_reached": "Bu çalışma alanında {{limit}} sohbet sınırına ulaşıldı. Sohbet Geçmişi'nden gereksiz bir sohbeti silip yeniden dene.",
+    "delete_session": "Sohbeti sil",
+    "new_chat_select_document_title": "Yeni sohbet için belge seç",
+    "new_chat_select_document_desc": "Birden fazla belge açık. Bu sohbetin hangi belge altında gruplandırılacağını seç.",
+    "new_chat_general_option": "Genel (bir belgeye bağlı değil)",
+    "current_badge": "Geçerli",
+    "search_history": "Sohbetlerde veya dosyalarda ara…",
+    "no_matching_history": "Eşleşen sohbet yok",
+    "rename_session": "Sohbeti yeniden adlandır",
+    "move_session": "Belgeyi değiştir",
+    "move_session_title": "Sohbeti belgeye taşı",
+    "move_session_desc": "Bu sohbetin hangi belge altında yer alacağını seç.",
+    "clear_group": "Grubu temizle",
+    "clear_group_confirm_title": "Bu gruptaki sohbetler silinsin mi?",
+    "clear_group_confirm_desc": "“{{name}}” altındaki {{count}} sohbet silinecek.",
+    "section_missing": "Bölüm değişti. Yeniden seç.",
+    "pin": "Bu sohbete sabitle",
+    "unpin": "Sabitlemeyi kaldır ve bir kez gönder",
+    "entire_document": "Belgenin tamamı",
+    "use_answer": "Yanıtı kullan",
+    "answer_caret": "İmlecin bulunduğu yere ekle",
+    "answer_append": "Belgenin sonuna ekle",
+    "answer_draft": "Markdown taslağı olarak aç",
+    "answer_quote": "Sonraki mesajda alıntıla",
+    "edit_conflict": "Değişiklik uygulanamadı. Belge ile seçimin değişmediğinden ve düzenlenebilir olduğundan emin ol.",
+    "rewrite": "Yapay zekâ ile yeniden yaz",
+    "rewrite_hint": "Yalnızca seçili Markdown metni gönderilir. Uygulamadan önce değişiklikleri gözden geçir.",
+    "rewrite_polish": "İyileştir",
+    "rewrite_shorten": "Kısalt",
+    "rewrite_expand": "Genişlet",
+    "rewrite_translate": "Çevir",
+    "rewrite_custom": "Özel",
+    "target_language": "Hedef dil",
+    "instruction": "İstediğin değişiklikleri açıkla",
+    "rewrite_failed": "Tam bir sonuç alınamadı. Yeniden dene.",
+    "generate": "Önizleme oluştur",
+    "insert_below": "Altına ekle",
+    "replace_selection": "Seçimi değiştir",
+    "manual_only": "Yalnızca elle",
+    "complete_now": "Şimdi öner",
+    "pause_auto": "Bu pencerede otomatik önerileri duraklat",
+    "resume_auto": "Otomatik önerileri sürdür",
+    "connection": "Bağlantı",
+    "default_connection": "Varsayılan bağlantı",
+    "new_connection": "Bağlantı ekle",
+    "remove_connection": "Bu bağlantı ve kimlik bilgileri silinsin mi?",
+    "connection_name": "Bağlantı adı",
+    "test_model": "Modeli test et",
+    "test_hint": "Tıkladığında kısa bir test mesajı gönderilir. Ücret alınabilir.",
+    "test_success": "Model başarıyla yanıt verdi",
+    "test_failed": "Geçerli yanıt alınamadı. Modeli ve API protokolünü kontrol et.",
+    "local": "Yerel",
+    "remote": "Uzak",
+    "change_endpoint": "Hizmet değiştirilsin mi?",
+    "endpoint_warning": "Bir sonraki isteğin sohbet geçmişini ve ekli içeriği {{address}} adresine gönderebilir.",
+    "switch_model": "Modeli değiştir",
+    "quote_to_ai": "Yapay zekâya alıntı gönder"
+  },
+  "capricorn": {
+    "heading": {
+      "collapseSection": "Bölümü daralt",
+      "expandSection": "Bölümü genişlet"
+    },
+    "blockTypeMenu": {
+      "title": "Dönüştür",
+      "multiple": "{{count}} bloğu dönüştür",
+      "search": "Blok türü ara…",
+      "noResults": "Eşleşen blok türü yok",
+      "group": {
+        "text": "Metin",
+        "list": "Listeler",
+        "source": "Kaynak"
+      },
+      "hint": "↑↓ Seç · Enter Dönüştür · Esc Vazgeç",
+      "reason": {
+        "readOnly": "Bu belge düzenlenemez.",
+        "unsupported": "Seçim, dönüştürülemeyen bir blok içeriyor.",
+        "containers": "Birleştirmek için aynı kapsayıcı içinde art arda bloklar seç.",
+        "html": "İçerik, tek başına bir HTML kaynak bloğu olmalı.",
+        "math": "Formül, bu kaynağın sınırlayıcılarını veya sınırdaki boş satırları koruyamaz.",
+        "stale": "Seçili bloklar değişti. Menüyü yeniden aç."
+      }
+    },
+    "blockHandle": {
+      "convertOrMove": "Dönüştürmek için tıkla · Taşımak için sürükle",
+      "convert": "{{target}} öğesini dönüştür",
+      "kind": {
+        "block": "blok",
+        "blockquote": "alıntı",
+        "code": "kod",
+        "footnote": "dipnot",
+        "frontmatter": "ön madde",
+        "heading1": "başlık 1",
+        "heading2": "başlık 2",
+        "heading3": "başlık 3",
+        "heading4": "başlık 4",
+        "heading5": "başlık 5",
+        "heading6": "başlık 6",
+        "horizontalRule": "ayırıcı",
+        "html": "HTML",
+        "listBullet": "madde işaretli liste öğesi",
+        "listOrdered": "numaralı liste öğesi",
+        "listTask": "görev listesi öğesi",
+        "math": "matematik",
+        "mermaid": "Mermaid diyagramı",
+        "paragraph": "paragraf",
+        "rawMarkdown": "ham Markdown",
+        "reference": "referans",
+        "table": "tablo"
+      },
+      "moveOrSelect": "{{target}} öğesini taşı veya seç",
+      "select": "{{target}} öğesini seç"
+    },
+    "selection": {
+      "selectAllHint": "Belgenin tamamını seçmek için {{shortcut}} tuşuna yeniden bas",
+      "selectAllTableHint": "Tablonun tamamını seçmek için {{shortcut}} tuşuna yeniden bas"
+    },
+    "selectionToolbar": {
+      "label": "Metin biçimlendirme",
+      "bold": "Kalın",
+      "italic": "İtalik",
+      "strike": "Üstü çizili",
+      "highlight": "Vurgu",
+      "link": "Bağlantı ekle",
+      "clear": "Biçimlendirmeyi temizle",
+      "singleBlockLink": "Bağlantı eklemek için tek bir blok içinde metin seç."
+    },
+    "placeholder": {
+      "default": "'/' yazarak komutları aç",
+      "startup": "Yazmaya başla veya başlık ve liste eklemek için / yaz."
+    },
+    "clipboard": {
+      "copied_markdown": "Markdown olarak kopyalandı",
+      "cut_markdown": "Markdown olarak kesildi",
+      "retained": "Kopyalandı. Özgün içerik korundu.",
+      "failed": "Panoya yazılamadı. Özgün içerik korundu."
+    },
+    "livePreview": {
+      "largeDeferred": "Büyük önizleme duraklatıldı. Kaynak kodun tamamı kullanılabilir.",
+      "renderLarge": "Büyük önizlemeyi oluştur (biraz sürebilir)",
+      "actions": "{{kind}} blok işlemleri",
+      "copied": "Kaynak kopyalandı",
+      "copy": "Kaynağı kopyala",
+      "copying": "Kaynak kopyalanıyor…",
+      "done": "Bitti",
+      "empty": "Önizleme için kaynak kodunu girin",
+      "updating": "Önizleme güncelleniyor…",
+      "previous": "Son önizleme gösteriliyor.",
+      "editSource": "Kaynağı düzenle",
+      "editSourceForKind": "{{kind}} kaynağını düzenle",
+      "hideSource": "Kaynağı gizle",
+      "kind": {
+        "html": "HTML",
+        "math": "Matematik",
+        "mermaid": "Mermaid"
+      },
+      "preview": "{{kind}} önizlemesi",
+      "retryCopy": "Kaynağı kopyalamayı yeniden dene",
+      "sourceEditor": "{{kind}} kaynak düzenleyicisi"
+    },
+    "sourceFallback": {
+      "longLine": "Kaynak görünümün hızlı kalması için çok uzun satırlar yatay kaydırılır.",
+      "loading": "Kaynak görünümü hazırlanıyor…",
+      "truncated": "Kaynak görünümün tamamı yüklenirken yalnızca ilk bölüm gösteriliyor.",
+      "failed": "Kaynak düzenleyicisi yüklenemedi."
+    },
+    "reference": {
+      "label": "Referans etiketi",
+      "optionalTitle": "İsteğe bağlı başlık",
+      "invalidField": "Geçerli bir Markdown referans değeri gir."
+    },
+    "link": {
+      "title": "Başlık",
+      "markdown": "Markdown'u düzenle",
+      "remove": "Bağlantıyı kaldır",
+      "copy": "Adresi kopyala",
+      "copyFailed": "Adres kopyalanamadı.",
+      "sharedReference": "Adres ve başlık değişiklikleri bu referansı kullanan tüm bağlantılara uygulanır.",
+      "open": "Bağlantıyı aç",
+      "actions": "Bağlantı işlemleri",
+      "edit": "Bağlantıyı düzenle",
+      "text": "Metin",
+      "address": "Adres",
+      "save": "Bağlantıyı kaydet",
+      "cancel": "İptal",
+      "invalidAddress": "Geçerli bir bağlantı adresi gir."
+    },
+    "image": {
+      "unavailable": "Görsel kullanılamıyor",
+      "loading": "Görsel yükleniyor…",
+      "edit": "Adresi düzenle",
+      "actions": "Görsel işlemleri",
+      "properties": "Görseli düzenle",
+      "address": "Görsel URL'si",
+      "alt": "Alternatif metin",
+      "title": "Başlık",
+      "insert": "Görsel ekle",
+      "save": "Değişiklikleri kaydet",
+      "cancel": "İptal",
+      "copy": "Görsel adresini kopyala",
+      "copyFailed": "Görsel adresi kopyalanamadı.",
+      "invalidAddress": "Geçerli bir görsel URL'si veya göreli yol gir.",
+      "saveFailed": "Değişiklikler kaydedilemedi. Taslağın korundu.",
+      "resize": "Görseli yeniden boyutlandır",
+      "width": "Genişlik (px)",
+      "height": "Yükseklik (px)",
+      "applySize": "Boyutu uygula",
+      "fitWidth": "Genişliğe sığdır",
+      "widthRange": "Genişlik {{min}}–{{max}} px arasında bir tam sayı olmalıdır",
+      "resetSize": "Otomatik boyutu geri yükle",
+      "remove": "Görseli kaldır"
+    },
+    "autocomplete": {
+      "commands": "Komutlar",
+      "group": {
+        "common": "Sık kullanılanlar",
+        "moreHeadings": "Diğer başlıklar",
+        "text": "Metin",
+        "insert": "Ekle"
+      },
+      "loading": "Komutlar yükleniyor…",
+      "noResults": "Eşleşen komut yok"
+    },
+    "preview": {
+      "retry": "Yeniden dene",
+      "html": {
+        "error": "Bu HTML bloğu görüntülenemedi.",
+        "label": "HTML önizlemesi",
+        "rendering": "HTML işleniyor…"
+      },
+      "math": {
+        "displayLabel": "Blok formülü — {{formula}}",
+        "empty": "Boş formül",
+        "error": "Bu formül görüntülenemedi.",
+        "inlineLabel": "Satır içi formül — {{formula}}",
+        "rendering": "Formül işleniyor…"
+      },
+      "mermaid": {
+        "error": "Bu Mermaid diyagramı görüntülenemedi.",
+        "label": "Mermaid diyagramı önizlemesi",
+        "rendering": "Mermaid işleniyor…"
+      }
+    },
+    "editor": {
+      "loading": "Capricorn düzenleyici yükleniyor",
+      "opening": "Belge açılıyor",
+      "load_failed": "Capricorn düzenleyici yüklenemedi",
+      "preparation_failed": "Arka planda belge hazırlama başarısız oldu. Lütfen yeniden dene."
+    },
+    "snippets": {
+      "title": "Parçacık ekle",
+      "search": "Parçacıklarda ara…",
+      "manage": "Parçacıkları yönet…",
+      "blank": "Yeni boş blok",
+      "stale": "Ekleme noktası değişti. Lütfen seçiciyi yeniden açın."
+    },
+    "table": {
+      "actions": "Tablo işlemleri",
+      "alignment": "Sütun hizalaması",
+      "copy": "Kopyala",
+      "cut": "Kes",
+      "paste": "Yapıştır",
+      "selectAll": "Tümünü seç",
+      "action": {
+        "column": "Sütun işlemleri",
+        "columnAt": "{{index}}. sütun işlemleri",
+        "row": "Satır işlemleri",
+        "rowAt": "{{index}}. satır işlemleri"
+      },
+      "addColumnAfter": "Sağa sütun ekle",
+      "addColumnBefore": "Sola sütun ekle",
+      "addRowAfter": "Aşağıya satır ekle",
+      "addRowBefore": "Yukarıya satır ekle",
+      "alignCenter": "Sütunu ortala",
+      "alignLeft": "Sütunu sola hizala",
+      "alignNone": "Sütun hizalamasını temizle",
+      "alignRight": "Sütunu sağa hizala",
+      "deleteColumn": "Geçerli sütunu sil",
+      "deleteRow": "Geçerli satırı sil",
+      "deleteTable": "Tabloyu sil",
+      "duplicateRow": "Satırı çoğalt",
+      "duplicateColumn": "Sütunu çoğalt",
+      "moveRowUp": "Satırı yukarı taşı",
+      "moveRowDown": "Satırı aşağı taşı",
+      "moveColumnLeft": "Sütunu sola taşı",
+      "moveColumnRight": "Sütunu sağa taşı",
+      "selectRow": "Satırı seç",
+      "selectColumn": "Sütunu seç",
+      "dragRow": "Sıralamak için satırı sürükle",
+      "dragColumn": "Sıralamak için sütunu sürükle",
+      "dragRowPosition": "{{from}} satırını {{to}} konumuna taşı",
+      "dragColumnPosition": "{{from}} sütununu {{to}} konumuna taşı",
+      "movedRow": "Satır {{position}} konumuna taşındı",
+      "movedColumn": "Sütun {{position}} konumuna taşındı"
+    },
+    "emoji": {
+      "title": "Emoji",
+      "search": "Emoji ara…",
+      "skinTone": "Ten tonu",
+      "categories": "Kategoriler",
+      "results": "Arama sonuçları",
+      "loading": "Emojiler yükleniyor…",
+      "failed": "Emojiler yüklenemedi.",
+      "retry": "Yeniden dene",
+      "noResults": "Eşleşen emoji yok",
+      "hint": "Ok tuşlarıyla gezin · Enter ile ekleyin",
+      "category": {
+        "-1": "Son kullanılanlar",
+        "0": "Yüzler ve duygular",
+        "1": "İnsanlar ve vücut",
+        "3": "Hayvanlar ve doğa",
+        "4": "Yiyecek ve içecek",
+        "5": "Seyahat ve yerler",
+        "6": "Etkinlikler",
+        "7": "Nesneler",
+        "8": "Semboller",
+        "9": "Bayraklar"
+      },
+      "tone": {
+        "0": "✋ Varsayılan",
+        "1": "✋🏻 Açık",
+        "2": "✋🏼 Orta açık",
+        "3": "✋🏽 Orta",
+        "4": "✋🏾 Orta koyu",
+        "5": "✋🏿 Koyu"
+      }
+    },
+    "callout": {
+      "note": "Not",
+      "tip": "İpucu",
+      "important": "Önemli",
+      "warning": "Uyarı",
+      "caution": "Dikkat"
+    },
+    "codeBlock": {
+      "actions": "Kod bloğu işlemleri",
+      "copied": "Kod kopyalandı",
+      "copy": "Kodu kopyala",
+      "copying": "Kod kopyalanıyor…",
+      "editor": "Kod bloğu düzenleyicisi",
+      "invalidLanguage": "Dil adında boşluk veya kod bloğu ayıracı kullanmayın.",
+      "languages": "Kod bloğu dilleri",
+      "language": "Kod bloğu dili",
+      "noMatchingLanguage": "Eşleşen dil yok",
+      "plainText": "Düz metin",
+      "pressEnterToUse": "“{{language}}” dilini kullanmak için Enter tuşuna basın",
+      "retryCopy": "Kodu kopyalamayı yeniden dene",
+      "useMermaidBlock": "Mermaid diyagramları için Mermaid bloğu kullanın."
+    },
+    "codeMirror": {
+      "all": "tümü",
+      "byWord": "tam sözcük",
+      "close": "kapat",
+      "completions": "Tamamlamalar",
+      "controlCharacter": "Denetim karakteri",
+      "currentMatch": "geçerli eşleşme",
+      "find": "Bul",
+      "foldedCode": "katlanmış kod",
+      "foldedLines": "Katlanan satırlar",
+      "foldLine": "Satırı katla",
+      "go": "git",
+      "goToLine": "Satıra git",
+      "matchCase": "büyük/küçük harf duyarlı",
+      "next": "sonraki",
+      "onLine": "satırda",
+      "previous": "önceki",
+      "regexp": "düzenli ifade",
+      "replace": "değiştir",
+      "replaceAll": "tümünü değiştir",
+      "replacedMatchOnLine": "$ numaralı satırdaki eşleşme değiştirildi",
+      "replacedMatches": "$ eşleşme değiştirildi",
+      "replaceInput": "Değiştir",
+      "selectionDeleted": "Seçim silindi",
+      "to": "ile",
+      "unfold": "genişlet",
+      "unfoldedLines": "Genişletilen satırlar",
+      "unfoldLine": "Satırı genişlet"
+    },
+    "copilot": {
+      "suggestionAvailable": "Yazma önerisi var. Kabul etmek için Tab, kapatmak için Esc tuşuna basın.",
+      "suggestionText": "Yazma önerisi — {{suggestion}}"
+    },
+    "frontmatter": {
+      "addAndContinue": "Özellik ekle ve devam et",
+      "addAnother": "Ekle ve başka bir özellik gir",
+      "addListValue": "Listeye değer ekle",
+      "addProperty": "Özellik ekle",
+      "addTag": "Etiket ekle",
+      "addValue": "Değer ekle",
+      "commaSeparatedValues": "Virgülle ayrılmış değerler",
+      "deleteProperty": "{{property}} özelliğini sil",
+      "deletePropertyTitle": "Özelliği sil",
+      "done": "Bitti",
+      "editNestedYaml": "İç içe YAML verilerini kaynak modunda düzenle",
+      "editYamlSource": "YAML kaynağını düzenle",
+      "emptyValue": "boş değer",
+      "listValue": "Liste değeri {{index}}",
+      "nestedYaml": "İç içe YAML",
+      "newPropertyName": "Yeni özellik adı",
+      "newPropertyValue": "Yeni özellik değeri",
+      "noValue": "Değer yok",
+      "properties": "Özellikler",
+      "propertiesLabel": "Belge üst bilgisi özellikleri",
+      "propertyName": "Özellik adı — {{property}}",
+      "propertyNamePlaceholder": "Özellik adı",
+      "propertyType": "Özellik türü",
+      "propertyTypeTitle": "Özellik türü — {{type}}",
+      "propertyValue": "{{property}} değeri",
+      "removeValue": "{{value}} değerini kaldır",
+      "showProperties": "Özellikleri göster",
+      "showPropertyEditor": "Özellik düzenleyicisini göster",
+      "sourceEditor": "Belge üst bilgisi YAML kaynağı",
+      "tagValue": "Etiket {{index}}",
+      "type": {
+        "checkbox": "Onay kutusu",
+        "date": "Tarih",
+        "list": "Liste",
+        "number": "Sayı",
+        "tags": "Etiketler",
+        "text": "Metin"
+      },
+      "valuePlaceholder": "Değer"
+    },
+    "task": {
+      "markComplete": "Görevi tamamlandı olarak işaretle",
+      "markIncomplete": "Görevi tamamlanmadı olarak işaretle"
+    }
+  },
+  "inline_insert": {
+    "insert_link": "Bağlantı ekle",
+    "edit_link": "Bağlantıyı düzenle",
+    "insert_image": "Görsel ekle",
+    "edit_image": "Görseli düzenle",
+    "address": "Adres",
+    "text": "Metin",
+    "alt": "Açıklama",
+    "optional": "İsteğe bağlı",
+    "choose_image": "Yerel görsel seç…",
+    "change": "Değiştir",
+    "replace_image": "Görseli değiştir",
+    "edit_alt": "Açıklamayı düzenle",
+    "remove": "Kaldır",
+    "unlink": "Bağlantıyı kaldır",
+    "insert": "Ekle",
+    "save": "Kaydet",
+    "close": "Kapat",
+    "inserting": "Ekleniyor…",
+    "open": "Bağlantıyı aç",
+    "copy": "Adresi kopyala",
+    "invalid_address": "Geçerli bir adres veya dosya yolu gir.",
+    "local_error": "Bu görsel seçilemedi. Yeniden dene.",
+    "insert_error": "Eklenemedi. Girdiğin içerik korundu.",
+    "open_error": "Bu bağlantı açılamadı.",
+    "copy_error": "Bu adres kopyalanamadı.",
+    "single_block": "Yalnızca tek paragraf veya tablo hücresi içinde metin seç."
+  },
+  "history": {
+    "title": "Yerel geçmiş",
+    "description": "Değişiklikleri incele ve bir sürümü kaydedilmemiş taslak olarak geri yükle.",
+    "enabled": "Yerel geçmişi etkinleştir",
+    "enabled_description": "MarkFlowy'de açılan belgelerin sürümlerini sakla. Bu kapalıyken kaydedilmemiş taslak koruması devam eder.",
+    "retention": "Olağan geçmiş: 30 gün, belge başına en fazla 100 sürüm, 1 GB hedef bütçe. Kaydedilmemiş taslaklar ve etkin düzenleme oturumları korunur.",
+    "count": "{{count}} sürüm",
+    "clear_title": "Saklanan geçmişi yönet",
+    "clear_description": "Dosyalarınızı veya kaydedilmemiş taslaklarınızı silmeden geçmişi sil. Özellik etkinken yeni değişiklikler yeni geçmiş oluşturabilir.",
+    "clear_workspace": "Geçerli çalışma alanı geçmişini sil",
+    "clear_loose": "Bağımsız belge geçmişini sil",
+    "clear_all": "Tüm çalışma alanı geçmişini sil",
+    "clear_confirm": "{{count}} sürüm kalıcı olarak silinsin mi? Paylaşılmayan en fazla {{size}} MB içerik geri kazanılabilir. Dosyalar ve kaydedilmemiş taslaklar korunur.",
+    "all_workspaces": "Tüm çalışma alanları ve bağımsız belgeler",
+    "loose": "Bağımsız belgeler",
+    "delete": "Geçmişi sil",
+    "empty": "Henüz geçmiş yok.",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "before": "Değişikliklerden önce",
+    "after": "En son sonuç",
+    "refresh": "Yeni değişiklikler var · karşılaştırmayı yenile",
+    "loading": "Karşılaştırma yükleniyor…",
+    "compare_failed": "Karşılaştırma yüklenemedi. Özgün metin gösteriliyor; bu sürümü yine de geri yükleyebilirsiniz.",
+    "select": "Değişikliklerini incelemek için bir sürüm seç.",
+    "restore_before": "Değişikliklerden önceki duruma dön",
+    "restore": "Bu sürümü geri yükle",
+    "merging": "Değişiklikler gruplandırılıyor",
+    "kind_save": "Kaydedildi",
+    "kind_external": "Harici değişiklikler",
+    "kind_ai": "AI düzenlemesi",
+    "kind_checkpoint": "Taslak kontrol noktası",
+    "kind_restore": "Geri yüklemeden önce",
+    "kind_discard": "Atmadan önce",
+    "kind_overwrite": "Üzerine yazmadan önce",
+    "kind_autosave": "Otomatik kaydedildi",
+    "kind_opened": "Başlangıç sürümü",
+    "protected": "Taslak korundu",
+    "pending": "Taslak korunuyor…",
+    "failed": "Taslak koruması başarısız",
+    "paused": "Taslak geri yüklendi · elle kaydet",
+    "large": "Büyük belge: özgün metin gösteriliyor.",
+    "compare_current": "Geçerli taslakla karşılaştır",
+    "compare_version": "Başka bir sürümle karşılaştır",
+    "compare_batch": "Önce / sonra karşılaştır",
+    "snapshot": "Seçili sürüm",
+    "current": "Geçerli taslak",
+    "versions": "Sürümler",
+    "split": "Bölünmüş görünüm",
+    "unified": "Birleşik görünüm",
+    "full_context": "Tam bağlamı göster",
+    "previous_change": "Önceki değişiklik",
+    "next_change": "Sonraki değişiklik",
+    "no_changes": "Fark yok",
+    "change_position": "{{current}} / {{total}} değişiklik",
+    "added_lines": "Eklenen satırlar: {{count}}",
+    "removed_lines": "Kaldırılan satırlar: {{count}}",
+    "unchanged_lines": "$ değişmeyen satır · genişletmek için tıkla",
+    "retry": "Korumayı yeniden dene",
+    "coarse": "Farklar hesaplama bütçesi içinde basitleştirildi; tam metin korunur.",
+    "compute_large": "Büyük belge farklarını hesapla",
+    "deleted": "{{count}} geçmiş sürümü silindi.",
+    "kind_write-pending": "Kesintiye uğrayan dosya yazma",
+    "budget_limited": "Geçmiş depolama hedef bütçesine ulaştı. Otomatik kontrol noktaları ve yeni AI oturumları duraklatıldı; taslak koruması ve güvenlik kopyaları sürüyor. Devam etmek için gereksiz geçmişi silin.",
+    "kind_recovered-save": "Kurtarılan kayıt"
+  },
+  "document_preview": {
+    "html_title": "HTML önizlemesi",
+    "pdf_title": "PDF okuyucu",
+    "refresh": "Yenile",
+    "run_scripts": "Betikleri çalıştır",
+    "loading": "Yükleniyor…",
+    "load_failed": "Bu dosya yüklenemedi.",
+    "retry": "Yeniden dene",
+    "resources_blocked": "Kaynaklar yüklenmedi",
+    "resource_folder_hint": "Bu belgeyi ve kaynaklarını içeren klasörü çalışma alanı olarak açın, ardından önizlemeyi yenileyin.",
+    "resource_errors": {
+      "not_found": "Dosya bulunamadı.",
+      "permission_denied": "Bu dosyayı okuma izni reddedildi.",
+      "outside_root": "Bu belgenin klasörü veya çalışma alanı dışında.",
+      "too_large": "Kaynak veya genişletilmiş önizleme boyut sınırını aşıyor.",
+      "unsupported": "Desteklenmeyen kaynak türü veya URL.",
+      "invalid_css": "Bu stil sayfası ayrıştırılamadı.",
+      "resource_limit": "Döngüsel içe aktarma veya kaynak sayısı/derinlik sınırına ulaşıldı.",
+      "read_failed": "Bu kaynak okunamadı."
+    },
+    "previous_page": "Önceki sayfa",
+    "next_page": "Sonraki sayfa",
+    "page": "Sayfa numarası",
+    "zoom_out": "Uzaklaştır",
+    "zoom_in": "Yakınlaştır",
+    "fit_width": "Genişliğe sığdır",
+    "search": "PDF'te ara",
+    "previous_match": "Önceki eşleşme",
+    "next_match": "Sonraki eşleşme",
+    "password_required": "PDF parolasını girin",
+    "password_incorrect": "Parola yanlış. Yeniden deneyin.",
+    "unlock": "Kilidi aç",
+    "cancel": "İptal"
+  },
+  "snippets": {
+    "library": "Parçacık kitaplığı",
+    "description": "Formülleri, diyagramları ve kodu yerel çalışma alanlarında yeniden kullan.",
+    "kind": "Tür",
+    "kinds": {
+      "math": "Matematik",
+      "mermaid": "Mermaid",
+      "code": "Kod"
+    },
+    "search": "Parçacıklarda ara…",
+    "new": "Yeni parçacık",
+    "copy": "Çoğalt",
+    "copyCustom": "Özel olarak kopyala",
+    "copySuffix": "(kopya)",
+    "show": "Göster",
+    "hide": "Gizle",
+    "hidden": "Gizli",
+    "delete": "Sil",
+    "deleteTitle": "“{{title}}” silinsin mi?",
+    "builtin": "Yerleşik",
+    "custom": "Özel",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "name": "Ad",
+    "language": "Kod dili",
+    "languagePlaceholder": "örn. typescript; düz metin için boş bırakın",
+    "source": "Kaynak",
+    "sourceHelp": "Yalnızca kaynağı girin, dış ``` veya $$ sınırlayıcıları olmadan. Metin ve boşluklar olduğu gibi eklenir; değişkenler genişletilmez.",
+    "save": "Kaydet",
+    "discard": "At",
+    "unsavedTitle": "Parçacık değişiklikleri kaydedilsin mi?",
+    "unsavedDescription": "Bu parçacıktan ayrılmadan önce değişikliklerinizi kaydedin veya atın.",
+    "loadError": "Parçacıklar yüklenemedi",
+    "saveError": "Değişiklikler kaydedilemedi",
+    "retry": "Yeniden dene",
+    "noResults": "Eşleşen parçacık yok",
+    "conflict": "Kitaplık başka bir pencerede değişti. Taslağınız korundu. Yeni parçacık olarak çoğaltın veya taslağı atıp özgünü yeniden seçin.",
+    "preview": "Önizleme",
+    "previewAgain": "Önizlemeyi yenile",
+    "previewStale": "Kaynak değişti. Önizlemeyi yenileyin.",
+    "previewError": "Önizleme kullanılamıyor. Kaynağı yine de kaydedebilirsiniz.",
+    "builtins": {
+      "math-fraction": "Kesir",
+      "math-root": "Karekök",
+      "math-sum": "Toplam",
+      "math-matrix": "Matris",
+      "mermaid-flow": "Akış şeması",
+      "mermaid-sequence": "Sıra diyagramı",
+      "mermaid-class": "Sınıf diyagramı",
+      "mermaid-state": "Durum diyagramı",
+      "code-json": "JSON nesnesi",
+      "code-typescript": "TypeScript işlevi",
+      "code-python": "Python işlevi",
+      "code-bash": "Bash betiği"
+    }
+  },
+  "pdf_export": {
+    "title": "PDF Dışa Aktar",
+    "description": "Bilgisayarınızdaki Chrome, Chromium veya Edge'i kullanır.",
+    "method_description": "Bu belgenin PDF olarak nasıl dışa aktarılacağını seçin.",
+    "method": "Dışa aktarma yöntemi",
+    "method_browser": "Tarayıcıyla dışa aktarma",
+    "method_native": "Uygulama içi dışa aktarma",
+    "native_hint": "Tarayıcı kurulumu gerekmez. Başlık yer imlerini destekler.",
+    "native_ready": "Uygulama içinde dışa aktarmaya hazır.",
+    "paper_size": "Kağıt boyutu",
+    "body_size": "Gövde yazı boyutu",
+    "match_editor": "Düzenleyiciyle aynı",
+    "orientation": "Yön",
+    "portrait": "Dikey",
+    "landscape": "Yatay",
+    "include_outline": "Başlık yer imlerini dahil et",
+    "outline_hint": "Belge başlıklarını gezilebilir bir PDF ana hattına dönüştür. Başlığı olmayan belgelerde yer imi olmaz.",
+    "export": "PDF Dışa Aktar",
+    "print": "Yazdır…",
+    "exporting": "PDF dışa aktarılıyor…",
+    "success": "PDF şuraya kaydedildi: {{path}}.",
+    "failed": "PDF dışa aktarma başarısız oldu. Belgeniz korundu.",
+    "image_warning": "{{count}} görsel yüklenemedi. Dışa aktarılan PDF'i kontrol edin.",
+    "browser_check_failed": "Tarayıcı algılama başarısız oldu. Lütfen yeniden deneyin.",
+    "cancelled": "PDF dışa aktarma iptal edildi.",
+    "system_print": "Sistem yazdırma…",
+    "system_print_hint": "Sistem yazdırma da kullanılabilir. Yazdırma iletişim kutusundan PDF olarak kaydetmek başlık yer imlerini garanti etmez.",
+    "browser": {
+      "error_details": "Hata ayrıntıları",
+      "checking": "PDF dışa aktarma tarayıcısı denetleniyor…",
+      "ready": "Tarayıcı {{version}} hazır.",
+      "not_found": "Uyumlu PDF dışa aktarma tarayıcısı bulunamadı.",
+      "incompatible": "Tarayıcı sürümü, başlık yer imleriyle PDF dışa aktarmayı desteklemiyor.",
+      "settings_hint": "Burada yüklü bir Chrome, Chromium veya Edge tarayıcısı seçin."
+    }
+  },
+  "file_deletion": {
+    "permanent_title": "“{{name}}” kalıcı olarak silinsin mi?",
+    "trash_title": "“{{name}}” çöp kutusuna taşınsın mı?",
+    "permanent_action": "Kalıcı olarak sil",
+    "trash_action": "Çöp kutusuna taşı",
+    "counting": "Sayılıyor…",
+    "counts": "{{files}} dosya · {{folders}} alt klasör",
+    "files_only": "{{files}} dosya",
+    "folders_only": "{{folders}} alt klasör",
+    "short_scope": "Gizli ve hariç tutulan öğeleri içerir",
+    "short_partial": "En az {{files}} dosya · {{folders}} alt klasör",
+    "partial_hint": "Sayım tamamlanmadı. Daha fazla öğe olabilir.",
+    "empty": "Boş klasör",
+    "symlink": "Yalnızca bağlantı kaldırılır. Hedefi etkilenmez.",
+    "count_failed": "İçerik sayılamadı. Yeniden deneyin.",
+    "permanent_warning": "Kalıcı silme geri alınamaz."
+  }
+}

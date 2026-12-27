@@ -1,0 +1,89 @@
+{
+  "editor": {
+    "common": {
+      "loading": "Yükleniyor",
+      "accept": "Onayla"
+    },
+    "image": {
+      "source": "Kaynak",
+      "sourcePlaceholder": "Bir görsel bağlantısı veya yolu gir",
+      "embeddedSource": "Gömülü görsel",
+      "replaceSource": "Değiştir",
+      "replaceSourcePlaceholder": "Değiştirilecek bağlantı, yol veya veri URL'si yapıştır",
+      "alt": "Alternatif metin",
+      "altPlaceholder": "Bu görseli açıkla",
+      "referenceLabel": "Referans etiketi",
+      "referenceLabelPlaceholder": "Bir referans etiketi gir",
+      "cancel": "İptal",
+      "apply": "Uygula",
+      "saving": "Kaydediliyor...",
+      "updateError": "Görsel kaynağı güncellenemedi. Yeniden dene.",
+      "emptyTitle": "Görsel kaynağı yok",
+      "emptyDescription": "Eklemek için tıkla",
+      "errorTitle": "Görsel kullanılamıyor",
+      "errorDescription": "Kaynağı düzenlemek için tıkla"
+    },
+    "table": {
+      "insertColumnAfter": "Sağa sütun ekle",
+      "insertColumnBefore": "Sola sütun ekle",
+      "insertRowAfter": "Aşağıya satır ekle",
+      "insertRowBefore": "Yukarıya satır ekle",
+      "alignLeft": "Sola hizala",
+      "alignCenter": "Ortala",
+      "alignRight": "Sağa hizala",
+      "deleteColumn": "Sütunu sil",
+      "deleteRow": "Satırı sil"
+    },
+    "codemirror": {
+      "searchInputPlaceholder": "Dil gir",
+      "frontMatterPlaceholder": "YAML ön bilgisini gir"
+    },
+    "ai": {
+      "generate": "Metin Oluştur",
+      "stop": "Durdur",
+      "retry": "Yeniden dene",
+      "regenerate": "Yeniden oluştur",
+      "preview": "Önizleme",
+      "error": "Hata oluştu",
+      "prompt": "İstem"
+    },
+    "toolbar": {
+      "undo": "Geri al",
+      "redo": "Yinele",
+      "separator": "Ayırıcı Ekle",
+      "blockquote": "Alıntı",
+      "bold": "Kalın",
+      "italic": "İtalik",
+      "codeText": "Kod Metni",
+      "codeBlock": "Kod Bloğu",
+      "heading": "Başlık",
+      "bulletList": "Madde İşaretli Liste",
+      "orderedList": "Numaralı Liste",
+      "taskList": "Görev Listesi"
+    },
+    "slashMenu": {
+      "searchPlaceholder": "Menü öğelerinde ara...",
+      "noResults": "Sonuç yok",
+      "image": "Görsel",
+      "toNavigate": "gezinmek için",
+      "toSelect": "seçmek için",
+      "toCancel": "iptal etmek için"
+    },
+    "blockType": {
+      "delete": "Sil",
+      "paragraph": "Paragraf",
+      "heading": "Başlık {{level}}",
+      "codeBlock": "Kod Bloğu",
+      "blockquote": "Alıntı",
+      "bulletList": "Madde İşaretli Liste",
+      "orderedList": "Numaralı Liste",
+      "taskList": "Görev Listesi",
+      "transformTo": "Dönüştür"
+    },
+    "blockTypeGroup": {
+      "text": "Metin",
+      "list": "Liste",
+      "other": "Diğer"
+    }
+  }
+}

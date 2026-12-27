@@ -170,6 +170,7 @@ vi.mock('@/helper/logger', () => ({
 }))
 
 vi.mock('@/i18n', () => ({
+  isInitialized: () => true,
   useTranslation: () => ({ t: translate }),
 }))
 

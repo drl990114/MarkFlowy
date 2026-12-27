@@ -231,6 +231,7 @@
     "search": "Tìm kiếm",
     "bookmarks": "Dấu trang",
     "leftDock": "Thanh bên trái",
+    "open_containing_folder": "Mở thư mục chứa tệp trong thanh bên",
     "rightDock": "Thanh bên phải",
     "table_of_contents": "Mục lục",
     "heading_numbering": "Bật/tắt đánh số tiêu đề trong tài liệu",
@@ -594,7 +595,8 @@
         "label": "Khác",
         "language": {
           "label": "Ngôn ngữ",
-          "desc": "Đặt ngôn ngữ của ứng dụng."
+          "desc": "Đặt ngôn ngữ của ứng dụng.",
+          "load_failed": "Đã lưu tùy chọn ngôn ngữ nhưng không thể tải ngôn ngữ này. MarkFlowy sẽ thử lại vào lần khởi động tiếp theo."
         },
         "file_exclude_patterns": {
           "label": "Danh sách loại trừ tệp",
@@ -819,25 +821,25 @@
         "label": "Mô hình AI"
       },
       "ChatGPT": {
-        "label": "ChatGPT",
+        "label": "OpenAI",
         "api_base": {
           "label": "Địa chỉ API",
-          "desc": "Địa chỉ API cho ChatGPT."
+          "desc": "Để trống để dùng địa chỉ mặc định. Thêm đường dẫn nếu cần, ví dụ /v1."
         },
         "api_key": {
           "label": "Khóa API",
-          "desc": "Khóa API cho ChatGPT."
+          "desc": "Khóa API cho OpenAI."
         },
         "models": {
           "label": "Mô hình",
-          "desc": "Danh sách mô hình phân tách bằng dấu phẩy, mặc định là \"gpt-3.5-turbo, gpt-4-32k, gpt-4\""
+          "desc": "Chọn mô hình hoặc nhập ID rồi nhấn Enter. Dùng dấu phẩy để phân tách nhiều ID."
         }
       },
       "DeepSeek": {
         "label": "DeepSeek",
         "api_base": {
           "label": "Địa chỉ API",
-          "desc": "Địa chỉ API cho DeepSeek."
+          "desc": "Để trống để dùng địa chỉ mặc định hiển thị bên dưới."
         },
         "api_key": {
           "label": "Khóa API",
@@ -845,25 +847,25 @@
         },
         "models": {
           "label": "Mô hình",
-          "desc": "Danh sách mô hình phân tách bằng dấu phẩy, mặc định là \"\""
+          "desc": "Chọn mô hình hoặc nhập ID rồi nhấn Enter. Dùng dấu phẩy để phân tách nhiều ID."
         }
       },
       "Ollama": {
         "label": "Ollama",
         "api_base": {
           "label": "Địa chỉ API",
-          "desc": "Địa chỉ API cho Ollama."
+          "desc": "Để trống để dùng địa chỉ mặc định hiển thị bên dưới."
         },
         "models": {
           "label": "Mô hình",
-          "desc": "Theo mặc định, các mô hình khả dụng được tự động phát hiện nên thường không cần cấu hình. Chỉ dùng danh sách phân tách bằng dấu phẩy để tương thích hoặc làm phương án dự phòng khi không thể phát hiện."
+          "desc": "Trò chuyện và Copilot tự tìm mô hình cục bộ. Thêm mô hình yêu thích ở đây."
         }
       },
       "Google": {
         "label": "Google",
         "api_base": {
           "label": "Địa chỉ API",
-          "desc": "Địa chỉ API AI của Google."
+          "desc": "Để trống để dùng địa chỉ mặc định hiển thị bên dưới."
         },
         "api_key": {
           "label": "Khóa API",
@@ -871,10 +873,10 @@
         },
         "models": {
           "label": "Danh sách mô hình",
-          "desc": "Danh sách mô hình, phân tách bằng dấu phẩy. Giá trị mặc định là \"\""
+          "desc": "Chọn mô hình hoặc nhập ID rồi nhấn Enter. Dùng dấu phẩy để phân tách nhiều ID."
         }
       },
-      "desc": "Cấu hình mô hình AI. Khi baseUrl để trống, địa chỉ chính thức sẽ được dùng theo mặc định. Có thể dùng header của yêu cầu để cấu hình các thông tin như khóa; vui lòng tham khảo tài liệu của nhà cung cấp dịch vụ.",
+      "desc": "Cấu hình nhà cung cấp và mô hình. Trò chuyện và Copilot có thể dùng các mô hình khác nhau.",
       "chat": {
         "label": "Trò chuyện",
         "send_shortcut": {
@@ -885,6 +887,34 @@
             "shift_enter": "Shift+Enter để gửi, Enter để xuống dòng"
           }
         }
+      },
+      "provider": {
+        "fetch": "Lấy danh sách mô hình",
+        "search": "Tìm hoặc nhập ID mô hình",
+        "add": "Thêm",
+        "empty": "Không tìm thấy mô hình. Bạn có thể nhập ID thủ công.",
+        "found": "Tìm thấy {{total}} mô hình. Hãy chọn mô hình hỗ trợ trò chuyện.",
+        "limit": "Hiển thị tối đa {{limit}} kết quả. Nhập thêm để lọc.",
+        "protocol": "Giao thức API",
+        "save": "Lưu cài đặt",
+        "keep": "Đã lưu. Để trống để giữ nguyên",
+        "encrypted": "Đã mã hóa. Nhập giá trị mới để thay thế",
+        "remove": "Khóa sẽ bị xóa khi lưu",
+        "security": "Khóa API và giá trị tiêu đề được mã hóa trên thiết bị này bằng kho thông tin xác thực của hệ thống.",
+        "changed": "Lưu địa chỉ mới sẽ xóa khóa và tiêu đề cũ. Nhập lại nếu cần.",
+        "migration": "Thông tin xác thực cũ chưa được mã hóa. Hãy mở khóa kho thông tin xác thực của hệ thống rồi lưu lại.",
+        "address": "Dùng URL HTTPS không chứa thông tin đăng nhập, tham số hay đoạn neo. Có thể dùng HTTP trên localhost.",
+        "headers": "Điền đầy đủ tiêu đề và dùng tên không trùng nhau.",
+        "auth": "Kiểm tra khóa API và quyền truy cập. Bỏ khoảng trắng và tiền tố Bearer.",
+        "rateLimit": "Quá nhiều yêu cầu. Hãy thử lại sau.",
+        "unsupported": "Dịch vụ không hỗ trợ liệt kê mô hình. Kiểm tra URL hoặc nhập ID.",
+        "tooLarge": "Danh sách quá lớn. Hãy nhập ID mô hình.",
+        "timeout": "Yêu cầu hết hạn. Thử lại hoặc nhập ID.",
+        "unavailable": "Không lấy được mô hình. Kiểm tra máy chủ và URL hoặc nhập ID.",
+        "credentials": "Mở khóa kho thông tin xác thực rồi thử lại hoặc nhập lại thông tin xác thực.",
+        "stale": "Cài đặt đã thay đổi ở cửa sổ khác. Hãy mở lại nhà cung cấp.",
+        "saveFailed": "Không thể lưu. Cài đặt trước vẫn được giữ. Hãy thử lại.",
+        "presets": "Dùng mẫu có sẵn"
       }
     },
     "resetAppConf": {
@@ -1361,6 +1391,43 @@
     "pin": "Ghim vào cuộc trò chuyện này",
     "unpin": "Bỏ ghim và gửi một lần",
     "entire_document": "Toàn bộ tài liệu",
+    "use_answer": "Dùng câu trả lời",
+    "answer_caret": "Chèn tại con trỏ",
+    "answer_append": "Thêm vào cuối tài liệu",
+    "answer_draft": "Mở dưới dạng bản nháp Markdown",
+    "answer_quote": "Trích dẫn để hỏi tiếp",
+    "edit_conflict": "Không thể áp dụng. Kiểm tra xem tài liệu và vùng chọn có thay đổi hoặc ở chế độ chỉ đọc không.",
+    "rewrite": "Viết lại bằng AI",
+    "rewrite_hint": "Chỉ gửi Markdown đã chọn. Kiểm tra trước khi áp dụng.",
+    "rewrite_polish": "Trau chuốt",
+    "rewrite_shorten": "Rút gọn",
+    "rewrite_expand": "Mở rộng",
+    "rewrite_translate": "Dịch",
+    "rewrite_custom": "Tùy chỉnh",
+    "target_language": "Ngôn ngữ đích",
+    "instruction": "Mô tả thay đổi",
+    "rewrite_failed": "Kết quả chưa đầy đủ. Hãy thử lại.",
+    "generate": "Tạo bản xem trước",
+    "insert_below": "Chèn bên dưới",
+    "replace_selection": "Thay thế vùng chọn",
+    "manual_only": "Chỉ thủ công",
+    "complete_now": "Gợi ý ngay",
+    "pause_auto": "Tạm dừng gợi ý tự động trong cửa sổ này",
+    "resume_auto": "Tiếp tục gợi ý tự động",
+    "connection": "Kết nối",
+    "default_connection": "Kết nối mặc định",
+    "new_connection": "Thêm kết nối",
+    "remove_connection": "Xóa kết nối và thông tin xác thực?",
+    "connection_name": "Tên kết nối",
+    "test_model": "Kiểm tra mô hình",
+    "test_hint": "Nhấn để gửi một tin nhắn kiểm tra ngắn. Có thể mất phí.",
+    "test_success": "Mô hình đã phản hồi",
+    "test_failed": "Phản hồi không hợp lệ. Hãy kiểm tra mô hình và giao thức API.",
+    "local": "Cục bộ",
+    "remote": "Từ xa",
+    "change_endpoint": "Chuyển dịch vụ?",
+    "endpoint_warning": "Yêu cầu tiếp theo có thể gửi lịch sử và nội dung đính kèm đến {{address}}.",
+    "switch_model": "Đổi mô hình",
     "quote_to_ai": "Trích dẫn vào AI"
   },
   "capricorn": {
@@ -1468,7 +1535,8 @@
     "sourceFallback": {
       "longLine": "Các dòng rất dài sẽ cuộn ngang để chế độ xem mã nguồn luôn phản hồi nhanh.",
       "loading": "Đang chuẩn bị chế độ xem mã nguồn…",
-      "truncated": "Chỉ hiển thị đoạn trích đầu tiên trong khi chế độ xem mã nguồn đầy đủ đang tải."
+      "truncated": "Chỉ hiển thị đoạn trích đầu tiên trong khi chế độ xem mã nguồn đầy đủ đang tải.",
+      "failed": "Không tải được trình soạn thảo mã nguồn."
     },
     "reference": {
       "label": "Nhãn tham chiếu",
@@ -1528,7 +1596,24 @@
       "noResults": "Không có lệnh phù hợp"
     },
     "preview": {
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "html": {
+        "error": "Không thể hiển thị khối HTML này.",
+        "label": "Xem trước HTML",
+        "rendering": "Đang hiển thị HTML…"
+      },
+      "math": {
+        "displayLabel": "Công thức dạng khối — {{formula}}",
+        "empty": "Công thức trống",
+        "error": "Không thể hiển thị công thức này.",
+        "inlineLabel": "Công thức nội dòng — {{formula}}",
+        "rendering": "Đang hiển thị công thức…"
+      },
+      "mermaid": {
+        "error": "Không thể hiển thị sơ đồ Mermaid này.",
+        "label": "Xem trước sơ đồ Mermaid",
+        "rendering": "Đang hiển thị Mermaid…"
+      }
     },
     "editor": {
       "loading": "Đang tải trình soạn thảo Capricorn",
@@ -1581,6 +1666,138 @@
       "dragColumnPosition": "Di chuyển cột {{from}} đến vị trí {{to}}",
       "movedRow": "Đã di chuyển hàng đến vị trí {{position}}",
       "movedColumn": "Đã di chuyển cột đến vị trí {{position}}"
+    },
+    "emoji": {
+      "title": "Biểu tượng cảm xúc",
+      "search": "Tìm biểu tượng cảm xúc…",
+      "skinTone": "Màu da",
+      "categories": "Danh mục",
+      "results": "Kết quả tìm kiếm",
+      "loading": "Đang tải biểu tượng cảm xúc…",
+      "failed": "Không tải được biểu tượng cảm xúc.",
+      "retry": "Thử lại",
+      "noResults": "Không có biểu tượng cảm xúc phù hợp",
+      "hint": "Dùng phím mũi tên để di chuyển · Enter để chèn",
+      "category": {
+        "-1": "Dùng gần đây",
+        "0": "Khuôn mặt và cảm xúc",
+        "1": "Con người và cơ thể",
+        "3": "Động vật và thiên nhiên",
+        "4": "Đồ ăn và thức uống",
+        "5": "Du lịch và địa điểm",
+        "6": "Hoạt động",
+        "7": "Đồ vật",
+        "8": "Ký hiệu",
+        "9": "Cờ"
+      },
+      "tone": {
+        "0": "✋ Mặc định",
+        "1": "✋🏻 Sáng",
+        "2": "✋🏼 Hơi sáng",
+        "3": "✋🏽 Trung bình",
+        "4": "✋🏾 Hơi sẫm",
+        "5": "✋🏿 Sẫm"
+      }
+    },
+    "callout": {
+      "note": "Ghi chú",
+      "tip": "Mẹo",
+      "important": "Quan trọng",
+      "warning": "Cảnh báo",
+      "caution": "Thận trọng"
+    },
+    "codeBlock": {
+      "actions": "Thao tác với khối mã",
+      "copied": "Đã sao chép mã",
+      "copy": "Sao chép mã",
+      "copying": "Đang sao chép mã…",
+      "editor": "Trình soạn thảo khối mã",
+      "invalidLanguage": "Dùng tên ngôn ngữ không có dấu cách hoặc ký tự phân cách khối mã.",
+      "languages": "Các ngôn ngữ của khối mã",
+      "language": "Ngôn ngữ của khối mã",
+      "noMatchingLanguage": "Không có ngôn ngữ phù hợp",
+      "plainText": "Văn bản thuần",
+      "pressEnterToUse": "Nhấn Enter để dùng “{{language}}”",
+      "retryCopy": "Thử sao chép lại mã",
+      "useMermaidBlock": "Dùng khối Mermaid cho sơ đồ Mermaid."
+    },
+    "codeMirror": {
+      "all": "tất cả",
+      "byWord": "nguyên từ",
+      "close": "đóng",
+      "completions": "Gợi ý hoàn thành",
+      "controlCharacter": "Ký tự điều khiển",
+      "currentMatch": "kết quả hiện tại",
+      "find": "Tìm",
+      "foldedCode": "mã đã thu gọn",
+      "foldedLines": "Các dòng đã thu gọn",
+      "foldLine": "Thu gọn dòng",
+      "go": "đi",
+      "goToLine": "Đi đến dòng",
+      "matchCase": "phân biệt chữ hoa và chữ thường",
+      "next": "tiếp theo",
+      "onLine": "trên dòng",
+      "previous": "trước đó",
+      "regexp": "biểu thức chính quy",
+      "replace": "thay thế",
+      "replaceAll": "thay thế tất cả",
+      "replacedMatchOnLine": "đã thay thế kết quả trên dòng $",
+      "replacedMatches": "đã thay thế $ kết quả",
+      "replaceInput": "Thay thế",
+      "selectionDeleted": "Đã xóa vùng chọn",
+      "to": "đến",
+      "unfold": "mở rộng",
+      "unfoldedLines": "Các dòng đã mở rộng",
+      "unfoldLine": "Mở rộng dòng"
+    },
+    "copilot": {
+      "suggestionAvailable": "Có gợi ý viết. Nhấn Tab để chấp nhận hoặc Esc để bỏ qua.",
+      "suggestionText": "Gợi ý viết — {{suggestion}}"
+    },
+    "frontmatter": {
+      "addAndContinue": "Thêm thuộc tính và tiếp tục",
+      "addAnother": "Thêm và nhập thuộc tính khác",
+      "addListValue": "Thêm giá trị vào danh sách",
+      "addProperty": "Thêm thuộc tính",
+      "addTag": "Thêm thẻ",
+      "addValue": "Thêm giá trị",
+      "commaSeparatedValues": "Các giá trị phân cách bằng dấu phẩy",
+      "deleteProperty": "Xóa “{{property}}”",
+      "deletePropertyTitle": "Xóa thuộc tính",
+      "done": "Xong",
+      "editNestedYaml": "Chỉnh sửa YAML lồng nhau trong chế độ mã nguồn",
+      "editYamlSource": "Chỉnh sửa mã nguồn YAML",
+      "emptyValue": "giá trị trống",
+      "listValue": "Giá trị danh sách {{index}}",
+      "nestedYaml": "YAML lồng nhau",
+      "newPropertyName": "Tên thuộc tính mới",
+      "newPropertyValue": "Giá trị thuộc tính mới",
+      "noValue": "Không có giá trị",
+      "properties": "Thuộc tính",
+      "propertiesLabel": "Thuộc tính đầu tài liệu",
+      "propertyName": "Tên thuộc tính “{{property}}”",
+      "propertyNamePlaceholder": "Tên thuộc tính",
+      "propertyType": "Kiểu thuộc tính",
+      "propertyTypeTitle": "Kiểu thuộc tính “{{type}}”",
+      "propertyValue": "Giá trị của “{{property}}”",
+      "removeValue": "Xóa “{{value}}”",
+      "showProperties": "Hiện thuộc tính",
+      "showPropertyEditor": "Hiện trình chỉnh sửa thuộc tính",
+      "sourceEditor": "Mã nguồn YAML đầu tài liệu",
+      "tagValue": "Thẻ {{index}}",
+      "type": {
+        "checkbox": "Hộp kiểm",
+        "date": "Ngày",
+        "list": "Danh sách",
+        "number": "Số",
+        "tags": "Thẻ",
+        "text": "Văn bản"
+      },
+      "valuePlaceholder": "Giá trị"
+    },
+    "task": {
+      "markComplete": "Đánh dấu nhiệm vụ đã hoàn thành",
+      "markIncomplete": "Đánh dấu nhiệm vụ chưa hoàn thành"
     }
   },
   "inline_insert": {

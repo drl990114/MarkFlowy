@@ -190,7 +190,7 @@
       "description": "「{{name}}」という名前のファイルまたはフォルダーは、すでに宛先フォルダーに存在します。置き換えますか?"
     },
     "delete": {
-      "description": "「{{name}}」を削除しますか?"
+      "description": "{{something}}「{{name}}」を削除しますか？"
     },
     "trash": {
       "description": "「{{name}}」をごみ箱に移動しますか?"
@@ -231,6 +231,7 @@
     "search": "検索",
     "bookmarks": "ブックマーク",
     "leftDock": "左ドック",
+    "open_containing_folder": "ファイルのあるフォルダーをサイドバーで開く",
     "rightDock": "右ドック",
     "table_of_contents": "目次",
     "heading_numbering": "本文の見出し番号を切り替え",
@@ -519,7 +520,8 @@
         "label": "その他",
         "language": {
           "label": "言語",
-          "desc": "アプリの言語を設定します。"
+          "desc": "アプリの言語を設定します。",
+          "load_failed": "言語設定を保存しましたが、言語を読み込めませんでした。MarkFlowy は次回の起動時に再試行します。"
         },
         "file_exclude_patterns": {
           "label": "ファイル除外リスト",
@@ -741,25 +743,25 @@
     "ai": {
       "label": "AI",
       "ChatGPT": {
-        "label": "ChatGPT",
+        "label": "OpenAI",
         "api_base": {
           "label": "API ベース URL",
-          "desc": "ChatGPT の API ベース URL。"
+          "desc": "空欄で既定のアドレスを使用します。必要に応じて /v1 などのパスを含めてください。"
         },
         "api_key": {
           "label": "API キー",
-          "desc": "ChatGPT の API キー。"
+          "desc": "OpenAI の API キー。"
         },
         "models": {
           "label": "モデル一覧",
-          "desc": "モデルのリストをカンマで区切って指定します。既定は \"gpt-3.5-turbo, gpt-4-32k, gpt-4\""
+          "desc": "一覧から選択するか、モデル ID を入力して Enter を押します。複数の ID はカンマで区切ります。"
         }
       },
       "DeepSeek": {
         "label": "DeepSeek",
         "api_base": {
           "label": "API ベース URL",
-          "desc": "DeepSeek の API ベース URL。"
+          "desc": "空欄の場合は下に表示される既定のアドレスを使います。"
         },
         "api_key": {
           "label": "API キー",
@@ -767,18 +769,18 @@
         },
         "models": {
           "label": "モデル一覧",
-          "desc": "モデルのリストをカンマで区切って指定します。既定は \"\""
+          "desc": "一覧から選択するか、モデル ID を入力して Enter を押します。複数の ID はカンマで区切ります。"
         }
       },
       "Ollama": {
         "label": "Ollama",
         "api_base": {
           "label": "API ベース URL",
-          "desc": "Ollama の API ベース URL。"
+          "desc": "空欄の場合は下に表示される既定のアドレスを使います。"
         },
         "models": {
           "label": "モデル一覧",
-          "desc": "利用可能なモデルは既定で自動検出されるため、通常は追加設定は不要です。互換性維持、または自動検出できない場合のフォールバックとしてのみ、カンマ区切りのモデル一覧を指定してください。"
+          "desc": "チャットと Copilot はローカルモデルを自動検出します。常に表示するモデルを追加できます。"
         }
       },
       "model": {
@@ -788,7 +790,7 @@
         "label": "Google",
         "api_base": {
           "label": "API ベース URL",
-          "desc": "Google AI の API アドレス。"
+          "desc": "空欄の場合は下に表示される既定のアドレスを使います。"
         },
         "api_key": {
           "label": "API キー",
@@ -796,10 +798,10 @@
         },
         "models": {
           "label": "モデルリスト",
-          "desc": "モデルのリストをカンマで区切って指定します。既定は \"\""
+          "desc": "一覧から選択するか、モデル ID を入力して Enter を押します。複数の ID はカンマで区切ります。"
         }
       },
-      "desc": "AI モデルの構成です。baseUrl が空の場合は既定で公式アドレスにリクエストします。リクエストヘッダーはキーなどの情報の設定に使用できます。詳細はサービスプロバイダーのドキュメントを参照してください。",
+      "desc": "サービスとモデルを設定します。チャットと Copilot は別々のモデルを選択できます。",
       "chat": {
         "label": "チャット",
         "send_shortcut": {
@@ -810,6 +812,34 @@
             "shift_enter": "Shift+Enter で送信、Enter で改行"
           }
         }
+      },
+      "provider": {
+        "fetch": "モデルを取得",
+        "search": "モデル ID を検索または入力",
+        "add": "追加",
+        "empty": "モデルが見つかりません。ID を手動で入力できます。",
+        "found": "{{total}} 件のモデルを取得しました。チャット対応のモデルを選択してください。",
+        "limit": "先頭 {{limit}} 件を表示中です。検索で絞り込めます。",
+        "protocol": "API プロトコル",
+        "save": "設定を保存",
+        "keep": "保存済み。空欄で維持",
+        "encrypted": "暗号化済み。入力して置換",
+        "remove": "保存時にキーを削除",
+        "security": "API キーとヘッダーの値はシステムの資格情報ストアを使ってこの端末に暗号化して保存します。",
+        "changed": "新しいアドレスを保存すると以前のキーとヘッダーは削除されます。必要な場合は再入力してください。",
+        "migration": "以前の資格情報は未暗号化です。システムの資格情報ストアを解除して再度保存してください。",
+        "address": "認証情報、クエリ、フラグメントのない HTTPS URL を入力してください。ローカルでは HTTP も使えます。",
+        "headers": "ヘッダーの名前と値を入力し、重複する名前を削除してください。",
+        "auth": "API キーと権限を確認してください。空白と Bearer は不要です。",
+        "rateLimit": "リクエストが多すぎます。後で再試行してください。",
+        "unsupported": "一覧の取得はサポートされていません。URL を確認するか ID を入力してください。",
+        "tooLarge": "一覧が大きすぎます。ID を手動で入力してください。",
+        "timeout": "タイムアウトしました。再試行するか ID を入力してください。",
+        "unavailable": "取得できません。サーバーと URL を確認するか ID を入力してください。",
+        "credentials": "システムの資格情報ストアを解除して再試行するか、資格情報を再入力してください。",
+        "stale": "別のウィンドウで設定が変更されました。プロバイダーを開き直してください。",
+        "saveFailed": "保存できませんでした。以前の設定を維持しています。再試行してください。",
+        "presets": "プリセットから入力"
       }
     },
     "resetAppConf": {
@@ -1334,6 +1364,43 @@
     "pin": "このチャットに固定",
     "unpin": "固定を解除して次回だけ送信",
     "entire_document": "文書全体",
+    "use_answer": "回答を使う",
+    "answer_caret": "カーソル位置に挿入",
+    "answer_append": "文末に追加",
+    "answer_draft": "Markdown の下書きとして開く",
+    "answer_quote": "引用して質問",
+    "edit_conflict": "適用できません。文書と選択範囲が変わっていないか、編集可能か確認してください。",
+    "rewrite": "AI で書き換え",
+    "rewrite_hint": "選択した Markdown だけを送信します。変更内容を確認してから適用してください。",
+    "rewrite_polish": "推敲",
+    "rewrite_shorten": "短くする",
+    "rewrite_expand": "詳しくする",
+    "rewrite_translate": "翻訳",
+    "rewrite_custom": "カスタム",
+    "target_language": "翻訳先の言語",
+    "instruction": "変更内容を入力",
+    "rewrite_failed": "結果が不完全です。再試行してください。",
+    "generate": "プレビューを生成",
+    "insert_below": "下に挿入",
+    "replace_selection": "選択範囲を置換",
+    "manual_only": "手動のみ",
+    "complete_now": "今すぐ補完",
+    "pause_auto": "このウィンドウで自動補完を一時停止",
+    "resume_auto": "自動補完を再開",
+    "connection": "接続",
+    "default_connection": "既定の接続",
+    "new_connection": "接続を追加",
+    "remove_connection": "接続と認証情報を削除しますか？",
+    "connection_name": "接続名",
+    "test_model": "モデルをテスト",
+    "test_hint": "クリックすると短いテストメッセージを送信します。料金が発生する場合があります。",
+    "test_success": "モデルが応答しました",
+    "test_failed": "有効な応答がありません。モデルと API の方式を確認してください。",
+    "local": "ローカル",
+    "remote": "リモート",
+    "change_endpoint": "接続先を切り替えますか？",
+    "endpoint_warning": "次のリクエストで履歴や添付内容が {{address}} に送信される場合があります。",
+    "switch_model": "モデルを切り替える",
     "quote_to_ai": "AI に引用"
   },
   "welcome": {
@@ -1474,7 +1541,8 @@
     "sourceFallback": {
       "longLine": "非常に長い行は横スクロール表示にして、ソース編集の応答性を保ちます。",
       "loading": "ソース表示を準備しています…",
-      "truncated": "ソース全体の表示を読み込み中のため、冒頭のみ表示しています。"
+      "truncated": "ソース全体の表示を読み込み中のため、冒頭のみ表示しています。",
+      "failed": "ソースエディターを読み込めませんでした。"
     },
     "reference": {
       "label": "参照ラベル",
@@ -1534,7 +1602,24 @@
       "noResults": "一致するコマンドがありません"
     },
     "preview": {
-      "retry": "再試行"
+      "retry": "再試行",
+      "html": {
+        "error": "この HTML ブロックを表示できませんでした。",
+        "label": "HTML プレビュー",
+        "rendering": "HTML を描画中…"
+      },
+      "math": {
+        "displayLabel": "別行数式 {{formula}}",
+        "empty": "空の数式",
+        "error": "この数式を表示できませんでした。",
+        "inlineLabel": "インライン数式 {{formula}}",
+        "rendering": "数式を描画中…"
+      },
+      "mermaid": {
+        "error": "この Mermaid 図を表示できませんでした。",
+        "label": "Mermaid 図のプレビュー",
+        "rendering": "Mermaid 図を描画中…"
+      }
     },
     "snippets": {
       "title": "スニペットを挿入",
@@ -1581,6 +1666,138 @@
       "dragColumnPosition": "{{from}} 列目を {{to}} 列目に移動",
       "movedRow": "{{position}} 行目に移動しました",
       "movedColumn": "{{position}} 列目に移動しました"
+    },
+    "emoji": {
+      "title": "絵文字",
+      "search": "絵文字を検索…",
+      "skinTone": "肌の色",
+      "categories": "カテゴリー",
+      "results": "検索結果",
+      "loading": "絵文字を読み込み中…",
+      "failed": "絵文字を読み込めませんでした。",
+      "retry": "再試行",
+      "noResults": "一致する絵文字がありません",
+      "hint": "矢印キーで移動 · Enter キーで挿入",
+      "category": {
+        "-1": "最近使った項目",
+        "0": "顔と感情",
+        "1": "人と体",
+        "3": "動物と自然",
+        "4": "食べ物と飲み物",
+        "5": "旅行と場所",
+        "6": "アクティビティ",
+        "7": "物",
+        "8": "記号",
+        "9": "旗"
+      },
+      "tone": {
+        "0": "✋ デフォルト",
+        "1": "✋🏻 明るい",
+        "2": "✋🏼 やや明るい",
+        "3": "✋🏽 標準",
+        "4": "✋🏾 やや濃い",
+        "5": "✋🏿 濃い"
+      }
+    },
+    "callout": {
+      "note": "メモ",
+      "tip": "ヒント",
+      "important": "重要",
+      "warning": "警告",
+      "caution": "注意"
+    },
+    "codeBlock": {
+      "actions": "コードブロックの操作",
+      "copied": "コードをコピーしました",
+      "copy": "コードをコピー",
+      "copying": "コードをコピー中…",
+      "editor": "コードブロックエディター",
+      "invalidLanguage": "言語名に空白やコードフェンスの記号は使用できません。",
+      "languages": "コードブロックの言語一覧",
+      "language": "コードブロックの言語",
+      "noMatchingLanguage": "一致する言語がありません",
+      "plainText": "プレーンテキスト",
+      "pressEnterToUse": "Enter キーで「{{language}}」を使用",
+      "retryCopy": "コードのコピーを再試行",
+      "useMermaidBlock": "Mermaid 図には Mermaid ブロックを使用してください。"
+    },
+    "codeMirror": {
+      "all": "すべて",
+      "byWord": "単語単位",
+      "close": "閉じる",
+      "completions": "入力候補",
+      "controlCharacter": "制御文字",
+      "currentMatch": "現在の一致箇所",
+      "find": "検索",
+      "foldedCode": "折りたたまれたコード",
+      "foldedLines": "折りたたまれた行",
+      "foldLine": "行を折りたたむ",
+      "go": "移動",
+      "goToLine": "指定行へ移動",
+      "matchCase": "大文字と小文字を区別",
+      "next": "次へ",
+      "onLine": "行番号",
+      "previous": "前へ",
+      "regexp": "正規表現",
+      "replace": "置換",
+      "replaceAll": "すべて置換",
+      "replacedMatchOnLine": "$ 行目の一致箇所を置換しました",
+      "replacedMatches": "$ 件を置換しました",
+      "replaceInput": "置換",
+      "selectionDeleted": "選択範囲を削除しました",
+      "to": "まで",
+      "unfold": "展開",
+      "unfoldedLines": "展開した行",
+      "unfoldLine": "行を展開"
+    },
+    "copilot": {
+      "suggestionAvailable": "入力候補があります。Tab キーで確定し、Esc キーで閉じます。",
+      "suggestionText": "入力候補「{{suggestion}}」"
+    },
+    "frontmatter": {
+      "addAndContinue": "プロパティを追加して続ける",
+      "addAnother": "追加して次のプロパティを入力",
+      "addListValue": "リストに値を追加",
+      "addProperty": "プロパティを追加",
+      "addTag": "タグを追加",
+      "addValue": "値を追加",
+      "commaSeparatedValues": "カンマ区切りの値",
+      "deleteProperty": "「{{property}}」を削除",
+      "deletePropertyTitle": "プロパティを削除",
+      "done": "完了",
+      "editNestedYaml": "入れ子の YAML をソースモードで編集",
+      "editYamlSource": "YAML ソースを編集",
+      "emptyValue": "空の値",
+      "listValue": "リストの値 {{index}}",
+      "nestedYaml": "入れ子の YAML",
+      "newPropertyName": "新しいプロパティ名",
+      "newPropertyValue": "新しいプロパティ値",
+      "noValue": "値なし",
+      "properties": "プロパティ",
+      "propertiesLabel": "フロントマターのプロパティ",
+      "propertyName": "プロパティ名「{{property}}」",
+      "propertyNamePlaceholder": "プロパティ名",
+      "propertyType": "プロパティの種類",
+      "propertyTypeTitle": "プロパティの種類「{{type}}」",
+      "propertyValue": "「{{property}}」の値",
+      "removeValue": "「{{value}}」を削除",
+      "showProperties": "プロパティを表示",
+      "showPropertyEditor": "プロパティエディターを表示",
+      "sourceEditor": "フロントマターの YAML ソース",
+      "tagValue": "タグ {{index}}",
+      "type": {
+        "checkbox": "チェックボックス",
+        "date": "日付",
+        "list": "リスト",
+        "number": "数値",
+        "tags": "タグ",
+        "text": "テキスト"
+      },
+      "valuePlaceholder": "値"
+    },
+    "task": {
+      "markComplete": "タスクを完了にする",
+      "markIncomplete": "タスクを未完了にする"
     }
   },
   "inline_insert": {

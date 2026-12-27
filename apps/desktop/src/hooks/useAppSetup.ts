@@ -19,7 +19,7 @@ import { getFileNameFromPath, releaseSecurityScope } from '@/helper/filesys'
 import { logger } from '@/helper/logger'
 import { checkUpdate } from '@/helper/updater'
 import { startPeriodicUpdateChecks } from '@/services/update-checks'
-import { changeLng, i18nInit, locales, t, type Langs } from '@/i18n'
+import { changeLng, i18n, i18nInit, locales, t, type Langs } from '@/i18n'
 import { appSettingStoreSetup } from '@/services/app-setting'
 import { openExternalPaths } from '@/services/open-external-paths'
 import {
@@ -395,6 +395,20 @@ async function applyWindowZoom(zoom: number) {
   }
 }
 
+const configuredLanguage = (language: unknown): Langs =>
+  typeof language === 'string' && Object.hasOwn(locales, language) ? (language as Langs) : 'en'
+
+async function initializeLanguage(language: Langs, signal: AbortSignal) {
+  try {
+    await i18nInit({ lng: language })
+  } catch (error) {
+    throwIfStartupCancelled(signal)
+    if (language === 'en') throw error
+    logger.error('Failed to load preferred language, using English for this session', error)
+    await i18nInit({ lng: 'en' })
+  }
+}
+
 const appShellSetup = async (signal: AbortSignal): Promise<AppShellData> => {
   void readWorkspaceInputs(signal)
   markStartupStage('settings-start')
@@ -407,7 +421,7 @@ const appShellSetup = async (signal: AbortSignal): Promise<AppShellData> => {
     : applyWindowZoom(normalizeZoom(settingData.webview_zoom))
   await Promise.all([
     useThemeStore.getState().syncFromSettings(settingData, 'startup'),
-    i18nInit({ lng: settingData.language }),
+    initializeLanguage(configuredLanguage(settingData.language), signal),
     zoomSetup,
   ])
   throwIfStartupCancelled(signal)
@@ -570,12 +584,17 @@ export const useAppRuntimeSetup = () => {
       const zoom = normalizeZoom(useAppSettingStore.getState().settingData.webview_zoom)
       if (zoom !== normalizeZoom(prevSettingData.webview_zoom)) await applyWindowZoom(zoom)
       const language = useAppSettingStore.getState().settingData.language
-      if (language === nextSettingData.language && language !== prevSettingData.language) {
-        await changeLng(
-          typeof language === 'string' && Object.hasOwn(locales, language)
-            ? (language as Langs)
-            : 'en',
-        )
+      // The preference can be up to date while its translation bundle failed to load.
+      const target = configuredLanguage(language)
+      if (
+        language === nextSettingData.language &&
+        (language !== prevSettingData.language || i18n.language !== target)
+      ) {
+        try {
+          await changeLng(target)
+        } catch (error) {
+          logger.error('Failed to apply shared language', error)
+        }
       }
 
       if (hasFileExcludePatternsChanged(prevSettingData, nextSettingData)) {

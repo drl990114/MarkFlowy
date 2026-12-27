@@ -7,7 +7,7 @@ import { preloadCapricornRuntimeFactory } from './capricornRuntimeAdapter'
 import { EditorViewType, isCapricornView } from '@/constants/editorViewType'
 import { markStartupInteractive } from '@/startup/interactive'
 import { AsyncSurface } from '@/components/AsyncSurface'
-import { t } from '@/i18n'
+import { useTranslation } from '@/i18n'
 import useFileCacheStore, { getFileObject } from '@/helper/files'
 import { getFileTypeConfig, isSupportedMode, isTextfileType } from '@/helper/fileTypeHandler'
 import { logger } from '@/helper/logger'
@@ -40,6 +40,28 @@ const handleEditorPanelClick: MouseEventHandler<HTMLDivElement> = (event) => {
   if (!isEditorPanelBlankTarget(event.target, event.currentTarget)) return
 
   scheduleActiveEditorFocus()
+}
+
+function DraftRecoveryFailure({ id, error, retry }: { id: string; error: unknown; retry: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <AsyncSurface
+      retryLabel={t('common.retry')}
+      state={{
+        status: 'error',
+        title: t('drafts.restore_failed'),
+        description: <DraftRecoveryErrorDetails error={error} />,
+        action: canKeepDraftRecovery(id) ? (
+          <Button onClick={() => { void keepFailedDraftAndClose(id) }} size='sm' variant='outline'>
+            {t('drafts.keep_and_close')}
+          </Button>
+        ) : undefined,
+        retry,
+      }}
+    >
+      {() => null}
+    </AsyncSurface>
+  )
 }
 
 function Editor(props: EditorProps) {
@@ -189,25 +211,14 @@ function Editor(props: EditorProps) {
         className='absolute inset-0 flex bg-background'
         style={visible ? undefined : { display: 'none' }}
       >
-        <AsyncSurface
-          retryLabel={t('common.retry')}
-          state={{
-            status: 'error',
-            title: t('drafts.restore_failed'),
-            description: <DraftRecoveryErrorDetails error={draftError.error} />,
-            action: canKeepDraftRecovery(id) ? (
-              <Button onClick={() => { void keepFailedDraftAndClose(id) }} size='sm' variant='outline'>
-                {t('drafts.keep_and_close')}
-              </Button>
-            ) : undefined,
-            retry: () => {
-              setDraftError(undefined)
-              setDraftAttempt((attempt) => attempt + 1)
-            },
+        <DraftRecoveryFailure
+          id={id}
+          error={draftError.error}
+          retry={() => {
+            setDraftError(undefined)
+            setDraftAttempt((attempt) => attempt + 1)
           }}
-        >
-          {() => null}
-        </AsyncSurface>
+        />
       </div>
     )
 

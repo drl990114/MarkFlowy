@@ -1,9 +1,12 @@
 import { StrictMode } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeLng, i18nInit } from '@/i18n'
 import { EditorLoadingProgress, EditorOpeningClockContext } from './EditorLoadingProgress'
 
-vi.mock('@/i18n', () => ({ t: () => 'Loading' }))
+beforeAll(async () => {
+  await i18nInit({ lng: 'en' })
+})
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
   cleanup()
@@ -22,6 +25,16 @@ describe('EditorLoadingProgress', () => {
     view.rerender(<EditorLoadingProgress pending={false} />)
     advance(1000)
     expect(view.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('relabels visible progress on a language change without restarting the delay', async () => {
+    const view = render(<EditorLoadingProgress pending />)
+    advance(800)
+    const progress = view.getByRole('progressbar')
+    await act(async () => { await changeLng('tr') })
+    expect(view.getByRole('progressbar', { name: 'Yükleniyor...' })).toBe(progress)
+    await act(async () => { await changeLng('ar-EG') })
+    expect(view.getByRole('progressbar', { name: 'جارٍ التحميل...' })).toBe(progress)
   })
 
   it('counts across preparation rerenders, clears immediately, and restarts on retry', () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('zens', () => ({ toast: { error: vi.fn() } }))
+vi.mock('@/helper/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/services/windows', () => ({
   currentWebview: { setZoom: vi.fn() },
 }))
@@ -9,6 +11,9 @@ vi.mock('@/i18n', () => ({
   locales: { en: 'English', 'zh-CN': '简体中文' },
 }))
 
+import { changeLng } from '@/i18n'
+import { logger } from '@/helper/logger'
+import { toast } from 'zens'
 import { getSettingMap } from './settingMap'
 
 describe('AI setting map', () => {
@@ -111,6 +116,14 @@ describe('General setting map', () => {
       type: 'switch',
       defaultValue: true,
     })
+  })
+
+  it('reports a failed language change after saving the preference', async () => {
+    const failure = new Error('language chunk unavailable')
+    vi.mocked(changeLng).mockRejectedValueOnce(failure)
+    await getSettingMap().general.Misc.language.afterWrite('tr')
+    expect(logger.error).toHaveBeenCalledWith(expect.any(String), failure)
+    expect(toast.error).toHaveBeenCalledWith('settings.general.misc.language.load_failed')
   })
 
   it('uses a translation key for the file-exclusion placeholder', () => {

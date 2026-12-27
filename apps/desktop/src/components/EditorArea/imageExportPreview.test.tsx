@@ -5,7 +5,7 @@ import * as rmeRuntime from 'rme'
 import { createImageExportSurface, type ImageExportSurface } from './imageExportSurface'
 import { exportHtmlDocument } from './exportHtmlDocument'
 import { buildPdfExportDocument } from './pdf-export/pdfExportDocument'
-import { i18nInit } from '@markflowy/i18n'
+import { changeLng, i18n, i18nInit } from '@/i18n'
 import { Preview, ThemeProvider, type PreviewImageHydration } from 'rme'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -153,9 +153,48 @@ describe('workspace RME static preview for JPG export', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('keeps the current language when a delayed export mounts with an obsolete theme snapshot', async () => {
+    const source = document.createElement('div')
+    document.body.append(source)
+    let surface: ImageExportSurface | undefined
+    await changeLng('tr')
+    const changed = vi.fn()
+    try {
+      let load!: (runtime: typeof rmeRuntime) => void
+      const runtime = new Promise<typeof rmeRuntime>((resolve) => { load = resolve })
+      const result = createImageExportSurface({
+        source,
+        markdown: '`cli()` مرحبا بالعالم',
+        delegateOptions: {},
+        styleToken: { rootFontSize: '16px', rootLineHeight: '1.7' },
+        theme: desktopLightTheme,
+        editorThemeConfig: {
+          name: 'MarkFlowy Light', mode: 'light', token: desktopLightTheme,
+          codemirrorTheme: undefined, language: 'tr',
+        },
+        loadRuntime: () => runtime,
+      })
+      await changeLng('ar-EG')
+      i18n.on('languageChanged', changed)
+      await act(async () => { load(rmeRuntime) })
+      surface = await result
+      expect(i18n.language).toBe('ar-EG')
+      expect(changed).not.toHaveBeenCalled()
+      expect(surface.element.querySelector('p')?.dir).toBe('auto')
+      expect(surface.element.querySelector('p code')?.getAttribute('dir')).toBe('ltr')
+    } finally {
+      i18n.off('languageChanged', changed)
+      await act(async () => surface?.dispose())
+      source.remove()
+      await changeLng('en')
+    }
+  })
+
   it('returns a ready static export surface using the workspace renderer', async () => {
+    // Match Mermaid's bounded, landscape flowchart. An unbounded square SVG
+    // expands to a whole Letter page and invalidates the PDF text fixture.
     mermaid.render.mockResolvedValue({
-      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M0 0L20 20"/></svg>',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width: 204px" viewBox="0 0 204 64"><path stroke="currentColor" d="M8 32H196"/></svg>',
     })
     const source = document.createElement('div')
     document.body.append(source)

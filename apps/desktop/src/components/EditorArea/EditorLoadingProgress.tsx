@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { t } from '@/i18n'
+import { useTranslation } from '@/i18n'
 import './editor-loading.css'
 
 export const EDITOR_LOADING_DELAY_MS = 800
@@ -36,7 +36,11 @@ export function EditorLoadingProgress({
     return () => clearTimeout(timer)
   }, [pending, visible])
 
-  if (!pending || !visible || !elapsed) return null
+  return pending && visible && elapsed ? <LoadingIndicator /> : null
+}
+
+function LoadingIndicator() {
+  const { t } = useTranslation()
   return (
     <div
       className='mf-editor-loading-progress'

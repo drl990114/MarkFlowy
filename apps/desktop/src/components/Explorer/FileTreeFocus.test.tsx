@@ -186,7 +186,7 @@ describe('FileTree user opening intent', () => {
     act(() => fileTreeHandler.rootTree?.select(activeFile.id))
     fireEvent.keyDown(row, { key: 'ArrowUp' })
     view.rerender(<Harness active={activeFile} initialChildren={[activeFile]} onOpen={onOpen} />)
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
     await expectActiveRow()
     expect(onOpen).not.toHaveBeenCalled()
   })
@@ -209,10 +209,10 @@ describe('FileTree Focus Active File', () => {
       </StrictMode>,
     )
     await screen.findByText(activeFile.name)
-    clickRootAction('Collapse All')
+    clickRootAction('explorer.collapse_folders')
     expect(screen.queryByText(activeFile.name)).toBeNull()
 
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
 
     await expectActiveRow()
     expect(fileTreeHandler.rootTree?.isOpen('other')).toBe(false)
@@ -234,7 +234,7 @@ describe('FileTree Focus Active File', () => {
     expect(document.querySelector('[data-mf-file-tree-sticky-layer]')).not.toBeNull()
     expect(screen.queryByText(activeFile.name)).toBeNull()
 
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
 
     await expectActiveRow()
     expect(fileTreeHandler.rootTree?.isOpen('root')).toBe(true)
@@ -253,7 +253,7 @@ describe('FileTree Focus Active File', () => {
         onSelect={onSelect}
       />,
     )
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
 
     await expectActiveRow()
     expect(fileSystem.readSubdirectory).toHaveBeenCalledTimes(2)
@@ -270,8 +270,8 @@ describe('FileTree Focus Active File', () => {
     await waitFor(() => expect(fileSystem.readSubdirectory).toHaveBeenCalledOnce())
     onSelect.mockClear()
 
-    clickRootAction('Focus Active File')
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
+    clickRootAction('explorer.focus_active_file')
     await act(async () => resolve([
       directory('nested', '/workspace/docs/nested', [{ ...activeFile }]),
     ]))
@@ -289,7 +289,7 @@ describe('FileTree Focus Active File', () => {
     const view = render(
       <Harness initialChildren={[directory('docs', '/workspace/docs'), other]} onSelect={onSelect} />,
     )
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
     await waitFor(() => expect(fileSystem.readSubdirectory).toHaveBeenCalledOnce())
 
     view.rerender(<Harness active={other} onSelect={onSelect} />)
@@ -306,7 +306,7 @@ describe('FileTree Focus Active File', () => {
     let resolve!: (files: IFile[]) => void
     vi.mocked(fileSystem.readSubdirectory).mockReturnValue(new Promise((done) => { resolve = done }))
     const view = render(<Harness key='first' initialChildren={[directory('docs', '/workspace/docs')]} />)
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
     await waitFor(() => expect(fileSystem.readSubdirectory).toHaveBeenCalledOnce())
 
     view.rerender(
@@ -328,11 +328,11 @@ describe('FileTree Focus Active File', () => {
       .mockRejectedValueOnce(error)
       .mockResolvedValueOnce([directory('nested', '/workspace/docs/nested', [{ ...activeFile }])])
     render(<Harness initialChildren={[directory('docs', '/workspace/docs')]} />)
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
     await waitFor(() => expect(logError).toHaveBeenCalledWith('Failed to load subdirectory:', error))
     expect(screen.queryByText(activeFile.name)).toBeNull()
 
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
 
     await expectActiveRow()
     expect(fileSystem.readSubdirectory).toHaveBeenCalledTimes(2)
@@ -351,7 +351,7 @@ describe('FileTree Focus Active File', () => {
         ]}
       />,
     )
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
 
     await expectActiveRow()
     expect(fileSystem.readSubdirectory).toHaveBeenCalledExactlyOnceWith('c:\\workspace\\docs')
@@ -365,7 +365,7 @@ describe('FileTree Focus Active File', () => {
   ])('does not change the tree for a file outside the workspace: %j', (active) => {
     render(<Harness active={active} initialChildren={[directory('docs', '/workspace/docs')]} />)
     const select = vi.spyOn(fileTreeHandler.rootTree!, 'select')
-    clickRootAction('Focus Active File')
+    clickRootAction('explorer.focus_active_file')
     expect(select).not.toHaveBeenCalled()
     expect(fileSystem.readSubdirectory).not.toHaveBeenCalled()
     expect(fileTreeHandler.rootTree?.isOpen('docs')).toBe(false)

@@ -11,6 +11,7 @@ import { AsyncSurface } from './components/AsyncSurface'
 import { RenderErrorBoundary } from './components/RenderErrorBoundary'
 import { getPdfPrintWindowRequest } from './components/EditorArea/pdf-print/pdfPrintWindow'
 import { startAppSetup } from './hooks/useAppSetup'
+import { i18n } from './i18n'
 import { applyStartupAppearance, readWindowBootstrap } from './startup/appearance'
 import { markBootShellReady } from './startup/boot'
 import { initStartupPerformance } from './startup/performance'
@@ -30,6 +31,17 @@ const PdfPrintWindowApp = lazy(() => import('./components/EditorArea/pdf-print/P
   .then((module) => ({ default: module.PdfPrintWindowApp })))
 
 const Main = () => {
+  useLayoutEffect(() => {
+    const updateLanguage = (language: string) => {
+      document.documentElement.lang = language === 'cn' ? 'zh-CN' : language === 'frFR' ? 'fr-FR' : language
+    }
+    if (i18n.language) updateLanguage(i18n.language)
+    i18n.on('languageChanged', updateLanguage)
+    return () => {
+      i18n.off('languageChanged', updateLanguage)
+    }
+  }, [])
+
   return (
     <AppThemeProvider>
       <App />

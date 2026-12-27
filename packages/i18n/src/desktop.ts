@@ -27,25 +27,27 @@ const loaders = {
     Promise.all([import('../../../locales/pt-BR.json'), import('../../../locales/editor/ptBR.json')]),
   'ar-EG': () =>
     Promise.all([import('../../../locales/ar-EG.json'), import('../../../locales/editor/arEG.json')]),
+  tr: () =>
+    Promise.all([import('../../../locales/tr.json'), import('../../../locales/editor/tr.json')]),
 }
-const pending = new Map<Langs, Promise<Resource>>()
+const pending = new Map<Langs, Promise<Record<string, unknown>>>()
 const languageKey = (lng?: string): Langs =>
   lng && Object.prototype.hasOwnProperty.call(locales, lng) ? (lng as Langs) : 'en'
 
-function loadLanguage(lng: Langs) {
+async function loadLanguage(lng: Langs): Promise<Resource> {
   let resource = pending.get(lng)
   if (!resource) {
     resource = loaders[lng]()
-      .then(([desktop, editor]) => ({
-        [lng]: { translation: deepMerge(desktop.default, editor.default.editor) },
-      }))
+      .then(([desktop, editor]) => deepMerge(desktop.default, editor.default.editor))
       .catch((error: unknown) => {
         pending.delete(lng)
         throw error
       })
     pending.set(lng, resource)
   }
-  return resource
+  // i18next removes namespaces in place. Keep the cached dictionary outside
+  // the mutable wrapper so a removed bundle can be restored without a reload.
+  return { [lng]: { translation: await resource } }
 }
 
 export async function i18nInit(options?: InitOptions) {
@@ -58,10 +60,32 @@ export async function i18nInit(options?: InitOptions) {
 }
 
 let languageRequest = 0
+let pendingChange: { lng: Langs; result: Promise<typeof i18next.t> } | undefined
 
-export async function changeLng(lng: Langs) {
+export function changeLng(lng: Langs) {
+  // Saving a preference also notifies the originating window. Share the
+  // outcome so that a refresh cannot suppress the settings panel's error.
+  if (pendingChange?.lng === lng) return pendingChange.result
   const request = ++languageRequest
-  const resources = await loadLanguage(lng)
+  const result = applyLanguage(lng, request).finally(() => {
+    if (request === languageRequest) pendingChange = undefined
+  })
+  pendingChange = { lng, result }
+  return result
+}
+
+async function applyLanguage(lng: Langs, request: number) {
+  // Returning to the current language still supersedes a pending selection.
+  if (i18next.isInitialized && i18next.language === lng && i18next.hasResourceBundle(lng, 'translation')) {
+    return i18next.t
+  }
+  let resources: Resource
+  try {
+    resources = await loadLanguage(lng)
+  } catch (error) {
+    if (request !== languageRequest) return i18next.t
+    throw error
+  }
   // A slow earlier selection must not replace the user's newer language.
   if (request !== languageRequest) return i18next.t
   if (!i18next.isInitialized) await i18nInit({ lng })

@@ -1,6 +1,8 @@
 import { EditorViewType } from '@/constants/editorViewType'
 import { DEFAULT_CURRENT_DATE_FORMAT } from '@/helper/date'
 import { changeLng, i18n, locales, type Langs } from '@/i18n'
+import { logger } from '@/helper/logger'
+import { toast } from 'zens'
 import { currentWebview } from '@/services/windows'
 import { getDockPanels } from '@/components/SideBar/dockPanels'
 import { DEFAULT_DOCK_PANEL_ORDER, type DockPanelOrder } from '@/stores/useLayoutStore'
@@ -177,8 +179,13 @@ export const getSettingMap = (
             value: key,
             title: locales[key as keyof typeof locales],
           })),
-          afterWrite: (val: Langs) => {
-            changeLng(val)
+          afterWrite: async (val: Langs) => {
+            try {
+              await changeLng(val)
+            } catch (error) {
+              logger.error('Failed to load selected language', error)
+              toast.error(translate('settings.general.misc.language.load_failed'))
+            }
           },
         },
         fileExcludePatterns: {

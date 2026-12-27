@@ -237,6 +237,7 @@
     "search": "搜索",
     "bookmarks": "书签",
     "leftDock": "左侧面板",
+    "open_containing_folder": "在侧栏打开文件所在文件夹",
     "rightDock": "右侧面板",
     "table_of_contents": "目录",
     "heading_numbering": "切换正文标题编号",
@@ -573,7 +574,8 @@
         "label": "其他",
         "language": {
           "label": "语言",
-          "desc": "设置应用的语言。"
+          "desc": "设置应用的语言。",
+          "load_failed": "语言偏好已保存，但语言包加载失败。MarkFlowy 将在下次启动时重试。"
         },
         "file_exclude_patterns": {
           "label": "文件排除列表",
@@ -1111,30 +1113,30 @@
     },
     "ai": {
       "label": "AI",
-      "desc": "AI模型配置，baseUrl 空时默认会请求官方地址，请求头可以用来配置密钥等信息，具体请根据服务提供方的文档。",
+      "desc": "选择服务商，配置连接和模型。对话和 Copilot 可以分别选择模型。",
       "model": {
         "label": "AI 模型"
       },
       "ChatGPT": {
-        "label": "ChatGPT",
+        "label": "OpenAI",
         "api_base": {
           "label": "API Base",
-          "desc": " ChatGPT 的 API 地址."
+          "desc": "留空使用默认地址。兼容服务需包含路径，例如 /v1。"
         },
         "api_key": {
           "label": "API Key",
-          "desc": "ChatGPT 的 API key。"
+          "desc": "OpenAI 的 API key。"
         },
         "models": {
           "label": "模型列表",
-          "desc": "模型列表, 用逗号分割模型名称, 默认为\"gpt-3.5-turbo, gpt-4-32k, gpt-4\""
+          "desc": "从列表选择，或输入模型 ID 后按回车。可用逗号批量添加。"
         }
       },
       "DeepSeek": {
         "label": "DeepSeek",
         "api_base": {
           "label": "API Base",
-          "desc": " DeepSeek 的 API 地址."
+          "desc": "留空使用输入框中显示的默认地址。"
         },
         "api_key": {
           "label": "API Key",
@@ -1142,25 +1144,25 @@
         },
         "models": {
           "label": "模型列表",
-          "desc": "模型列表, 用逗号分割模型名称, 默认为\"\""
+          "desc": "从列表选择，或输入模型 ID 后按回车。可用逗号批量添加。"
         }
       },
       "Ollama": {
         "label": "Ollama",
         "api_base": {
           "label": "API Base",
-          "desc": " Ollama 的 API 地址."
+          "desc": "留空使用输入框中显示的默认地址。"
         },
         "models": {
           "label": "模型列表",
-          "desc": "默认会自动扫描可用模型，通常无需额外配置。仅在兼容旧配置或自动扫描不可用时，使用逗号分隔的模型列表作为兜底。"
+          "desc": "对话和 Copilot 会自动发现本地模型。也可以在这里添加常用模型。"
         }
       },
       "Google": {
         "label": "Google",
         "api_base": {
           "label": "API Base",
-          "desc": " Google AI 的 API 地址."
+          "desc": "留空使用输入框中显示的默认地址。"
         },
         "api_key": {
           "label": "API Key",
@@ -1168,7 +1170,7 @@
         },
         "models": {
           "label": "模型列表",
-          "desc": "模型列表, 用逗号分割模型名称, 默认为\"\""
+          "desc": "从列表选择，或输入模型 ID 后按回车。可用逗号批量添加。"
         }
       },
       "chat": {
@@ -1181,6 +1183,34 @@
             "shift_enter": "Shift+Enter 发送，Enter 换行"
           }
         }
+      },
+      "provider": {
+        "fetch": "获取模型",
+        "search": "搜索或输入模型 ID",
+        "add": "添加",
+        "empty": "没有找到可用模型，可以手动输入模型 ID。",
+        "found": "获取到 {{total}} 个模型。请选择支持对话的模型。",
+        "limit": "仅显示前 {{limit}} 个匹配项，可继续搜索。",
+        "protocol": "接口协议",
+        "save": "保存配置",
+        "keep": "已保存，留空保留",
+        "encrypted": "已加密，输入新值可替换",
+        "remove": "保存后删除密钥",
+        "security": "API Key 和请求头的值将使用系统密钥加密保存在本机。",
+        "changed": "保存新地址后会清除旧密钥和请求头。如有需要，请重新填写。",
+        "migration": "旧凭据尚未加密。请解锁系统凭据库，再点保存配置重试。",
+        "address": "请填写不含密码、查询参数和片段的 HTTPS 地址。本机可使用 HTTP。",
+        "headers": "请填写完整的请求头，名称不能重复。",
+        "auth": "请检查 API Key 和访问权限，密钥中不要包含空格或 Bearer 前缀。",
+        "rateLimit": "请求过于频繁，请稍后重试。",
+        "unsupported": "服务不支持此模型列表接口。请检查地址或手动输入模型 ID。",
+        "tooLarge": "模型列表过大，请手动输入模型 ID。",
+        "timeout": "获取模型超时，请重试或手动输入。",
+        "unavailable": "无法获取模型。请检查服务和地址，或手动输入模型 ID。",
+        "credentials": "系统凭据库不可用。请解锁后重试，或重新输入凭据。",
+        "stale": "配置已在其他窗口更改，请重新打开此服务商。",
+        "saveFailed": "保存失败，原配置已保留。请重试。",
+        "presets": "快捷填入"
       }
     }
   },
@@ -1361,6 +1391,43 @@
     "pin": "固定到当前会话",
     "unpin": "取消固定，仅下次发送",
     "entire_document": "整篇文档",
+    "use_answer": "使用回答",
+    "answer_caret": "插入到光标处",
+    "answer_append": "追加到文末",
+    "answer_draft": "新建 Markdown 草稿",
+    "answer_quote": "引用并追问",
+    "edit_conflict": "无法写入，请检查文档和选区是否已更改或只读。",
+    "rewrite": "AI 改写",
+    "rewrite_hint": "生成时只发送选中的 Markdown。确认后才会修改文档。",
+    "rewrite_polish": "润色",
+    "rewrite_shorten": "精简",
+    "rewrite_expand": "扩写",
+    "rewrite_translate": "翻译",
+    "rewrite_custom": "自定义",
+    "target_language": "目标语言",
+    "instruction": "描述希望如何修改",
+    "rewrite_failed": "未收到完整结果，请重试。",
+    "generate": "生成预览",
+    "insert_below": "插入到下方",
+    "replace_selection": "替换选区",
+    "manual_only": "仅手动补全",
+    "complete_now": "立即补全",
+    "pause_auto": "暂停此窗口的自动补全",
+    "resume_auto": "恢复自动补全",
+    "connection": "连接",
+    "default_connection": "默认连接",
+    "new_connection": "新增连接",
+    "remove_connection": "删除此连接及其凭据？",
+    "connection_name": "连接名称",
+    "test_model": "测试模型",
+    "test_hint": "点击后会发送一条固定短消息，可能产生费用。",
+    "test_success": "模型已成功回复",
+    "test_failed": "未收到有效回复，请检查模型和接口协议。",
+    "local": "本机",
+    "remote": "远程",
+    "change_endpoint": "切换到另一个服务？",
+    "endpoint_warning": "下一次请求可能会把对话记录和引用内容发送至 {{address}}。",
+    "switch_model": "切换模型",
     "quote_to_ai": "引用到 AI"
   },
   "capricorn": {
@@ -1468,7 +1535,8 @@
     "sourceFallback": {
       "longLine": "超长行采用横向滚动，以保持源码编辑流畅。",
       "loading": "正在准备源码视图…",
-      "truncated": "当前只显示开头片段，完整源码视图正在加载。"
+      "truncated": "当前只显示开头片段，完整源码视图正在加载。",
+      "failed": "无法加载源码编辑器。"
     },
     "reference": {
       "label": "引用标签",
@@ -1528,7 +1596,24 @@
       "noResults": "没有匹配的命令"
     },
     "preview": {
-      "retry": "重试"
+      "retry": "重试",
+      "html": {
+        "error": "无法渲染此 HTML 块。",
+        "label": "HTML 预览",
+        "rendering": "正在渲染 HTML…"
+      },
+      "math": {
+        "displayLabel": "块级公式 {{formula}}",
+        "empty": "空公式",
+        "error": "无法渲染此公式。",
+        "inlineLabel": "行内公式 {{formula}}",
+        "rendering": "正在渲染公式…"
+      },
+      "mermaid": {
+        "error": "无法渲染此 Mermaid 图。",
+        "label": "Mermaid 图预览",
+        "rendering": "正在渲染 Mermaid…"
+      }
     },
     "editor": {
       "loading": "正在加载 Capricorn 编辑器",
@@ -1581,6 +1666,138 @@
       "dragColumnPosition": "将第 {{from}} 列移动到第 {{to}} 列",
       "movedRow": "行已移动到第 {{position}} 行",
       "movedColumn": "列已移动到第 {{position}} 列"
+    },
+    "emoji": {
+      "title": "表情符号",
+      "search": "搜索表情…",
+      "skinTone": "肤色",
+      "categories": "分类",
+      "results": "搜索结果",
+      "loading": "正在加载表情…",
+      "failed": "无法加载表情。",
+      "retry": "重试",
+      "noResults": "没有匹配的表情",
+      "hint": "用方向键选择，按 Enter 插入",
+      "category": {
+        "-1": "最近使用",
+        "0": "笑脸与情感",
+        "1": "人物与身体",
+        "3": "动物与自然",
+        "4": "食物与饮料",
+        "5": "旅行与地点",
+        "6": "活动",
+        "7": "物品",
+        "8": "符号",
+        "9": "旗帜"
+      },
+      "tone": {
+        "0": "✋ 默认",
+        "1": "✋🏻 浅色",
+        "2": "✋🏼 中浅色",
+        "3": "✋🏽 中等",
+        "4": "✋🏾 中深色",
+        "5": "✋🏿 深色"
+      }
+    },
+    "callout": {
+      "note": "备注",
+      "tip": "提示",
+      "important": "重要",
+      "warning": "警告",
+      "caution": "注意"
+    },
+    "codeBlock": {
+      "actions": "代码块操作",
+      "copied": "代码已复制",
+      "copy": "复制代码",
+      "copying": "正在复制代码…",
+      "editor": "代码块编辑器",
+      "invalidLanguage": "语言名称中不能包含空格或代码围栏字符。",
+      "languages": "代码块语言列表",
+      "language": "代码块语言",
+      "noMatchingLanguage": "没有匹配的语言",
+      "plainText": "纯文本",
+      "pressEnterToUse": "按 Enter 使用“{{language}}”",
+      "retryCopy": "重新复制代码",
+      "useMermaidBlock": "请使用 Mermaid 块绘制 Mermaid 图。"
+    },
+    "codeMirror": {
+      "all": "全部",
+      "byWord": "全词匹配",
+      "close": "关闭",
+      "completions": "补全建议",
+      "controlCharacter": "控制字符",
+      "currentMatch": "当前匹配项",
+      "find": "查找",
+      "foldedCode": "已折叠的代码",
+      "foldedLines": "已折叠的行",
+      "foldLine": "折叠此行",
+      "go": "跳转",
+      "goToLine": "跳转到行",
+      "matchCase": "区分大小写",
+      "next": "下一个",
+      "onLine": "所在行",
+      "previous": "上一个",
+      "regexp": "正则表达式",
+      "replace": "替换",
+      "replaceAll": "全部替换",
+      "replacedMatchOnLine": "已替换第 $ 行的匹配项",
+      "replacedMatches": "已替换 $ 个匹配项",
+      "replaceInput": "替换",
+      "selectionDeleted": "已删除选中内容",
+      "to": "至",
+      "unfold": "展开",
+      "unfoldedLines": "已展开的行",
+      "unfoldLine": "展开此行"
+    },
+    "copilot": {
+      "suggestionAvailable": "有可用的写作建议。按 Tab 接受，按 Esc 忽略。",
+      "suggestionText": "写作建议为“{{suggestion}}”"
+    },
+    "frontmatter": {
+      "addAndContinue": "添加属性并继续",
+      "addAnother": "添加并输入下一个属性",
+      "addListValue": "添加列表值",
+      "addProperty": "添加属性",
+      "addTag": "添加标签",
+      "addValue": "添加值",
+      "commaSeparatedValues": "用逗号分隔的值",
+      "deleteProperty": "删除属性“{{property}}”",
+      "deletePropertyTitle": "删除属性",
+      "done": "完成",
+      "editNestedYaml": "在源码模式下编辑嵌套 YAML",
+      "editYamlSource": "编辑 YAML 源码",
+      "emptyValue": "空值",
+      "listValue": "列表值 {{index}}",
+      "nestedYaml": "嵌套 YAML",
+      "newPropertyName": "新属性名称",
+      "newPropertyValue": "新属性值",
+      "noValue": "无值",
+      "properties": "属性",
+      "propertiesLabel": "文档头部属性",
+      "propertyName": "属性名“{{property}}”",
+      "propertyNamePlaceholder": "属性名",
+      "propertyType": "属性类型",
+      "propertyTypeTitle": "属性类型为“{{type}}”",
+      "propertyValue": "“{{property}}”的值",
+      "removeValue": "移除“{{value}}”",
+      "showProperties": "显示属性",
+      "showPropertyEditor": "显示属性编辑器",
+      "sourceEditor": "文档头部 YAML 源码",
+      "tagValue": "标签 {{index}}",
+      "type": {
+        "checkbox": "复选框",
+        "date": "日期",
+        "list": "列表",
+        "number": "数字",
+        "tags": "标签",
+        "text": "文本"
+      },
+      "valuePlaceholder": "值"
+    },
+    "task": {
+      "markComplete": "标记任务已完成",
+      "markIncomplete": "标记任务未完成"
     }
   },
   "inline_insert": {

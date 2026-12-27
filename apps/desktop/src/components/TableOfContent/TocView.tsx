@@ -9,7 +9,7 @@ import useFileTypeConfigStore from '@/stores/useFileTypeConfigStore'
 import useLayoutStore from '@/stores/useLayoutStore'
 import { TableOfContents } from '@markflowy/interface'
 import type { IHeadingData, TableOfContentsRef } from '@markflowy/interface'
-import { t } from '@/i18n'
+import { useTranslation } from '@/i18n'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { DropdownMenuItemPrimitive } from '@/components/ui/dropdown-menu'
 import { useCommandShortcut } from '@/commands/useCommandShortcut'
@@ -135,6 +135,7 @@ type TocViewProps = {
 }
 
 export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
+  const { t } = useTranslation()
   const tocRef = useRef<TableOfContentsRef>(null)
   // Only the open picker subscribes. Ordinary typing does not re-render the
   // whole panel to keep a second list up to date.

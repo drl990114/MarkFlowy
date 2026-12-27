@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { enableMapSet } from 'immer'
 import type { ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeLng, i18nInit, t } from '@/i18n'
 import { EditorViewType } from '@/constants/editorViewType'
 import useFileCacheStore, { delSaveOpenedEditorEntries, getSaveOpenedEditorEntries, setFileObject, setSaveOpenedEditorEntries } from '@/helper/files'
 import { registerDraftRecovery, waitForDraftRecovery } from '@/services/draftRecoveryState'
@@ -30,7 +31,6 @@ vi.mock('@/helper/logger', () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }))
 vi.mock('@/services/editor-file', () => ({ isEmptyEditor: () => false }))
-vi.mock('@/i18n', () => ({ t: (key: string) => key }))
 vi.mock('./capricornRuntimeAdapter', () => ({
   preloadCapricornRuntimeFactory: harness.preload,
 }))
@@ -60,7 +60,6 @@ vi.mock('./TextEditor', () => ({
 }))
 vi.mock('./preview/PreviewContent', () => ({ PreviewContent: () => null }))
 vi.mock('./EmptyState', () => ({ EmptyState: () => null }))
-vi.mock('./UnsupportedFileType', () => ({ UnsupportedFileType: () => null }))
 
 const markdownConfig: FileTypeConfig = {
   type: 'markdown',
@@ -75,6 +74,10 @@ function deferred<T>() {
   })
   return { promise, resolve }
 }
+
+beforeAll(async () => {
+  await i18nInit({ lng: 'en' })
+})
 
 beforeEach(() => {
   harness.events.length = 0
@@ -125,7 +128,7 @@ describe('Editor initialization lifecycle', () => {
     try {
       const view = render(<Editor id='external-retry' active visible />)
       await view.findByRole('alert')
-      expect(view.getByText('drafts.error_details')).toBeTruthy()
+      expect(view.getByText(t('drafts.error_details'))).toBeTruthy()
       expect(view.queryByTestId('text-editor')).toBeNull()
       failing = false
       await act(async () => waitForDraftRecovery('external-retry'))
@@ -141,12 +144,41 @@ describe('Editor initialization lifecycle', () => {
     try {
       const view = render(<Editor id='keep-draft' active visible />)
       await view.findByRole('alert')
-      fireEvent.click(view.getByRole('button', { name: 'drafts.keep_and_close' }))
+      const keepButton = view.getByRole('button', { name: t('drafts.keep_and_close') })
+      await act(async () => { await changeLng('ar-EG') })
+      expect(view.getByText('تفاصيل الخطأ')).toBeTruthy()
+      expect(view.getByText(t('drafts.restore_failed'))).toBeTruthy()
+      expect(view.getByRole('button', { name: t('common.retry') })).toBeTruthy()
+      expect(view.getByRole('button', { name: 'الاحتفاظ بالمسودة والإغلاق' })).toBe(keepButton)
+      expect(keep).not.toHaveBeenCalled()
+      fireEvent.click(keepButton)
       await waitFor(() => expect(keep).toHaveBeenCalledOnce())
       expect(harness.getFileTypeConfig).not.toHaveBeenCalled()
       expect(view.queryByTestId('text-editor')).toBeNull()
-    } finally { cleanup(); release() }
+    } finally {
+      cleanup()
+      release()
+      await changeLng('en')
+    }
   })
+
+  it('updates an open unsupported file message without reopening the file', async () => {
+    setFileObject('unknown', { id: 'unknown', name: 'ملف.dat', kind: 'file' })
+    harness.getFileTypeConfig.mockResolvedValue({ ...markdownConfig, type: 'unsupported' })
+    const view = render(<Editor id='unknown' active visible />)
+    try {
+      const file = await view.findByTitle('ملف.dat')
+      const lookups = harness.getFileTypeConfig.mock.calls.length
+      await act(async () => { await changeLng('tr') })
+      expect(view.getByText('Desteklenmeyen dosya türü')).toBeTruthy()
+      expect(view.getByTitle('ملف.dat')).toBe(file)
+      expect(harness.getFileTypeConfig).toHaveBeenCalledTimes(lookups)
+    } finally {
+      cleanup()
+      await changeLng('en')
+    }
+  })
+
   it('keeps a failed draft gated and allows retry without mounting an empty editor', async () => {
     setFileObject('retry-draft', { id: 'retry-draft', name: 'draft.md', kind: 'file' })
     useFileTypeConfigStore.getState().setFileTypeConfig('retry-draft', markdownConfig)
@@ -163,7 +195,7 @@ describe('Editor initialization lifecycle', () => {
       expect(view.queryByTestId('text-editor')).toBeNull()
       expect(harness.getFileTypeConfig).not.toHaveBeenCalled()
       failing = false
-      fireEvent.click(view.getByRole('button', { name: 'common.retry' }))
+      fireEvent.click(view.getByRole('button', { name: t('common.retry') }))
       await view.findByTestId('text-editor')
       expect(view.queryByRole('alert')).toBeNull()
     } finally { release() }

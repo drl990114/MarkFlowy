@@ -190,7 +190,7 @@
       "description": "Ya existe un archivo o carpeta con el nombre \"{{name}}\" en la carpeta de destino. ¿Quiere reemplazarlo?"
     },
     "delete": {
-      "description": "¿Está seguro que quiere eliminar \"{{name}}\"?"
+      "description": "¿Seguro que quiere eliminar {{something}} «{{name}}»?"
     },
     "trash": {
       "description": "¿Está seguro que quiere mover \"{{name}}\" a la papelera?"
@@ -231,6 +231,7 @@
     "search": "buscar",
     "bookmarks": "Marcadores",
     "leftDock": "Panel izquierdo",
+    "open_containing_folder": "Abrir la carpeta del archivo en la barra lateral",
     "rightDock": "Panel derecho",
     "table_of_contents": "Tabla de Contenidos",
     "heading_numbering": "Alternar numeración de encabezados del documento",
@@ -511,7 +512,8 @@
         "label": "Miscelánea",
         "language": {
           "label": "Idioma",
-          "desc": "Establecer el idioma de la aplicación."
+          "desc": "Establecer el idioma de la aplicación.",
+          "load_failed": "Se guardó la preferencia de idioma, pero no se pudo cargar el idioma. MarkFlowy volverá a intentarlo al iniciarse."
         },
         "file_exclude_patterns": {
           "label": "Lista de exclusión de archivos",
@@ -736,25 +738,25 @@
         "label": "Modelo AI"
       },
       "ChatGPT": {
-        "label": "ChatGPT",
+        "label": "OpenAI",
         "api_base": {
           "label": "API Base",
-          "desc": "API Base de ChatGPT"
+          "desc": "Déjalo en blanco para usar la dirección predeterminada. Incluye la ruta necesaria, como /v1."
         },
         "api_key": {
           "label": "API Key",
-          "desc": "API Key de ChatGPT"
+          "desc": "API Key de OpenAI"
         },
         "models": {
           "label": "Modelo",
-          "desc": "Una lista de modelos separados por coma, el valor predeterminado es \"gpt-3.5-turbo, gpt-4-32k, gpt-4\""
+          "desc": "Elige un modelo o escribe su ID y pulsa Intro. Separa varios ID con comas."
         }
       },
       "DeepSeek": {
         "label": "DeepSeek",
         "api_base": {
           "label": "Base de API",
-          "desc": "Dirección API de DeepSeek."
+          "desc": "Déjalo vacío para usar la dirección predeterminada que se muestra abajo."
         },
         "api_key": {
           "label": "API Key",
@@ -762,25 +764,25 @@
         },
         "models": {
           "label": "Lista de modelos",
-          "desc": "Lista de modelos, divida el nombre del modelo con comas, el valor predeterminado es \"\""
+          "desc": "Elige un modelo o escribe su ID y pulsa Intro. Separa varios ID con comas."
         }
       },
       "Ollama": {
         "label": "Ollama",
         "api_base": {
           "label": "Base de API",
-          "desc": "Dirección API de Ollama."
+          "desc": "Déjalo vacío para usar la dirección predeterminada que se muestra abajo."
         },
         "models": {
           "label": "Lista de modelos",
-          "desc": "De forma predeterminada, los modelos disponibles se detectan automáticamente, por lo que normalmente no es necesario configurar esta opción. Use una lista separada por comas solo por compatibilidad o como alternativa cuando la detección no esté disponible."
+          "desc": "El chat y Copilot detectan modelos locales automáticamente. Añade aquí tus favoritos."
         }
       },
       "Google": {
         "label": "Google",
         "api_base": {
           "label": "Base de API",
-          "desc": "Dirección API de Google AI."
+          "desc": "Déjalo vacío para usar la dirección predeterminada que se muestra abajo."
         },
         "api_key": {
           "label": "API Key",
@@ -788,10 +790,10 @@
         },
         "models": {
           "label": "Lista de modelos",
-          "desc": "Lista de modelos, divida el nombre del modelo con comas, el valor predeterminado es \"\""
+          "desc": "Elige un modelo o escribe su ID y pulsa Intro. Separa varios ID con comas."
         }
       },
-      "desc": "Para la configuración del modelo AI, el baseUrl solicitará la dirección oficial de forma predeterminada cuando esté vacío. El encabezado de solicitud se puede utilizar para configurar la clave y otra información. Para obtener más información, consulte la documentación del proveedor de servicios.",
+      "desc": "Configura los proveedores y modelos. El chat y Copilot pueden usar modelos distintos.",
       "chat": {
         "label": "Chat",
         "send_shortcut": {
@@ -802,6 +804,34 @@
             "shift_enter": "Shift+Enter para enviar, Enter para nueva línea"
           }
         }
+      },
+      "provider": {
+        "fetch": "Obtener modelos",
+        "search": "Buscar o introducir ID del modelo",
+        "add": "Añadir",
+        "empty": "No se encontraron modelos. Puedes introducir el ID manualmente.",
+        "found": "Se encontraron {{total}} modelos. Elige los compatibles con el chat.",
+        "limit": "Se muestran hasta {{limit}} resultados. Escribe para filtrar.",
+        "protocol": "Protocolo de API",
+        "save": "Guardar ajustes",
+        "keep": "Guardado. Déjalo vacío para conservarlo",
+        "encrypted": "Cifrado. Escribe para reemplazar",
+        "remove": "La clave se eliminará al guardar",
+        "security": "Las claves de API y los valores de las cabeceras se cifran en este dispositivo con el almacén de credenciales del sistema.",
+        "changed": "Al guardar la nueva dirección se eliminarán la clave y las cabeceras anteriores. Introdúcelas de nuevo si es necesario.",
+        "migration": "Las credenciales anteriores aún no están cifradas. Desbloquea el almacén de credenciales del sistema y guarda de nuevo.",
+        "address": "Usa una URL HTTPS sin credenciales, parámetros ni fragmentos. En localhost se permite HTTP.",
+        "headers": "Completa las cabeceras y usa nombres únicos.",
+        "auth": "Comprueba la clave de API y los permisos. Omite espacios y el prefijo Bearer.",
+        "rateLimit": "Demasiadas solicitudes. Vuelve a intentarlo más tarde.",
+        "unsupported": "El servicio no admite listar modelos. Revisa la URL o introduce el ID manualmente.",
+        "tooLarge": "La lista es demasiado grande. Introduce el ID manualmente.",
+        "timeout": "Se agotó el tiempo. Vuelve a intentarlo o introduce el ID.",
+        "unavailable": "No se pudieron obtener los modelos. Comprueba el servidor y la URL o introduce el ID.",
+        "credentials": "Desbloquea el almacén de credenciales y vuelve a intentarlo o introduce las credenciales de nuevo.",
+        "stale": "Otra ventana cambió los ajustes. Vuelve a abrir este proveedor.",
+        "saveFailed": "No se pudo guardar. Los ajustes anteriores se conservaron. Inténtalo de nuevo.",
+        "presets": "Usar preajuste"
       }
     },
     "resetAppConf": {
@@ -1334,6 +1364,43 @@
     "pin": "Fijar en este chat",
     "unpin": "Desfijar y enviar una vez",
     "entire_document": "Todo el documento",
+    "use_answer": "Usar respuesta",
+    "answer_caret": "Insertar en el cursor",
+    "answer_append": "Añadir al final",
+    "answer_draft": "Abrir como borrador Markdown",
+    "answer_quote": "Citar para preguntar",
+    "edit_conflict": "No se pudo aplicar. Comprueba que el documento y la selección no hayan cambiado y se puedan editar.",
+    "rewrite": "Reescribir con IA",
+    "rewrite_hint": "Solo se envía el Markdown seleccionado. Revisa los cambios antes de aplicarlos.",
+    "rewrite_polish": "Mejorar",
+    "rewrite_shorten": "Acortar",
+    "rewrite_expand": "Ampliar",
+    "rewrite_translate": "Traducir",
+    "rewrite_custom": "Personalizado",
+    "target_language": "Idioma de destino",
+    "instruction": "Describe los cambios",
+    "rewrite_failed": "Resultado incompleto. Vuelve a intentarlo.",
+    "generate": "Generar vista previa",
+    "insert_below": "Insertar debajo",
+    "replace_selection": "Reemplazar selección",
+    "manual_only": "Solo manual",
+    "complete_now": "Sugerir ahora",
+    "pause_auto": "Pausar sugerencias automáticas en esta ventana",
+    "resume_auto": "Reanudar sugerencias automáticas",
+    "connection": "Conexión",
+    "default_connection": "Conexión predeterminada",
+    "new_connection": "Añadir conexión",
+    "remove_connection": "¿Eliminar la conexión y sus credenciales?",
+    "connection_name": "Nombre de conexión",
+    "test_model": "Probar modelo",
+    "test_hint": "Envía un mensaje de prueba al pulsar. Puede tener coste.",
+    "test_success": "El modelo respondió",
+    "test_failed": "Sin respuesta válida. Revisa el modelo y el protocolo de API.",
+    "local": "Local",
+    "remote": "Remoto",
+    "change_endpoint": "¿Cambiar de servicio?",
+    "endpoint_warning": "La próxima solicitud puede enviar el historial y los adjuntos a {{address}}.",
+    "switch_model": "Cambiar modelo",
     "quote_to_ai": "Citar a la IA"
   },
   "welcome": {
@@ -1474,7 +1541,8 @@
     "sourceFallback": {
       "longLine": "Las líneas muy largas se desplazan horizontalmente para mantener la edición fluida.",
       "loading": "Preparando vista del código fuente…",
-      "truncated": "Solo se muestra el inicio mientras se carga la vista completa."
+      "truncated": "Solo se muestra el inicio mientras se carga la vista completa.",
+      "failed": "No se pudo cargar el editor de código fuente."
     },
     "reference": {
       "label": "Etiqueta de referencia",
@@ -1534,7 +1602,24 @@
       "noResults": "No hay comandos coincidentes"
     },
     "preview": {
-      "retry": "Retry"
+      "retry": "Retry",
+      "html": {
+        "error": "No se pudo mostrar este bloque HTML.",
+        "label": "Vista previa de HTML",
+        "rendering": "Procesando HTML…"
+      },
+      "math": {
+        "displayLabel": "Fórmula en bloque — {{formula}}",
+        "empty": "Fórmula vacía",
+        "error": "No se pudo mostrar esta fórmula.",
+        "inlineLabel": "Fórmula en línea — {{formula}}",
+        "rendering": "Procesando fórmula…"
+      },
+      "mermaid": {
+        "error": "No se pudo mostrar este diagrama Mermaid.",
+        "label": "Vista previa de diagrama Mermaid",
+        "rendering": "Procesando Mermaid…"
+      }
     },
     "snippets": {
       "title": "Insertar fragmento",
@@ -1581,6 +1666,138 @@
       "dragColumnPosition": "Mover la columna {{from}} a la posición {{to}}",
       "movedRow": "Fila movida a la posición {{position}}",
       "movedColumn": "Columna movida a la posición {{position}}"
+    },
+    "emoji": {
+      "title": "Emojis",
+      "search": "Buscar emojis…",
+      "skinTone": "Tono de piel",
+      "categories": "Categorías",
+      "results": "Resultados de búsqueda",
+      "loading": "Cargando emojis…",
+      "failed": "No se pudieron cargar los emojis.",
+      "retry": "Reintentar",
+      "noResults": "No hay emojis coincidentes",
+      "hint": "Flechas para desplazarse · Enter para insertar",
+      "category": {
+        "-1": "Usados recientemente",
+        "0": "Caras y emociones",
+        "1": "Personas y cuerpo",
+        "3": "Animales y naturaleza",
+        "4": "Comida y bebida",
+        "5": "Viajes y lugares",
+        "6": "Actividades",
+        "7": "Objetos",
+        "8": "Símbolos",
+        "9": "Banderas"
+      },
+      "tone": {
+        "0": "✋ Predeterminado",
+        "1": "✋🏻 Claro",
+        "2": "✋🏼 Medio claro",
+        "3": "✋🏽 Medio",
+        "4": "✋🏾 Medio oscuro",
+        "5": "✋🏿 Oscuro"
+      }
+    },
+    "callout": {
+      "note": "Nota",
+      "tip": "Consejo",
+      "important": "Importante",
+      "warning": "Advertencia",
+      "caution": "Precaución"
+    },
+    "codeBlock": {
+      "actions": "Acciones del bloque de código",
+      "copied": "Código copiado",
+      "copy": "Copiar código",
+      "copying": "Copiando código…",
+      "editor": "Editor de bloque de código",
+      "invalidLanguage": "Usa un nombre de lenguaje sin espacios ni delimitadores de bloque.",
+      "languages": "Lenguajes del bloque de código",
+      "language": "Lenguaje del bloque de código",
+      "noMatchingLanguage": "No hay lenguajes coincidentes",
+      "plainText": "Texto plano",
+      "pressEnterToUse": "Pulsa Enter para usar «{{language}}»",
+      "retryCopy": "Volver a copiar el código",
+      "useMermaidBlock": "Usa un bloque Mermaid para los diagramas Mermaid."
+    },
+    "codeMirror": {
+      "all": "todo",
+      "byWord": "palabra completa",
+      "close": "cerrar",
+      "completions": "Sugerencias de autocompletado",
+      "controlCharacter": "Carácter de control",
+      "currentMatch": "coincidencia actual",
+      "find": "Buscar",
+      "foldedCode": "código contraído",
+      "foldedLines": "Líneas contraídas",
+      "foldLine": "Contraer línea",
+      "go": "ir",
+      "goToLine": "Ir a la línea",
+      "matchCase": "distinguir mayúsculas y minúsculas",
+      "next": "siguiente",
+      "onLine": "en la línea",
+      "previous": "anterior",
+      "regexp": "expresión regular",
+      "replace": "reemplazar",
+      "replaceAll": "reemplazar todo",
+      "replacedMatchOnLine": "se reemplazó la coincidencia de la línea $",
+      "replacedMatches": "se reemplazaron $ coincidencias",
+      "replaceInput": "Reemplazar",
+      "selectionDeleted": "Selección eliminada",
+      "to": "hasta",
+      "unfold": "expandir",
+      "unfoldedLines": "Líneas expandidas",
+      "unfoldLine": "Expandir línea"
+    },
+    "copilot": {
+      "suggestionAvailable": "Hay una sugerencia de escritura. Pulsa Tab para aceptarla o Esc para descartarla.",
+      "suggestionText": "Sugerencia de escritura — {{suggestion}}"
+    },
+    "frontmatter": {
+      "addAndContinue": "Añadir propiedad y continuar",
+      "addAnother": "Añadir e introducir otra propiedad",
+      "addListValue": "Añadir valor a la lista",
+      "addProperty": "Añadir propiedad",
+      "addTag": "Añadir etiqueta",
+      "addValue": "Añadir valor",
+      "commaSeparatedValues": "Valores separados por comas",
+      "deleteProperty": "Eliminar «{{property}}»",
+      "deletePropertyTitle": "Eliminar propiedad",
+      "done": "Listo",
+      "editNestedYaml": "Editar YAML anidado en modo de código fuente",
+      "editYamlSource": "Editar código YAML",
+      "emptyValue": "valor vacío",
+      "listValue": "Valor de lista {{index}}",
+      "nestedYaml": "YAML anidado",
+      "newPropertyName": "Nombre de la nueva propiedad",
+      "newPropertyValue": "Valor de la nueva propiedad",
+      "noValue": "Sin valor",
+      "properties": "Propiedades",
+      "propertiesLabel": "Propiedades de los metadatos iniciales",
+      "propertyName": "Nombre de la propiedad «{{property}}»",
+      "propertyNamePlaceholder": "Nombre de la propiedad",
+      "propertyType": "Tipo de propiedad",
+      "propertyTypeTitle": "Tipo de propiedad «{{type}}»",
+      "propertyValue": "Valor de «{{property}}»",
+      "removeValue": "Quitar «{{value}}»",
+      "showProperties": "Mostrar propiedades",
+      "showPropertyEditor": "Mostrar editor de propiedades",
+      "sourceEditor": "Código YAML de los metadatos iniciales",
+      "tagValue": "Etiqueta {{index}}",
+      "type": {
+        "checkbox": "Casilla de verificación",
+        "date": "Fecha",
+        "list": "Lista",
+        "number": "Número",
+        "tags": "Etiquetas",
+        "text": "Texto"
+      },
+      "valuePlaceholder": "Valor"
+    },
+    "task": {
+      "markComplete": "Marcar tarea como completada",
+      "markIncomplete": "Marcar tarea como pendiente"
     }
   },
   "inline_insert": {

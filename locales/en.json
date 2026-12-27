@@ -231,6 +231,7 @@
     "search": "search",
     "bookmarks": "Bookmarks",
     "leftDock": "Left Dock",
+    "open_containing_folder": "Open containing folder in sidebar",
     "rightDock": "Right Dock",
     "table_of_contents": "Table of Contents",
     "heading_numbering": "Toggle document heading numbering",
@@ -594,7 +595,8 @@
         "label": "Miscellaneous",
         "language": {
           "label": "Language",
-          "desc": "Set the language of the app."
+          "desc": "Set the language of the app.",
+          "load_failed": "The language preference was saved, but the language could not be loaded. MarkFlowy will try again at startup."
         },
         "file_exclude_patterns": {
           "label": "File exclusion list",
@@ -819,25 +821,25 @@
         "label": "AI Model"
       },
       "ChatGPT": {
-        "label": "ChatGPT",
+        "label": "OpenAI",
         "api_base": {
           "label": "API Base",
-          "desc": "API Base for ChatGPT."
+          "desc": "Leave blank for the default. Include any required path, such as /v1."
         },
         "api_key": {
           "label": "API Key",
-          "desc": "API key for ChatGPT."
+          "desc": "API key for OpenAI."
         },
         "models": {
           "label": "Models",
-          "desc": "A model list separated by commas, default is \"gpt-3.5-turbo, gpt-4-32k, gpt-4\""
+          "desc": "Pick models or type an ID and press Enter. Separate multiple IDs with commas."
         }
       },
       "DeepSeek": {
         "label": "DeepSeek",
         "api_base": {
           "label": "API Base",
-          "desc": "API Base for DeepSeek."
+          "desc": "Leave blank to use the default address shown below."
         },
         "api_key": {
           "label": "API Key",
@@ -845,25 +847,25 @@
         },
         "models": {
           "label": "Models",
-          "desc": "A model list separated by commas, default is \"\""
+          "desc": "Pick models or type an ID and press Enter. Separate multiple IDs with commas."
         }
       },
       "Ollama": {
         "label": "Ollama",
         "api_base": {
           "label": "API Base",
-          "desc": "API Base for Ollama."
+          "desc": "Leave blank to use the default address shown below."
         },
         "models": {
           "label": "Models",
-          "desc": "Available models are discovered automatically by default, so this usually does not need to be configured. Use a comma-separated list only for compatibility or as a fallback when discovery is unavailable."
+          "desc": "Chat and Copilot discover local models automatically. Add favorites here to keep them on the list."
         }
       },
       "Google": {
         "label": "Google",
         "api_base": {
           "label": "API Base",
-          "desc": "The API address AI by Google."
+          "desc": "Leave blank to use the default address shown below."
         },
         "api_key": {
           "label": "API Key",
@@ -871,10 +873,10 @@
         },
         "models": {
           "label": "Model List",
-          "desc": "Model list, separated by commas. The default value is \"\""
+          "desc": "Pick models or type an ID and press Enter. Separate multiple IDs with commas."
         }
       },
-      "desc": "AI the model configuration, when the baseUrl is empty, the official address will be requested by default, and the request header can be used to configure information such as keys, please refer to the documentation of the service provider.",
+      "desc": "Configure providers and models for Chat and Copilot. Each can use a different model.",
       "chat": {
         "label": "Chat",
         "send_shortcut": {
@@ -885,6 +887,34 @@
             "shift_enter": "Shift+Enter to send, Enter for new line"
           }
         }
+      },
+      "provider": {
+        "fetch": "Fetch models",
+        "search": "Search or enter a model ID",
+        "add": "Add",
+        "empty": "No models found. You can enter an ID manually.",
+        "found": "Found {{total}} models. Choose models that support chat.",
+        "limit": "Showing up to {{limit}} matches. Type to narrow the list.",
+        "protocol": "API protocol",
+        "save": "Save settings",
+        "keep": "Saved. Leave blank to keep",
+        "encrypted": "Encrypted. Enter a value to replace",
+        "remove": "Key will be removed on save",
+        "security": "API keys and header values are encrypted on this device using the system credential store.",
+        "changed": "Saving a new address removes the old key and headers. Enter new credentials if needed.",
+        "migration": "Existing credentials are still unencrypted. Unlock the system credential store and save again.",
+        "address": "Use an HTTPS URL without credentials, query parameters or fragments. HTTP works on localhost.",
+        "headers": "Enter complete headers with unique names.",
+        "auth": "Check the API key and permissions. Omit spaces and the Bearer prefix.",
+        "rateLimit": "Too many requests. Try again later.",
+        "unsupported": "Model listing is unsupported. Check the URL or enter an ID manually.",
+        "tooLarge": "The list is too large. Enter a model ID manually.",
+        "timeout": "The request timed out. Retry or enter an ID manually.",
+        "unavailable": "Could not fetch models. Check the server and URL or enter an ID manually.",
+        "credentials": "Unlock the system credential store and retry, or enter your credentials again.",
+        "stale": "Another window changed these settings. Reopen this provider.",
+        "saveFailed": "Could not save. Your previous settings were kept. Try again.",
+        "presets": "Fill from preset"
       }
     },
     "resetAppConf": {
@@ -1361,6 +1391,43 @@
     "pin": "Pin to this chat",
     "unpin": "Unpin and send once",
     "entire_document": "Entire document",
+    "use_answer": "Use answer",
+    "answer_caret": "Insert at cursor",
+    "answer_append": "Append to document",
+    "answer_draft": "Open as a Markdown draft",
+    "answer_quote": "Quote in follow-up",
+    "edit_conflict": "Cannot apply. Check that the document and selection are unchanged and editable.",
+    "rewrite": "Rewrite with AI",
+    "rewrite_hint": "Only the selected Markdown is sent. Review the changes before applying them.",
+    "rewrite_polish": "Polish",
+    "rewrite_shorten": "Shorten",
+    "rewrite_expand": "Expand",
+    "rewrite_translate": "Translate",
+    "rewrite_custom": "Custom",
+    "target_language": "Target language",
+    "instruction": "Describe your changes",
+    "rewrite_failed": "No complete result. Try again.",
+    "generate": "Generate preview",
+    "insert_below": "Insert below",
+    "replace_selection": "Replace selection",
+    "manual_only": "Manual only",
+    "complete_now": "Suggest now",
+    "pause_auto": "Pause automatic suggestions in this window",
+    "resume_auto": "Resume automatic suggestions",
+    "connection": "Connection",
+    "default_connection": "Default connection",
+    "new_connection": "Add connection",
+    "remove_connection": "Delete this connection and its credentials?",
+    "connection_name": "Connection name",
+    "test_model": "Test model",
+    "test_hint": "Sends one short test message when clicked. Charges may apply.",
+    "test_success": "Model replied successfully",
+    "test_failed": "No valid response. Check the model and API protocol.",
+    "local": "Local",
+    "remote": "Remote",
+    "change_endpoint": "Switch services?",
+    "endpoint_warning": "Your next request may send chat history and attached content to {{address}}.",
+    "switch_model": "Switch model",
     "quote_to_ai": "Quote to AI"
   },
   "capricorn": {
@@ -1468,7 +1535,8 @@
     "sourceFallback": {
       "longLine": "Very long lines scroll horizontally to keep the source responsive.",
       "loading": "Preparing source view…",
-      "truncated": "Only the initial excerpt is shown while the complete source view loads."
+      "truncated": "Only the initial excerpt is shown while the complete source view loads.",
+      "failed": "Could not load the source editor."
     },
     "reference": {
       "label": "Reference label",
@@ -1528,7 +1596,24 @@
       "noResults": "No matching commands"
     },
     "preview": {
-      "retry": "Retry"
+      "retry": "Retry",
+      "html": {
+        "error": "Unable to render this HTML block.",
+        "label": "HTML preview",
+        "rendering": "Rendering HTML…"
+      },
+      "math": {
+        "displayLabel": "Display math: {{formula}}",
+        "empty": "Empty formula",
+        "error": "Unable to render this formula.",
+        "inlineLabel": "Inline math: {{formula}}",
+        "rendering": "Rendering math…"
+      },
+      "mermaid": {
+        "error": "Unable to render this Mermaid diagram.",
+        "label": "Mermaid diagram preview",
+        "rendering": "Rendering Mermaid…"
+      }
     },
     "editor": {
       "loading": "Loading Capricorn editor",
@@ -1581,6 +1666,138 @@
       "dragColumnPosition": "Move column {{from}} to position {{to}}",
       "movedRow": "Row moved to position {{position}}",
       "movedColumn": "Column moved to position {{position}}"
+    },
+    "emoji": {
+      "title": "Emoji",
+      "search": "Search emoji…",
+      "skinTone": "Skin tone",
+      "categories": "Categories",
+      "results": "Search results",
+      "loading": "Loading emoji…",
+      "failed": "Could not load emoji.",
+      "retry": "Retry",
+      "noResults": "No matching emoji",
+      "hint": "Arrow keys to navigate · Enter to insert",
+      "category": {
+        "-1": "Recently used",
+        "0": "Smileys & emotion",
+        "1": "People & body",
+        "3": "Animals & nature",
+        "4": "Food & drink",
+        "5": "Travel & places",
+        "6": "Activities",
+        "7": "Objects",
+        "8": "Symbols",
+        "9": "Flags"
+      },
+      "tone": {
+        "0": "✋ Default",
+        "1": "✋🏻 Light",
+        "2": "✋🏼 Medium-light",
+        "3": "✋🏽 Medium",
+        "4": "✋🏾 Medium-dark",
+        "5": "✋🏿 Dark"
+      }
+    },
+    "callout": {
+      "note": "Note",
+      "tip": "Tip",
+      "important": "Important",
+      "warning": "Warning",
+      "caution": "Caution"
+    },
+    "codeBlock": {
+      "actions": "Code block actions",
+      "copied": "Copied code",
+      "copy": "Copy code",
+      "copying": "Copying code…",
+      "editor": "Code block editor",
+      "invalidLanguage": "Use a language name without spaces or fence characters.",
+      "languages": "Code block languages",
+      "language": "Code block language",
+      "noMatchingLanguage": "No matching language",
+      "plainText": "Plain text",
+      "pressEnterToUse": "Press Enter to use “{{language}}”",
+      "retryCopy": "Retry copying code",
+      "useMermaidBlock": "Use a Mermaid block for Mermaid diagrams."
+    },
+    "codeMirror": {
+      "all": "all",
+      "byWord": "by word",
+      "close": "close",
+      "completions": "Completions",
+      "controlCharacter": "Control character",
+      "currentMatch": "current match",
+      "find": "Find",
+      "foldedCode": "folded code",
+      "foldedLines": "Folded lines",
+      "foldLine": "Fold line",
+      "go": "go",
+      "goToLine": "Go to line",
+      "matchCase": "match case",
+      "next": "next",
+      "onLine": "on line",
+      "previous": "previous",
+      "regexp": "regexp",
+      "replace": "replace",
+      "replaceAll": "replace all",
+      "replacedMatchOnLine": "replaced match on line $",
+      "replacedMatches": "replaced $ matches",
+      "replaceInput": "Replace",
+      "selectionDeleted": "Selection deleted",
+      "to": "to",
+      "unfold": "unfold",
+      "unfoldedLines": "Unfolded lines",
+      "unfoldLine": "Unfold line"
+    },
+    "copilot": {
+      "suggestionAvailable": "Writing suggestion available. Press Tab to accept or Escape to dismiss.",
+      "suggestionText": "Writing suggestion: {{suggestion}}"
+    },
+    "frontmatter": {
+      "addAndContinue": "Add property and continue",
+      "addAnother": "Add and enter another property",
+      "addListValue": "Add list value",
+      "addProperty": "Add property",
+      "addTag": "Add tag",
+      "addValue": "Add value",
+      "commaSeparatedValues": "Comma-separated values",
+      "deleteProperty": "Delete {{property}}",
+      "deletePropertyTitle": "Delete property",
+      "done": "Done",
+      "editNestedYaml": "Edit nested YAML in source mode",
+      "editYamlSource": "Edit YAML source",
+      "emptyValue": "empty value",
+      "listValue": "List value {{index}}",
+      "nestedYaml": "Nested YAML",
+      "newPropertyName": "New property name",
+      "newPropertyValue": "New property value",
+      "noValue": "No value",
+      "properties": "Properties",
+      "propertiesLabel": "Front matter properties",
+      "propertyName": "Property name: {{property}}",
+      "propertyNamePlaceholder": "Property name",
+      "propertyType": "Property type",
+      "propertyTypeTitle": "Property type: {{type}}",
+      "propertyValue": "{{property}} value",
+      "removeValue": "Remove {{value}}",
+      "showProperties": "Show properties",
+      "showPropertyEditor": "Show property editor",
+      "sourceEditor": "Front matter YAML source",
+      "tagValue": "Tag {{index}}",
+      "type": {
+        "checkbox": "Checkbox",
+        "date": "Date",
+        "list": "List",
+        "number": "Number",
+        "tags": "Tags",
+        "text": "Text"
+      },
+      "valuePlaceholder": "Value"
+    },
+    "task": {
+      "markComplete": "Mark task complete",
+      "markIncomplete": "Mark task incomplete"
     }
   },
   "inline_insert": {

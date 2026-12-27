@@ -779,7 +779,7 @@ function FileNode({
                   e?.preventDefault()
                   await refreshFolder()
                 }}
-                tooltipProps={{ title: 'Refresh' }}
+                tooltipProps={{ title: t('explorer.refresh_folder_data') }}
               />
               <IconButton
                 size='small'
@@ -793,7 +793,7 @@ function FileNode({
                     else tree.select(activeId, { align: 'center' })
                   }
                 }}
-                tooltipProps={{ title: 'Focus Active File' }}
+                tooltipProps={{ title: t('explorer.focus_active_file') }}
               />
               <IconButton
                 size='small'
@@ -804,7 +804,7 @@ function FileNode({
                   e?.preventDefault()
                   collapseAllFileTreeFolders(tree, node)
                 }}
-                tooltipProps={{ title: 'Collapse All' }}
+                tooltipProps={{ title: t('explorer.collapse_folders') }}
               />
             </>
           ) : null}

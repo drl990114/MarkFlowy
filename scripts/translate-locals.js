@@ -15,6 +15,7 @@ const aliLangTypeMap = {
   vi: 'vi',
   ru: 'ru',
   'ar-EG': 'ar',
+  tr: 'tr',
 }
 
 const baseLangName = 'zh-CN'
