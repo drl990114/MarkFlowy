@@ -11,6 +11,7 @@ import {
   createCapricornKeybindingConfiguration,
 } from './capricornKeybindings'
 import textEditorSource from './TextEditor.tsx?raw'
+import { copilotOptions } from '@/extensions/ai/copilot'
 import { EditorViewType } from '@/constants/editorViewType'
 import useFileTextDirectionStore, {
   getFileTextDirectionKey,
@@ -120,6 +121,7 @@ const Harness = runInNewContext(compiled, {
   savePathReserved: false,
   wysiwygEditorSpellcheck: true,
   delegateOptions: {},
+  copilotOptions,
   capricornLocalization: {},
   capricornClipboard: {},
   snippetOptions: { items: [] },

@@ -21,7 +21,7 @@ export interface EditorFocusSnapshot {
   release: () => void
 }
 
-function getActiveEditor() {
+export function getActiveEditor() {
   const element = document.querySelector<HTMLElement>(ACTIVE_EDITOR_SELECTOR)
   const fileId = element?.dataset.editorId
   const mode = element?.querySelector<HTMLElement>('[data-mf-editor-mode]')?.dataset.mfEditorMode

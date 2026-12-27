@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { act } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { act, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createCapricornRuntime } from 'virtual:markflowy-capricorn-runtime'
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
 import type { ResumeSelection } from '@/stores/editorResumeStore'
-import type { CapricornRuntimeFactory, CapricornRuntimeSession } from './capricornRuntimeAdapter'
+import type {
+  CapricornRuntimeFactory,
+  CapricornRuntimeSession,
+  CapricornCopilotOptions,
+} from './capricornRuntimeAdapter'
 import { createCapricornResumeApi } from './capricornResume'
 import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
 
@@ -21,12 +25,20 @@ afterEach(async () => {
   document.body.replaceChildren()
 })
 
-async function mount(markdown: string, getMarkdown?: () => string) {
+async function mount(
+  markdown: string,
+  getMarkdown?: () => string,
+  copilot?: CapricornCopilotOptions,
+) {
   const container = document.createElement('div')
   document.body.append(container)
   let session!: CapricornRuntimeSession
   await act(async () => {
-    session = (createCapricornRuntime as CapricornRuntimeFactory)(container, { markdown, autoFocus: false })
+    session = (createCapricornRuntime as CapricornRuntimeFactory)(container, {
+      markdown,
+      autoFocus: false,
+      copilot,
+    })
   })
   sessions.push(session)
   return { session, api: createCapricornMarkdownSelectionApi(session, getMarkdown), resume: createCapricornResumeApi(session) }
@@ -34,6 +46,41 @@ async function mount(markdown: string, getMarkdown?: () => string) {
 async function select(resume: ReturnType<typeof createCapricornResumeApi>, selection: ResumeSelection) {
   await act(async () => expect(resume.restore(selection)).toBe(true))
 }
+
+describe.skipIf(!isCapricornRuntimeAvailable)(
+  'AI editing with the installed runtime codec',
+  () => {
+    it('exposes manual streaming completion and cancels it on dismissal', async () => {
+      const generateText = vi.fn<CapricornCopilotOptions['generateText']>(async function* ({
+        signal,
+      }) {
+        yield ' world'
+        if (!signal.aborted)
+          await new Promise<void>((resolve) =>
+            signal.addEventListener('abort', () => resolve(), { once: true }),
+          )
+      })
+      const { session, resume } = await mount('Hello', undefined, { generateText })
+      const point = { path: [0, 0], offset: 5 }
+      await act(async () => session.focus())
+      await select(resume, { kind: 'capricorn', anchor: point, focus: point })
+      await act(async () => session.execute?.('copilot.request'))
+      await waitFor(() =>
+        expect(generateText).toHaveBeenCalledWith(
+          expect.objectContaining({
+            triggerKind: 'explicit',
+            currentBlockBefore: 'Hello',
+          }),
+        ),
+      )
+      const { signal } = generateText.mock.calls.at(-1)![0]
+      expect(signal.aborted).toBe(false)
+      await act(async () => session.execute?.('copilot.dismiss'))
+      expect(signal.aborted).toBe(true)
+      expect(session.getMarkdown().trim()).toBe('Hello')
+    })
+  },
+)
 
 describe.skipIf(!isCapricornRuntimeAvailable)('Markdown caret mapping with the installed runtime codec', () => {
   it.each([

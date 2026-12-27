@@ -192,6 +192,7 @@ import { runReservedSaveAs, type SaveAsCollisionSet } from './runReservedSaveAs'
 import { runQueuedFileWrite } from './runQueuedFileWrite'
 import { runSaveOperation } from './runSaveOperation'
 import { getSaveAsCollisionIds } from './saveAsCollision'
+import { copilotOptions } from '@/extensions/ai/copilot'
 import { savePathCoordinator } from './savePathCoordinator'
 import { useDebouncedAutosave } from './useDebouncedAutosave'
 import { useRemoteImageResources } from './useRemoteImageResources'
@@ -797,6 +798,7 @@ function TextEditor(props: TextEditorProps) {
   const editorKeybingMap = useEditorKeybindingStore((state) => state.editorKeybingMap)
   const editorKeybindingsLoaded = useEditorKeybindingStore((state) => state.editorKeybindingsLoaded)
   const remoteImages = useRemoteImageResources(id)
+  const copilotEnabled = useAppSettingStore((state) => state.settingData.copilot_enabled)
   const delegateOptions = useMemo(
     () => createWysiwygDelegateOptions(id, remoteImages),
     // The factory reads stores directly; subscriptions invalidate its settings.
@@ -805,6 +807,7 @@ function TextEditor(props: TextEditorProps) {
       id,
       remoteImages,
       editorPlaceholder,
+      copilotEnabled,
       editorTypewriterScroll,
       livePreviewBlockBehavior,
       editorKeybingMap,
@@ -2574,7 +2577,6 @@ function TextEditor(props: TextEditorProps) {
     Omit<CapricornRuntimeOptions, 'autoFocus' | 'markdown' | 'onError'>
   >(() => {
     const hostOptions = delegateOptions
-    const generateCopilotText = hostOptions.ai?.copilot?.generateText
 
     return {
       caretAnimation: editorCaretAnimation,
@@ -2588,20 +2590,9 @@ function TextEditor(props: TextEditorProps) {
       ),
       onClipboardResult: handleCapricornClipboardResult,
       colorScheme: editorColorScheme,
-      copilot: generateCopilotText
-        ? {
-            generateText: ({ currentBlockAfter, currentBlockBefore, nextBlock, previousBlock }) =>
-              generateCopilotText({
-                context: {
-                  nextParagraph: nextBlock || null,
-                  nodeType: 'paragraph',
-                  prevParagraph: previousBlock || null,
-                  textAfter: currentBlockAfter,
-                  textBefore: currentBlockBefore,
-                },
-              }),
-          }
-        : false,
+      // Capricorn registers plugins at mount. Check the live preference before
+      // creating any stream so toggling completion never remounts the editor.
+      copilot: copilotOptions,
       density: 'compact',
       codeBlockLineWrapping,
       codeEditor: codeEditorPreferences.embedded,

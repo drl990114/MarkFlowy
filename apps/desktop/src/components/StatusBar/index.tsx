@@ -5,6 +5,7 @@ import { WorkspaceActions } from '../WorkspaceActions'
 import { useGlobalOSInfo } from '@/hooks'
 import { useEditorStore } from '@/stores'
 import useEditorCounterStore from '@/stores/useEditorCounterStore'
+import { CopilotButton } from './CopilotButton'
 import { EditorCount } from './EditorCount'
 import { CenterMenu } from './SettingBtn'
 import { StatusOverflow } from './StatusOverflow'
@@ -58,6 +59,7 @@ export default function StatusBar() {
         data-drop-over={draggingDock && rightDrop.over ? '' : undefined}
         {...rightDrop.handlers}
       >
+        {activeEditorId && <CopilotButton />}
         {compact ? null : <EditorCount />}
         <ZenModeButton />
         <StatusBarSeparator />

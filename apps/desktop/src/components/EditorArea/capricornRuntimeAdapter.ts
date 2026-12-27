@@ -213,7 +213,10 @@ export interface CapricornLocalizationAdapter {
 }
 
 export interface CapricornCopilotOptions {
+  maxContextCharacters?: number
+  maxSuggestionCharacters?: number
   generateText: (request: {
+    triggerKind?: 'automatic' | 'explicit'
     currentBlockAfter: string
     currentBlockBefore: string
     nextBlock: string
@@ -404,6 +407,7 @@ export function getCapricornFirstPaintBlockSize(viewportHeight: number): number 
 }
 
 export interface CapricornRuntimeAdapter {
+  readonly copilotCommand?: (action: 'request' | 'dismiss') => void
   readonly insertBlock?: ReturnType<typeof createCapricornBlockInsertApi>
   canInsertBlock?: () => boolean
   readonly resume?: ReturnType<typeof createCapricornResumeApi>
@@ -591,6 +595,9 @@ export function createCapricornRuntimeAdapter({
     validateKeybindings: (configuration) =>
       session.keybindings.validateConfiguration(configuration),
     resume: createCapricornResumeApi(session),
+    copilotCommand: (action) => {
+      if (!destroyed && options.copilot) session.execute?.('copilot.' + action)
+    },
     insertBlock: createCapricornBlockInsertApi(session, container, () => !destroyed),
     canInsertBlock: () => !destroyed && canInsertCapricornBlock(session),
     markdownSelection: createCapricornMarkdownSelectionApi(session, getMarkdown),
