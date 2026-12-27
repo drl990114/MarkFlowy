@@ -7,6 +7,7 @@ export type {
 } from '@/features/snippets/types'
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
 import { createCapricornResumeApi } from './capricornResume'
+import { createMarkdownEdit } from './capricornMarkdownEdit'
 import { canInsertCapricornBlock, createCapricornBlockInsertApi } from './capricornBlockInsert'
 import { createCapricornTableRowCommands } from './capricornKeybindings'
 import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
@@ -64,6 +65,7 @@ export interface CapricornCommandApi {
   toggleBlockquote: () => void
   toggleList: (type: 'bullet' | 'ordered' | 'task') => void
   toggleMark: (type: CapricornMarkType) => void
+  pushUndoStop?: () => void
   undo: () => void
 }
 
@@ -408,6 +410,7 @@ export function getCapricornFirstPaintBlockSize(viewportHeight: number): number 
 
 export interface CapricornRuntimeAdapter {
   readonly copilotCommand?: (action: 'request' | 'dismiss') => void
+  readonly captureMarkdownEdit?: ReturnType<typeof createMarkdownEdit>
   readonly insertBlock?: ReturnType<typeof createCapricornBlockInsertApi>
   canInsertBlock?: () => boolean
   readonly resume?: ReturnType<typeof createCapricornResumeApi>
@@ -598,6 +601,7 @@ export function createCapricornRuntimeAdapter({
     copilotCommand: (action) => {
       if (!destroyed && options.copilot) session.execute?.('copilot.' + action)
     },
+    captureMarkdownEdit: createMarkdownEdit(session, () => !destroyed),
     insertBlock: createCapricornBlockInsertApi(session, container, () => !destroyed),
     canInsertBlock: () => !destroyed && canInsertCapricornBlock(session),
     markdownSelection: createCapricornMarkdownSelectionApi(session, getMarkdown),

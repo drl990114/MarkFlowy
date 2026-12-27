@@ -95,6 +95,7 @@ function isComposerSendKeyDown(
 
 type ThreadContextValue = {
   labels: ThreadLabels
+  assistantActions?: ReactNode
   composerAttachments?: ReactNode
   composerTriggers?: ReactNode
   composerTools?: ReactNode
@@ -120,6 +121,7 @@ export type ThreadProps = {
   className?: string
   welcome?: ReactNode
   suggestions?: ReactNode
+  assistantActions?: ReactNode
   composerAttachments?: ReactNode
   composerTriggers?: ReactNode
   composerTools?: ReactNode
@@ -136,6 +138,7 @@ export const Thread: FC<ThreadProps> = ({
   className,
   welcome,
   suggestions,
+  assistantActions,
   composerAttachments,
   composerTriggers,
   composerTools,
@@ -154,6 +157,7 @@ export const Thread: FC<ThreadProps> = ({
     <ThreadContext.Provider
       value={{
         labels,
+        assistantActions,
         composerAttachments,
         composerTriggers,
         composerTools,
@@ -415,7 +419,7 @@ const MESSAGE_ACTION_BUTTON_CLASS_NAME =
   'size-[22px] rounded-sm text-muted-foreground hover:text-foreground [&_svg]:size-3.5'
 
 function AssistantActionBar() {
-  const { composerDisabled, labels } = useContext(ThreadContext)
+  const { assistantActions, composerDisabled, labels } = useContext(ThreadContext)
   const isLast = useAuiState((state) => state.message.isLast)
 
   return (
@@ -428,6 +432,7 @@ function AssistantActionBar() {
       <ActionBarPrimitive.Copy asChild>
         <CopyAction className={MESSAGE_ACTION_BUTTON_CLASS_NAME} />
       </ActionBarPrimitive.Copy>
+      {assistantActions}
       <ActionBarPrimitive.Reload asChild>
         <TooltipIconButton
           className={MESSAGE_ACTION_BUTTON_CLASS_NAME}

@@ -9,6 +9,7 @@ import type {
   CapricornRuntimeSession,
   CapricornCopilotOptions,
 } from './capricornRuntimeAdapter'
+import { createMarkdownEdit } from './capricornMarkdownEdit'
 import { createCapricornResumeApi } from './capricornResume'
 import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
 
@@ -50,6 +51,38 @@ async function select(resume: ReturnType<typeof createCapricornResumeApi>, selec
 describe.skipIf(!isCapricornRuntimeAvailable)(
   'AI editing with the installed runtime codec',
   () => {
+    it.each([
+      ['- First\n- Second', 'First', '- new\n- Second'],
+      ['# Some title', 'title', '# Some new'],
+      ['Before **bold** after', 'bold', 'Before **new** after'],
+      ['# Heading\n\nBody', 'Heading', '# new\n\nBody'],
+      [
+        'Before [label](https://example.com) after',
+        'label',
+        'Before [new](https://example.com) after',
+      ],
+    ])('preserves inline structure around %s', async (original, selected, expected) => {
+      const { session, resume, api } = await mount(original)
+      const anchor = original.indexOf(selected)
+      await select(
+        resume,
+        (await api.resolve(original, { anchor, head: anchor + selected.length }))!,
+      )
+      const edit = createMarkdownEdit(session, () => true)()!
+      await act(async () => expect(await edit('replace', 'new', () => true)).toBe(true))
+      expect(session.getMarkdown().trim()).toBe(expected)
+      await act(async () => session.commands.undo())
+      expect(session.getMarkdown().trim()).toBe(original)
+    })
+
+    it('appends structured Markdown after a paragraph', async () => {
+      const { session } = await mount('Original')
+      const edit = createMarkdownEdit(session, () => true)()!
+      const content = '## Heading\n\nSome **strong** text'
+      await act(async () => expect(await edit('append', content, () => true)).toBe(true))
+      expect(session.getMarkdown().trim()).toBe('Original\n\n' + content)
+    })
+
     it('exposes manual streaming completion and cancels it on dismissal', async () => {
       const generateText = vi.fn<CapricornCopilotOptions['generateText']>(async function* ({
         signal,
@@ -79,6 +112,26 @@ describe.skipIf(!isCapricornRuntimeAvailable)(
       expect(signal.aborted).toBe(true)
       expect(session.getMarkdown().trim()).toBe('Hello')
     })
+
+    it.each([
+      ['replace', 'Hello **new** world\n\nEnd'],
+      ['append', 'Hello old world\n\nEnd\n\n**new**'],
+      ['below', 'Hello old world\n\n**new**\n\nEnd'],
+      ['caret', 'Hello old**new** world\n\nEnd'],
+    ] as const)(
+      'applies %s through the Markdown codec in one undo step',
+      async (kind, expected) => {
+        const original = 'Hello old world\n\nEnd'
+        const { session, resume, api } = await mount(original)
+        await select(resume, (await api.resolve(original, { anchor: 6, head: 9 }))!)
+        const edit = createMarkdownEdit(session, () => true)()!
+        await act(async () => expect(await edit(kind, '**new**', () => true)).toBe(true))
+        expect(session.getMarkdown().trim()).toBe(expected)
+        expect(await edit(kind, 'stale', () => true)).toBe(false)
+        await act(async () => session.commands.undo())
+        expect(session.getMarkdown().trim()).toBe(original)
+      },
+    )
   },
 )
 

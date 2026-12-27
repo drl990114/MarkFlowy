@@ -10,6 +10,7 @@ import useAppSettingStore from '@/stores/useAppSettingStore'
 import { AuiProvider, ThreadPrimitive, useAuiState } from '@assistant-ui/react'
 import { FileDownIcon, PlusIcon, Settings2Icon, SparklesIcon } from 'lucide-react'
 import { useMemo } from 'react'
+import { AskAnswerActions } from './AskAnswerActions'
 import { AskContextBar } from './AskContextBar'
 import { AskComposerTools, AskComposerTriggers } from './AskComposerTools'
 import { AskSessionHistoryBar, NewChatDocumentDialog } from './AskSessionHistory'
@@ -162,6 +163,7 @@ function AskWorkspaceContent({ session }: { session: AskRuntimeSession }) {
         >
           {() => (
             <Thread
+              assistantActions={<AskAnswerActions />}
               composerAttachments={
                 <AskContextBar
                   adapter={attachmentAdapter}
