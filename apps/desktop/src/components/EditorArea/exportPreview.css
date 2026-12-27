@@ -1,0 +1,6 @@
+/* RME draws the nesting guide on the list, separate from markers and task boxes.
+   The image surface is also the source of standalone HTML exports. */
+:is(.mf-pdf-print-root, [data-mf-image-export], .mf-html-export)
+  .mf-preview-content :is(ul, ol) :is(ul, ol)::before {
+  content: none;
+}

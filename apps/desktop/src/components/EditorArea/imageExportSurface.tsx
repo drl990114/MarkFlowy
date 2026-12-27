@@ -9,6 +9,7 @@ import { waitForPrintLayout } from './pdf-print/printDocument'
 import { loadRmeRuntime, type RmeRuntime } from './rmeRuntime'
 import { RmeThemeProvider } from './RmeThemeProvider'
 import { paragraphIndentationStyle } from './paragraphIndentation'
+import './exportPreview.css'
 
 const IMAGE_EXPORT_TIMEOUT_MS = 15_000
 

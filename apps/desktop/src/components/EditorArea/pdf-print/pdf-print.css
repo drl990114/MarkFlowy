@@ -1,3 +1,5 @@
+@import '../exportPreview.css';
+
 .mf-pdf-print-root {
   position: fixed;
   inset-block-start: 0;
