@@ -8,6 +8,7 @@ export const editorLanguages = [
   'ru',
   'vi',
   'ar-EG',
+  'tr',
 ] as const
 
 export const toolbarItems = [

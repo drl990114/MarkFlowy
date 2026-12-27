@@ -40,7 +40,7 @@ Open **Settings** and search for `markflowy.editor`. Changes apply to open MarkF
 | `markflowy.editor.toolbarItems` | All buttons | Choose and reorder buttons. An empty array hides the toolbar. |
 | `markflowy.editor.showOutline` | `false` | Open the table of contents by default. The title bar button toggles it for one tab, even when the toolbar is hidden. |
 | `markflowy.editor.outlineDepth` | `6` | Include headings through this level. Set it to `2` for H1 and H2 only. |
-| `markflowy.editor.language` | `"auto"` | Follow VS Code, or choose `en`, `zh-CN`, `ja`, `fr-FR`, `es`, `pt-BR`, `ru`, `vi`, or `ar-EG`. Unsupported display languages fall back to English. VS Code menus and commands keep the workbench language. |
+| `markflowy.editor.language` | `"auto"` | Follow VS Code, or choose `en`, `zh-CN`, `ja`, `fr-FR`, `es`, `pt-BR`, `ru`, `vi`, `ar-EG`, or `tr`. Unsupported display languages fall back to English. VS Code menus and commands keep the workbench language. |
 
 For a short toolbar and a two-level outline, add these entries to `settings.json`.
 

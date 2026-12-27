@@ -46,6 +46,9 @@ test('auto matches VS Code language variants and explicit choices always win', (
     ['vi', 'vi'],
     ['ru-RU', 'ru'],
     ['ar', 'ar-EG'],
+    ['ar-SA', 'ar-EG'],
+    ['tr-TR', 'tr'],
+    ['TR_tr', 'tr'],
     ['de', 'en'],
   ]) {
     assert.equal(editorLanguage('auto', host), expected)

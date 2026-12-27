@@ -132,7 +132,8 @@
             "pt-BR",
             "ru",
             "vi",
-            "ar-EG"
+            "ar-EG",
+            "tr"
           ],
           "enumItemLabels": [
             "%followVSCode%",
@@ -144,7 +145,8 @@
             "Português (Brasil)",
             "Русский",
             "Tiếng Việt",
-            "العربية"
+            "العربية",
+            "Türkçe"
           ],
           "default": "auto",
           "scope": "resource",

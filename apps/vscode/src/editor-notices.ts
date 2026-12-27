@@ -105,4 +105,15 @@ export const editorNotices: Record<EditorLanguage, typeof en> = {
     loadFailed: 'تعذّر تحميل المستند. أعد فتحه في محرر النصوص.',
     startFailed: 'تعذّر تشغيل MarkFlowy. أعد فتح المستند في محرر النصوص.',
   },
+  tr: {
+    loading: 'MarkFlowy yükleniyor…',
+    recover: "Taslağı VS Code'da kurtar",
+    draft:
+      'Bu değişiklik kaynak metnin üzerine yazabileceği için geri alındı ve taslak olarak saklandı. Diğer bölümleri düzenlemeye devam edebilirsin.',
+    partial:
+      'Bazı içerikler yalnızca kaynak metinde tam olarak görünür. Diğer bölümleri düzenlerken bu içerikler korunur.',
+    conflict: "Belge başka bir yerde değişti. Eşitlenmemiş taslağını VS Code'da kurtar.",
+    loadFailed: 'Belge yüklenemedi. Metin düzenleyicisinde yeniden aç.',
+    startFailed: 'MarkFlowy başlatılamadı. Belgeyi metin düzenleyicisinde yeniden aç.',
+  },
 }

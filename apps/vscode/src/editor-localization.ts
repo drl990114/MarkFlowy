@@ -7,6 +7,7 @@ import * as fr from '../../../locales/fr-FR.json'
 import * as ja from '../../../locales/ja.json'
 import * as pt from '../../../locales/pt-BR.json'
 import * as ru from '../../../locales/ru.json'
+import * as tr from '../../../locales/tr.json'
 import * as vi from '../../../locales/vi.json'
 import * as zh from '../../../locales/zh-CN.json'
 import type { EditorLanguage } from './editor-settings.ts'
@@ -42,6 +43,7 @@ export const editorLabels = {
     sidebar: ar.sidebar,
     close: ar.common.close,
   },
+  tr: { capricorn: tr.capricorn, toolbar: tr.toolbar, sidebar: tr.sidebar, close: tr.common.close },
 } satisfies Record<EditorLanguage, unknown>
 
 export function createEditorLocalization(language: EditorLanguage) {
