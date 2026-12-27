@@ -369,4 +369,28 @@ describe('Editor initialization lifecycle', () => {
     expect(harness.getFileTypeConfig).toHaveBeenCalledOnce()
     expect(harness.preload).toHaveBeenCalledOnce()
   })
+
+  it('suspends a ready virtualized pane without collapsing its measured blocks', async () => {
+    harness.getFileTypeConfig.mockResolvedValue(markdownConfig)
+    setFileObject('long', { id: 'long', name: 'long.md', kind: 'file', path: '/long.md' })
+    const view = render(<Editor id='long' active visible groupId='group' />)
+    const mounted = await view.findByTestId('text-editor')
+    const pane = mounted.closest<HTMLElement>('[data-editor-id]')!
+    const boundary = pane.closest<HTMLElement>('[data-slot="editor-loading-boundary"]')!
+    act(() => harness.onLoadingChange?.(false))
+    view.rerender(<Editor id='long' active={false} visible={false} groupId='group' />)
+
+    expect(boundary.hasAttribute('inert')).toBe(true)
+    expect(boundary.style.contentVisibility).toBe('hidden')
+    expect(boundary.style.opacity).toBe('0')
+    expect(boundary.style.display).not.toBe('none')
+    expect(pane.style.display).not.toBe('none')
+
+    // A split pane can be visible without owning keyboard focus.
+    view.rerender(<Editor id='long' active={false} visible groupId='group' />)
+    expect(view.getByTestId('text-editor')).toBe(mounted)
+    expect(boundary.hasAttribute('inert')).toBe(false)
+    expect(boundary.style.contentVisibility).not.toBe('hidden')
+    expect(boundary.style.opacity).not.toBe('0')
+  })
 })

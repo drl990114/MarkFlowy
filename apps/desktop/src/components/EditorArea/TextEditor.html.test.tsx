@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/commands', () => ({
   commandRegistry: {
     execute: vi.fn(),
+    hasCommand: vi.fn(() => false),
     registerCommand: () => ({ dispose: vi.fn() }),
   },
 }))
@@ -217,6 +218,23 @@ it('does not take focus when source loading completes after its tab becomes hidd
   await act(async () => resolve(runtime))
   await waitFor(() => expect(sourceCodeCodemirrorViewMap.get(id)).toBeDefined())
   expect(document.activeElement).toBe(input)
+})
+
+it('does not hide an HTML source editor between compositionstart and the first input', async () => {
+  const id = 'html-source-composition'
+  seed(id)
+  useEditorViewTypeStore.getState().setEditorViewType(id, EditorViewType.SOURCECODE)
+  render(<TextEditor active id={id} fileTypeConfig={htmlConfig} />)
+  await waitFor(() => expect(sourceCodeCodemirrorViewMap.get(id)).toBeDefined())
+  const source = sourceCodeCodemirrorViewMap.get(id)!
+  fireEvent.compositionStart(source.cm.contentDOM)
+  expect(source.cm.compositionStarted).toBe(true)
+  expect(source.cm.composing).toBe(false)
+  await act(async () => bus.emit('editor_toggle_type', undefined, EditorViewType.PREVIEW))
+  expect(useEditorViewTypeStore.getState().getEditorViewType(id)).toBe(EditorViewType.SOURCECODE)
+  expect(sourceCodeCodemirrorViewMap.get(id)).toBe(source)
+  fireEvent.compositionEnd(source.cm.contentDOM)
+  await switchTo(id, EditorViewType.PREVIEW)
 })
 
 it('previews HTML directly and retains the actual source editor and undo across unsaved switches', async () => {

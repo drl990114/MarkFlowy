@@ -1125,7 +1125,7 @@ describe('Capricorn outline snapshot work', () => {
 it('reuses the source engine for outline extraction, numbering and navigation', () => {
   vi.useFakeTimers()
   harness.viewState.editorViewTypeMap.set('file', EditorViewType.SOURCECODE)
-  const cm = { scrollDOM: document.createElement('div'), dispatch: vi.fn(), focus: vi.fn() }
+  const cm = { state: { doc: {} }, scrollDOM: document.createElement('div'), dispatch: vi.fn(), focus: vi.fn() }
   harness.sourceViews.set('file', { cm })
   const extractMatches = vi.fn(() => [{ type: 'ATXHeading1', value: '# 1 Introduction', from: 0 }])
   const analyzeHeadingNumbering = vi.fn(() => ({

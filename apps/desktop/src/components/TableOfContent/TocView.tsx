@@ -171,6 +171,8 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
   const sourceOutlineRef = useRef<{
     id: string
     editor: MfCodemirrorView
+    document: MfCodemirrorView['cm']['state']['doc'] | null
+    chapters: ReturnType<typeof getHeadingChapterData>
     changes: ChangeDesc | null
   } | null>(null)
   const [sourceOutlineEditor, setSourceOutlineEditor] = useState<MfCodemirrorView | null>(null)
@@ -531,27 +533,34 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
             const readHeadings: (
               view: MfCodemirrorView['cm'], range?: { from: number; to: number },
             ) => { from: number; type: string; value: string }[] = runtime.extractMatches
-            const matches = readHeadings(codemirrorView.cm)
-            const sourceHeadings: SourceHeadingInfo[] = matches.map((match) => {
-              const depth = Number(match.type.split('ATXHeading')?.[1]) || 1
-              const value = getHeadingValue(match.value)
-              const pos = match.from
-
-              return {
-                depth,
-                value,
-                pos,
-                id: `heading-${pos}`,
-              }
-            })
-
+            // Reuse only parsed data for the same immutable CodeMirror document.
+            // Refresh click ownership each time and retry empty scans, which can
+            // mean the syntax tree was not ready yet.
+            const previous = sourceOutlineRef.current
+            const reuse =
+              previous?.id === currentActiveId &&
+              previous.editor === codemirrorView &&
+              previous.document === codemirrorView.cm.state.doc &&
+              sourceHeadingsRef.current.length > 0
+            const sourceHeadings: SourceHeadingInfo[] = reuse
+              ? sourceHeadingsRef.current
+              : readHeadings(codemirrorView.cm).map((match) => ({
+                  depth: Number(match.type.split('ATXHeading')?.[1]) || 1,
+                  value: getHeadingValue(match.value),
+                  pos: match.from,
+                  id: `heading-${match.from}`,
+                }))
+            const chapterData = reuse ? previous.chapters : getHeadingChapterData(sourceHeadings, runtime)
             sourceHeadingsRef.current = sourceHeadings
             const snapshot: NonNullable<typeof sourceOutlineRef.current> = {
-              id: currentActiveId, editor: codemirrorView, changes: null,
+              id: currentActiveId,
+              editor: codemirrorView,
+              document: codemirrorView.cm.state.doc,
+              chapters: chapterData,
+              changes: null,
             }
             sourceOutlineRef.current = snapshot
             setSourceOutlineEditor(codemirrorView)
-            const chapterData = getHeadingChapterData(sourceHeadings, runtime)
             const nextScrollEl = resolveSourceScrollEl(currentActiveId, codemirrorView.cm.scrollDOM)
             sourceScrollElRef.current = nextScrollEl
             setSourceScrollEl(nextScrollEl)
@@ -818,6 +827,7 @@ export const TocView = ({ variant = 'sidebar' }: TocViewProps) => {
         return
       const outline = sourceOutlineRef.current
       if (update.docChanged && outline?.editor === sourceEditor) {
+        outline.document = null
         outline.changes = outline.changes?.composeDesc(update.changes.desc) ?? update.changes.desc
       }
       if (

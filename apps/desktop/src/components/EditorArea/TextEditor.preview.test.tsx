@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/commands', () => ({
   commandRegistry: {
     execute: vi.fn(),
+    hasCommand: vi.fn(() => false),
     registerCommand: () => ({ dispose: vi.fn() }),
   },
 }))

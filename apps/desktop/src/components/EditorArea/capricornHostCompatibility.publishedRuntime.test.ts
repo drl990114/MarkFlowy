@@ -457,8 +457,8 @@ describe.skipIf(!isCapricornRuntimeAvailable)('published runtime host compatibil
     const anchor = blocks[150]
     expect(anchor.textContent).toContain('Second section')
     documentNode.replaceChildren(anchor)
-    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({ top: -10, bottom: 40 } as DOMRect)
-    vi.spyOn(source, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 600 } as DOMRect)
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -10, 800, 50))
+    vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
     const readHeadings = vi.spyOn(adapter!.headings, 'getAll')
     const exportMarkdown = vi.spyOn(adapter!, 'getMarkdown')
     expect(adapter!.getActiveHeadingId!(headings, source)).toBe(headings[1].id)

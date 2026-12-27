@@ -171,6 +171,38 @@ afterEach(() => {
 })
 
 describe('Source Code outline selection tracking', () => {
+  it('shares the initial source scan across registration, activation and selection-only refreshes', () => {
+    const { native, getByTestId } = mountSource()
+    const refresh = () => act(() => {
+      harness.commands.get('app:toc_refresh')?.()
+      vi.advanceTimersByTime(32)
+    })
+    expect(harness.extractMatches).toHaveBeenCalledOnce()
+    refresh()
+    act(() => native.dispatch({ selection: { anchor: 3 } }))
+    refresh()
+    expect(harness.extractMatches).toHaveBeenCalledOnce()
+    act(() => native.dispatch({ changes: { from: 0, insert: '# Added\n' } }))
+    refresh()
+    expect(harness.extractMatches).toHaveBeenCalledTimes(2)
+    expect(getByTestId('active-heading').getAttribute('data-heading-count')).toBe('4')
+  })
+
+  it('retries an empty initial scan when the source parser becomes ready', () => {
+    harness.extractMatches.mockReturnValueOnce([])
+    const editor = createSource()
+    publishSource(editor.source)
+    const view = render(<TocView />)
+    act(() => vi.advanceTimersByTime(350))
+    expect(harness.extractMatches).toHaveBeenCalledOnce()
+    act(() => {
+      harness.commands.get('app:toc_refresh')?.()
+      vi.advanceTimersByTime(32)
+    })
+    expect(harness.extractMatches).toHaveBeenCalledTimes(2)
+    expect(view.getByTestId('active-heading').getAttribute('data-heading-count')).toBe('3')
+  })
+
   it.each(['document', 'mode', 'replacement', 'removed'])('ignores a stale heading after %s ownership changes', (change) => {
     const { native } = mountSource()
     const oldClick = harness.headingClicks[1].onClick!

@@ -3,6 +3,7 @@ import { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEditorResumeStore, flushEditorResumeStates } from '@/stores/editorResumeStore'
 import { bindEditorResume, bindSourceEditorResume } from './editorResume'
+import { getCapricornRuntimeInput } from './capricornRuntimeDom'
 import { createCapricornResumeApi } from './capricornResume'
 import type { CapricornRuntimeSession } from './capricornRuntimeAdapter'
 
@@ -122,6 +123,123 @@ describe('editor resume lifecycle', () => {
     await vi.advanceTimersByTimeAsync(100)
     expect(viewport.scrollTop).toBe(112)
     expect(restoreViewport).toHaveBeenCalledOnce()
+  })
+
+  it('saves a pending scroll if the webview is hidden before its debounce or blur event', () => {
+    const { viewport, container } = surface()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const getPosition = () => createEditorResumeStore('/hidden.md', '', 'source').getState().resume
+    const captureSelection = vi.fn(() => ({ kind: 'source' as const, anchor: 3, head: 3 }))
+    const dispose = bindEditorResume({
+      container,
+      path: '/hidden.md',
+      group: '',
+      mode: 'source',
+      isVisible: () => !document.hidden,
+      isComposing: () => false,
+      captureSelection,
+      restoreSelection: () => {},
+      subscribeSelection: () => () => {},
+    })
+    try {
+      viewport.scrollTop = 123
+      viewport.dispatchEvent(new Event('scroll'))
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(getPosition()).toBeUndefined()
+      hidden.mockReturnValue(true)
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(getPosition()).toMatchObject({ scrollTop: 123, selection: { head: 3 } })
+      expect(captureSelection).toHaveBeenCalledOnce()
+    } finally {
+      dispose()
+      hidden.mockRestore()
+    }
+  })
+
+  it('captures only this document’s portaled IME input before a fast tab switch', () => {
+    const { container } = surface()
+    container.innerHTML = '<div data-cap-content><div data-cap-editable data-cap-key="doc"></div></div>'
+    let visible = true
+    const captureSelection = vi.fn(() => ({ kind: 'source' as const, anchor: 5, head: 5 }))
+    const dispose = bindEditorResume({
+      container,
+      path: '/ime.md',
+      group: '',
+      mode: 'edit',
+      isVisible: () => visible,
+      isComposing: () => false,
+      getExternalInput: () => getCapricornRuntimeInput(container),
+      captureSelection,
+      restoreSelection: () => {},
+      subscribeSelection: () => () => {},
+    })
+    const input = document.createElement('textarea')
+    input.dataset.capInput = ''
+    document.body.append(input)
+    const finish = () => input.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    input.dataset.capDockey = 'another'
+    finish()
+    expect(captureSelection).not.toHaveBeenCalled()
+    input.dataset.capDockey = 'doc'
+    finish()
+    visible = false
+    dispose()
+    expect(createEditorResumeStore('/ime.md', '', 'edit').getState().resume?.selection)
+      .toMatchObject({ anchor: 5, head: 5 })
+    visible = true
+    finish()
+    expect(captureSelection).toHaveBeenCalledOnce()
+  })
+
+  it('tracks scroll bursts without re-reading the caret and saves the last visible state', async () => {
+    const { viewport, container } = surface()
+    let visible = true
+    let head = 2
+    let composing = false
+    let notify!: () => void
+    const captureSelection = vi.fn(() => ({ kind: 'source' as const, anchor: head, head }))
+    cleanups.push(
+      bindEditorResume({
+        container,
+        path: '/scroll.md',
+        group: '',
+        mode: 'source',
+        isVisible: () => visible,
+        isComposing: () => composing,
+        captureSelection,
+        restoreSelection: () => {},
+        subscribeSelection: (listener) => {
+          notify = listener
+          return () => {}
+        },
+      }),
+    )
+    const resume = () => createEditorResumeStore('/scroll.md', '', 'source').getState().resume
+    for (let i = 0; i < 100; i++) {
+      viewport.dispatchEvent(new Event('wheel'))
+      viewport.scrollTop = i
+      viewport.dispatchEvent(new Event('scroll'))
+    }
+    expect(captureSelection).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(captureSelection).toHaveBeenCalledTimes(2)
+    expect(resume()).toMatchObject({ scrollTop: 99, selection: { head: 2 } })
+
+    composing = true
+    head = 4
+    notify()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(resume()?.selection).toMatchObject({ head: 2 })
+    composing = false
+    container.dispatchEvent(new Event('compositionend'))
+    head = 7
+    notify()
+    viewport.scrollTop = 123
+    viewport.scrollLeft = 9
+    viewport.dispatchEvent(new Event('scroll'))
+    visible = false
+    flushEditorResumeStates()
+    expect(resume()).toMatchObject({ scrollTop: 123, scrollLeft: 9, selection: { head: 7 } })
   })
 
   it('restores source selection and outer scrolling without adding undo or editing text', async () => {

@@ -17,6 +17,7 @@ interface ResumeOptions {
   isVisible: () => boolean
   shouldRestore?: () => boolean
   isComposing: () => boolean
+  getExternalInput?: () => HTMLElement | null
   captureViewport?: (container: HTMLElement, viewport: HTMLElement) => ResumeViewport | undefined
   restoreViewport?: (anchor: ResumeViewport, isCurrent: () => boolean) => Promise<boolean> | undefined
   captureSelection: () => ResumeSelection | undefined
@@ -60,13 +61,20 @@ export function bindEditorResume(options: ResumeOptions): () => void {
           : options.captureViewport?.(container, viewport),
     }
   }
-  const save = () => {
+  const persistPending = () => {
     clearTimeout(timer)
-    capture({ settled: true })
     if (pending) {
       store.getState().save(pending)
       pending = undefined
     }
+  }
+  const save = () => {
+    capture({ settled: true })
+    persistPending()
+  }
+  const onVisibilityChange = () => {
+    // A hidden webview can suspend timers before blur or pagehide fires.
+    if (pending && container.ownerDocument.hidden) persistPending()
   }
   const scheduleSave = (event?: Event) => {
     if (restoring) return
@@ -128,10 +136,18 @@ export function bindEditorResume(options: ResumeOptions): () => void {
   })
   viewport.addEventListener('scroll', scheduleSave, { passive: true })
   container.addEventListener('compositionend', scheduleSave)
+  // The editor may mount its IME input in a portal after this binding starts.
+  // Capture the settled caret before a tab switch can hide the editor.
+  const onExternalCompositionEnd = (event: Event) => {
+    if (isVisible() && event.target === options.getExternalInput?.()) scheduleSave()
+  }
+  if (options.getExternalInput)
+    container.ownerDocument.addEventListener('compositionend', onExternalCompositionEnd)
   for (const event of ['pointerdown', 'keydown', 'beforeinput', 'wheel', 'touchstart']) {
     viewport.addEventListener(event, cancelRestore, { passive: true, capture: true })
   }
   const unregisterSave = registerEditorResumeSave(save)
+  container.ownerDocument.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pagehide', save)
   window.addEventListener('blur', save)
   return () => {
@@ -142,7 +158,10 @@ export function bindEditorResume(options: ResumeOptions): () => void {
     cancelAnimationFrame(frame)
     unsubscribe()
     viewport.removeEventListener('scroll', scheduleSave)
+    container.ownerDocument.removeEventListener('visibilitychange', onVisibilityChange)
     container.removeEventListener('compositionend', scheduleSave)
+    if (options.getExternalInput)
+      container.ownerDocument.removeEventListener('compositionend', onExternalCompositionEnd)
     for (const event of ['pointerdown', 'keydown', 'beforeinput', 'wheel', 'touchstart']) {
       viewport.removeEventListener(event, cancelRestore, true)
     }

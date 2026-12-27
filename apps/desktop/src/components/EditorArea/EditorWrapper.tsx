@@ -99,7 +99,9 @@ export const EditorWrapper = styled.div.attrs<EditorWrapperProps>(({ $contentWid
     const inlinePadding = isCapricornView(props.$editorViewType)
       ? 'var(--mf-capricorn-inline-padding)'
       : 'var(--rme-editor-inline-padding)'
-    return props.$visible
+    // Editor hides retained Capricorn tabs at the pane boundary. Keep the
+    // same reading width if the runtime measures a block while suspended.
+    return props.$visible || (props.$fileType === 'markdown' && isCapricornView(props.$editorViewType))
       ? css({
           maxWidth: shouldFullWidth
             ? 'none'

@@ -33,6 +33,7 @@ import { AppEditorThemeProvider } from '@/AppThemeProvider'
 import { EditorThemeContext } from '@/editorThemeContext'
 import { ThemeContext } from 'styled-components'
 import { createImageExportSurface } from './imageExportSurface'
+import { getCapricornRuntimeInput } from './capricornRuntimeDom'
 import { EVENT } from '@/constants'
 import { getEditorContentWidth } from '@/constants/editorWidth'
 import {
@@ -713,7 +714,7 @@ function TextEditor(props: TextEditorProps) {
           )
           setResumeSource(cmView)
           registerSourceCodeViewResource(id, instanceIdRef.current!, cmView, activeRef.current, groupId)
-          if (activeRef.current && fileTypeConfig.type === 'markdown') {
+          if (activeRef.current && fileTypeConfig.type === 'markdown' && commandRegistry.hasCommand('app:toc_refresh')) {
             commandRegistry.execute('app:toc_refresh')
           }
         },
@@ -1706,7 +1707,7 @@ function TextEditor(props: TextEditorProps) {
   const debounceRefreshToc = useMemo(
     () =>
       debounce(() => {
-        if (fileTypeConfig.type === 'markdown') {
+        if (activeRef.current && fileTypeConfig.type === 'markdown' && commandRegistry.hasCommand('app:toc_refresh')) {
           commandRegistry.execute('app:toc_refresh')
         }
       }, 1000),
@@ -1729,10 +1730,6 @@ function TextEditor(props: TextEditorProps) {
       }
     }
   }, [debounceSave, externalChangeState])
-
-  useEffect(() => {
-    return () => debounceRefreshToc.cancel()
-  }, [debounceRefreshToc])
 
   const debounceSaveHandler = useCallback(() => {
     if (debounceSave && !isExternalFileSaveBlocked(id)) {
@@ -1824,7 +1821,7 @@ function TextEditor(props: TextEditorProps) {
       if (!isHtml || (mode !== EditorViewType.PREVIEW && mode !== EditorViewType.SOURCECODE)) return
       if (!editorSnapshotRegistry.flush(id)) return
       if (currentViewType === EditorViewType.SOURCECODE && resumeSource) {
-        if (resumeSource.cm.composing) return
+        if (resumeSource.cm.compositionStarted) return
         setContent(resumeSource.content)
       }
       if (mode === EditorViewType.SOURCECODE) {
@@ -1848,8 +1845,13 @@ function TextEditor(props: TextEditorProps) {
   const requestViewType = useCallback(
     async (payload: EditorViewTypeValue) => {
       if (!fileTypeConfig.supportedModes.includes(payload)) return
+      // An IME may start before its first edit, or while we prepare or save.
+      // Check this instance only, so another pane can keep composing.
+      const sourceIsComposing = () =>
+        currentViewType === EditorViewType.SOURCECODE &&
+        sourceCodeViewRegistry.get(curFile.id, instanceIdRef.current!)?.cm.compositionStarted
       // Selecting the current view also cancels a switch waiting on a save.
-      if (currentViewType === payload) {
+      if (currentViewType === payload || sourceIsComposing()) {
         modeRequestRef.current += 1
         modeFocusRef.current?.cancel()
         modeFocusRef.current = undefined
@@ -1898,8 +1900,9 @@ function TextEditor(props: TextEditorProps) {
           return
         }
         // Another mode, tab or document may have been selected during the import.
-        if (!isCurrentRequest()) {
+        if (!isCurrentRequest() || sourceIsComposing()) {
           focusRequest?.cancel()
+          if (request === modeRequestRef.current) setPreparingMode(null)
           return
         }
       }
@@ -1922,7 +1925,7 @@ function TextEditor(props: TextEditorProps) {
         }
       }
       const completeSwitch = async () => {
-        if (!isCurrentRequest()) return
+        if (!isCurrentRequest() || sourceIsComposing()) return
         // Capture after loading and saving: the user can keep editing and moving
         // the caret while either operation is pending.
         if (fileTypeConfig.type === 'markdown') {
@@ -2168,15 +2171,8 @@ function TextEditor(props: TextEditorProps) {
   ])
 
   useEffect(() => {
-    if (active) {
-      debounceRefreshToc()
-    }
-  }, [active, debounceRefreshToc])
-
-  useEffect(() => {
-    if (active) {
-      debounceRefreshToc()
-    }
+    if (active && commandRegistry.hasCommand('app:toc_refresh')) debounceRefreshToc()
+    return () => debounceRefreshToc.cancel()
   }, [active, delegate, debounceRefreshToc])
 
   useEffect(() => {
@@ -2834,6 +2830,7 @@ function TextEditor(props: TextEditorProps) {
       container,
       mode: currentViewType === EditorViewType.PREVIEW ? 'preview' : 'edit',
       isComposing: () => resumeCapricorn.isComposing(),
+      getExternalInput: () => getCapricornRuntimeInput(container),
       captureViewport: resume.captureViewport,
       restoreViewport: resume.restoreViewport,
       captureSelection: () =>

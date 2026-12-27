@@ -57,6 +57,12 @@ function Editor(props: EditorProps) {
     (state) => state.fileTypeConfigMap.get(id) ?? null,
   )
   const setFileTypeConfig = useFileTypeConfigStore((state) => state.setFileTypeConfig)
+  // A retained Capricorn session observes block sizes. display:none reports
+  // zero heights and invalidates the virtual window behind the saved scrollTop.
+  const suspendLayout = useEditorViewTypeStore((state) =>
+    !visible && !pending && curFileTypeConfig?.type === 'markdown' &&
+    isCapricornView(selectEditorViewType(state, id, groupId)),
+  )
 
   useEffect(() => registerDeferredEditorSave(id, () => setShouldMountContent(true)), [id])
 
@@ -246,7 +252,10 @@ function Editor(props: EditorProps) {
   return (
     <EditorLoadingBoundary
       className='absolute inset-0 bg-background'
-      style={visible ? undefined : { display: 'none' }}
+      inert={!visible}
+      style={visible ? undefined : suspendLayout
+        ? { contentVisibility: 'hidden', opacity: 0 }
+        : { display: 'none' }}
       pending={loading}
       visible={visible}
     >
@@ -254,7 +263,7 @@ function Editor(props: EditorProps) {
         data-editor-id={id}
         data-editor-group-id={groupId}
         data-editor-active={active ? 'true' : 'false'}
-        style={visible ? undefined : { display: 'none' }}
+        style={visible || suspendLayout ? undefined : { display: 'none' }}
         tabIndex={-1}
         onClick={handleEditorPanelClick}
       >

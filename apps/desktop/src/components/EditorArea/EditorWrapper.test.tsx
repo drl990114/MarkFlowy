@@ -11,6 +11,7 @@ function renderEditorWrapper({
   $editorViewType = EditorViewType.WYSIWYG,
   $fileType = 'markdown',
   $contentWidth = getEditorContentWidth({}),
+  $visible = true,
 }: Partial<ComponentProps<typeof EditorWrapper>> = {}) {
   const sheet = new ServerStyleSheet()
 
@@ -23,7 +24,7 @@ function renderEditorWrapper({
             $fileType={$fileType}
             $contentWidth={$contentWidth}
             $rootLineHeight='1.7'
-            $visible
+            $visible={$visible}
           />
         </ThemeProvider>
       </StyleSheetManager>,
@@ -36,6 +37,14 @@ function renderEditorWrapper({
 }
 
 describe('EditorWrapper reading layout', () => {
+  it('keeps the virtualized reading column measurable when its tab is suspended', () => {
+    const hidden = renderEditorWrapper({ $visible: false })
+    expect(hidden).not.toContain('display:none')
+    expect(hidden).toContain('max-width:calc(var(--rme-editor-content-width)')
+    expect(renderEditorWrapper({ $visible: false, $editorViewType: EditorViewType.SOURCECODE }))
+      .toContain('display:none')
+  })
+
   it.each([EditorViewType.WYSIWYG, EditorViewType.PREVIEW])(
     'sets the Desktop reading column and visual tokens for Markdown %s',
     ($editorViewType) => {

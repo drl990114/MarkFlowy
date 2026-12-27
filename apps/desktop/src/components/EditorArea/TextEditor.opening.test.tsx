@@ -63,6 +63,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/commands', () => ({ commandRegistry: {
   execute: vi.fn(),
+  hasCommand: vi.fn(() => false),
   registerCommand: mocks.registerCommand,
 } }))
 vi.mock('@/AppThemeProvider', () => ({ AppEditorThemeProvider: ({ children }: { children: React.ReactNode }) => children }))
@@ -429,6 +430,14 @@ describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor document lifecycle', (
 })
 
 describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor opening', () => {
+  beforeEach(() => {
+    // Shuffling can run the source suite first. Simulate a cold editor and
+    // check the loader itself even if the module is already in the import cache.
+    if (rmeRuntime.getLoadedRmeRuntime()) mocks.rmeLoaded.mockClear()
+    vi.spyOn(rmeRuntime, 'getLoadedRmeRuntime').mockReturnValue(undefined)
+    vi.spyOn(rmeRuntime, 'loadRmeRuntime')
+  })
+
   it('retains the selected preview mode when a document gains another editor instance', async () => {
     const id = 'opening-preview'
     setFileObject(id, { id, name: 'preview.md', path: '/synthetic/preview.md', kind: 'file' })
@@ -439,6 +448,7 @@ describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor opening', () => {
       supportedModes: [EditorViewType.WYSIWYG, EditorViewType.PREVIEW],
     }} />)
     await waitFor(() => expect(getCapricornEditor(id)).toBeDefined())
+    expect(rmeRuntime.loadRmeRuntime).not.toHaveBeenCalled()
     expect(mocks.rmeLoaded).not.toHaveBeenCalled()
     expect(useEditorViewTypeStore.getState().editorViewTypeMap.get(id)).toBe(EditorViewType.PREVIEW)
     expect(getCapricornEditor(id)?.getUiState().readOnly).toBe(true)
@@ -453,6 +463,7 @@ describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor opening', () => {
       supportedModes: [EditorViewType.WYSIWYG],
     }} />)
     await waitFor(() => expect(getCapricornEditor(id)).toBeDefined())
+    expect(rmeRuntime.loadRmeRuntime).not.toHaveBeenCalled()
     expect(mocks.rmeLoaded).not.toHaveBeenCalled()
     await act(async () => new Promise((resolve) => window.setTimeout(resolve, 100)))
     expect(mocks.error).not.toHaveBeenCalled()
@@ -744,6 +755,45 @@ describe.skipIf(!isCapricornRuntimeAvailable)('TextEditor source mode transition
     } finally {
       outsideInput.remove()
     }
+  })
+
+  it.each(['preparation', 'save'])('preserves source input when composition begins during %s', async (phase) => {
+    const factory = await capricornRuntime.loadCapricornRuntimeFactory()
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => { release = resolve })
+    const id = `opening-source-composition-${phase}`
+    setFileObject(id, { id, name: 'compose.md', path: '/synthetic/compose.md', kind: 'file' })
+    useEditorStateStore.getState().setIdStateMap(id, { hasUnsavedChanges: false })
+    render(<TextEditor active id={id} fileTypeConfig={{
+      type: 'markdown', defaultMode: EditorViewType.SOURCECODE,
+      supportedModes: [EditorViewType.WYSIWYG, EditorViewType.SOURCECODE],
+    }} />)
+    await waitFor(() => expect(sourceCodeCodemirrorViewMap.get(id)).toBeDefined())
+    const source = sourceCodeCodemirrorViewMap.get(id)!
+    const started = vi.fn()
+    if (phase === 'preparation') {
+      vi.spyOn(capricornRuntime, 'getLoadedCapricornRuntimeFactory').mockReturnValueOnce(undefined)
+      vi.spyOn(capricornRuntime, 'loadCapricornRuntimeFactory').mockImplementationOnce(async () => {
+        started()
+        await pending
+        return factory
+      })
+    } else {
+      vi.mocked(endHistoryBatch).mockImplementationOnce(() => {
+        started()
+        return pending
+      })
+    }
+    await act(async () => bus.emit('editor_toggle_type', undefined, EditorViewType.WYSIWYG))
+    expect(started).toHaveBeenCalledOnce()
+    fireEvent.compositionStart(source.cm.contentDOM)
+    expect(source.cm.compositionStarted).toBe(true)
+    await act(async () => release())
+    expect(sourceCodeCodemirrorViewMap.get(id)).toBe(source)
+    expect(getCapricornEditor(id)).toBeUndefined()
+    fireEvent.compositionEnd(source.cm.contentDOM)
+    await act(async () => bus.emit('editor_toggle_type', undefined, EditorViewType.WYSIWYG))
+    await waitFor(() => expect(getCapricornEditor(id)).toBeDefined())
   })
 
   it('does not reclaim focus from another input after deferred visual preparation', async () => {
