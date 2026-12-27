@@ -4,6 +4,7 @@ import { getFolderPathFromPath } from '@/helper/filesys'
 import { logger } from '@/helper/logger'
 import { useTranslation } from '@/i18n'
 import useAppSettingStore from '@/stores/useAppSettingStore'
+import type { EditorTextDirection } from '@/stores/useFileTextDirectionStore'
 import { editorLightTheme } from '@markflowy/theme'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { save } from '@tauri-apps/plugin-dialog'
@@ -39,6 +40,7 @@ const PdfExportDialog = lazy(() =>
 
 interface PdfDocumentSnapshot {
   content: string
+  textDirection: EditorTextDirection
   fileName: string
   filePath?: string
   windowJobId: string
@@ -65,6 +67,7 @@ function getPreparedPreviewHtml(root: HTMLElement): string {
 
 export interface PdfPrintControllerProps {
   active: boolean
+  textDirection?: EditorTextDirection
   enabled: boolean
   fileName: string
   filePath?: string
@@ -75,6 +78,7 @@ export interface PdfPrintControllerProps {
 
 export function PdfPrintController({
   active,
+  textDirection = 'auto',
   enabled,
   fileName,
   filePath,
@@ -173,6 +177,7 @@ export function PdfPrintController({
       try {
         const snapshot: PdfDocumentSnapshot = {
           content: getContent(),
+          textDirection,
           fileName,
           filePath,
           windowJobId: crypto.randomUUID(),
@@ -211,7 +216,7 @@ export function PdfPrintController({
       bus.detach(PDF_PRINT_EVENT, handlePrintRequest)
       bus.detach(PDF_EXPORT_EVENT, handleExportRequest)
     }
-  }, [active, enabled, fileName, filePath, finishTask, getContent])
+  }, [active, enabled, fileName, filePath, finishTask, getContent, textDirection])
 
   const startExport = async (options: PdfExportOptions) => {
     const abortController = taskAbortControllerRef.current
@@ -336,6 +341,7 @@ export function PdfPrintController({
         const interactiveMediaLabel = t('contextmenu.editor_tab.export_pdf_embedded_media')
         const { failedImageCount } = await preparePrintDocument({
           root,
+          textDirection: job.textDirection,
           hydration,
           interactiveMediaLabel,
           signal: preparationAbortController.signal,

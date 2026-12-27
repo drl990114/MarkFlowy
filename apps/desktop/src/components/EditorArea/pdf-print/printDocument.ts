@@ -1,3 +1,6 @@
+import type { EditorTextDirection } from '@/stores/useFileTextDirectionStore'
+import { applyExportTextDirection } from '../exportTextDirection'
+
 const DEFAULT_PRINT_RESOURCE_TIMEOUT_MS = 15_000
 const AFTER_PRINT_FALLBACK_MS = 250
 const NATIVE_PRINT_FALLBACK_MS = 30 * 60_000
@@ -12,6 +15,7 @@ export interface PrintHydration {
 
 export interface PreparePrintDocumentOptions {
   root: HTMLElement
+  textDirection?: EditorTextDirection
   hydration: PrintHydration
   interactiveMediaLabel: string
   timeoutMs?: number
@@ -285,6 +289,7 @@ export async function makePrintDocumentTransferable(
 
 export async function preparePrintDocument({
   root,
+  textDirection,
   hydration,
   interactiveMediaLabel,
   timeoutMs = DEFAULT_PRINT_RESOURCE_TIMEOUT_MS,
@@ -307,6 +312,7 @@ export async function preparePrintDocument({
           throw new Error(renderError.textContent?.trim() || 'Preview rendering failed')
         }
         replaceInteractiveMedia(root, interactiveMediaLabel, doc)
+        applyExportTextDirection(root, textDirection)
         const [failedImageCount] = await Promise.all([
           waitForImages(root, taskAbortController.signal),
           waitForFonts(doc, taskAbortController.signal),

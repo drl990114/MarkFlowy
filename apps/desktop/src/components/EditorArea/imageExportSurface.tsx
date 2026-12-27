@@ -9,6 +9,8 @@ import { waitForPrintLayout } from './pdf-print/printDocument'
 import { loadRmeRuntime, type RmeRuntime } from './rmeRuntime'
 import { RmeThemeProvider } from './RmeThemeProvider'
 import { paragraphIndentationStyle } from './paragraphIndentation'
+import { applyExportTextDirection } from './exportTextDirection'
+import type { EditorTextDirection } from '@/stores/useFileTextDirectionStore'
 import './exportPreview.css'
 
 const IMAGE_EXPORT_TIMEOUT_MS = 15_000
@@ -24,6 +26,7 @@ export interface CreateImageExportSurfaceOptions {
   delegateOptions: CreateWysiwygDelegateOptions
   styleToken: EditorProps['styleToken']
   firstLineIndent?: boolean
+  textDirection?: EditorTextDirection
   theme: DefaultTheme
   editorThemeConfig?: ContextType<typeof EditorThemeContext>
   semanticTheme?: ContextType<typeof SemanticThemeContext>
@@ -125,6 +128,7 @@ export async function createImageExportSurface({
   delegateOptions,
   styleToken,
   firstLineIndent = false,
+  textDirection,
   theme,
   editorThemeConfig = null,
   semanticTheme = null,
@@ -229,6 +233,7 @@ export async function createImageExportSurface({
           await waitForAbortable(hydration.settled, signal)
           if (hydration !== currentHydration) continue
           assertRenderedPreview(element)
+          applyExportTextDirection(element, textDirection)
           const resources = new AbortController()
           resourceAbortController = resources
           const abortResources = () => resources.abort()

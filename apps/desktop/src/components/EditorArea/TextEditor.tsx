@@ -72,6 +72,7 @@ import {
 } from '@/helper/filesys'
 import { isSupportedMode, type FileTypeConfig } from '@/helper/fileTypeHandler'
 import { prepareResourcesForExport } from './imageExportResources'
+import { preserveClonedArabicWords } from './imageExportText'
 import { logger } from '@/helper/logger'
 import { formatTextFileError, getTextFileErrorCode } from './text-encoding/textFileError'
 import {
@@ -648,7 +649,10 @@ async function renderElementToImageDataUrl(element: HTMLElement) {
     logging: false,
     useCORS: true,
     ignoreElements: (candidate: Element) => candidate.tagName.toLowerCase() === 'iframe',
-    onclone: normalizeClonedExportColors,
+    onclone: (doc, root) => {
+      normalizeClonedExportColors(doc, root)
+      preserveClonedArabicWords(root)
+    },
   })
   return canvasToExportDataUrl(canvas)
 }
@@ -843,6 +847,7 @@ function TextEditor(props: TextEditorProps) {
         delegateOptions,
         styleToken: printStyleToken,
         firstLineIndent: editorFirstLineIndent,
+        textDirection,
         theme: {
           ...theme,
           fontFamily: semanticTheme?.['font.editor.family'] ?? theme?.fontFamily,
@@ -853,7 +858,7 @@ function TextEditor(props: TextEditorProps) {
         editorThemeConfig,
       })
     },
-    [delegateOptions, printStyleToken, theme, semanticTheme, editorThemeConfig, editorFirstLineIndent],
+    [delegateOptions, printStyleToken, theme, semanticTheme, editorThemeConfig, editorFirstLineIndent, textDirection],
   )
 
   const externalChangeState = useExternalFileChangeStore((state) => {
@@ -3237,6 +3242,7 @@ function TextEditor(props: TextEditorProps) {
         </EditorWrapper>
         <PdfPrintController
           active={active}
+          textDirection={textDirection}
           enabled={fileTypeConfig.type === 'markdown'}
           fileName={curFile.name}
           filePath={curFile.path}

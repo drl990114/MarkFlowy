@@ -2,6 +2,7 @@ import { runInNewContext } from 'node:vm'
 import { isCapricornView } from '@/constants/editorViewType'
 import ts from 'typescript'
 import { describe, expect, it, vi } from 'vitest'
+import { preserveClonedArabicWords } from './imageExportText'
 import textEditorSource from './TextEditor.tsx?raw'
 
 const source = ts.createSourceFile(
@@ -88,11 +89,45 @@ describe('TextEditor image export ownership', () => {
       loadHtml2Canvas: async () => html2canvas,
       EXPORT_RESOURCE_TIMEOUT_MS: 15_000,
       normalizeClonedExportColors,
+      preserveClonedArabicWords,
       canvasToExportDataUrl: (value: typeof canvas) => value.toDataURL(),
     }) as (root: HTMLElement) => Promise<string>
     await expect(renderImage(element)).resolves.toBe('data:image/jpeg;base64,exported')
     expect(normalizeClonedExportColors).toHaveBeenCalledExactlyOnceWith(document, clone)
     expect(element.querySelector('input')!.disabled).toBe(true)
+  })
+
+  it('starts Arabic words at text node boundaries only in the JPG clone', async () => {
+    const element = document.createElement('div')
+    element.innerHTML = `<div class="mf-preview-content">
+      <h1 dir="auto">مرحبا بالعالم</h1>
+      <p dir="rtl"><code dir="ltr">abc()</code><span> اللغة العربية</span></p>
+      <p dir="ltr">İstanbul (تجربة)  مَرْحَبًا\nبِالْعَالَمِ!</p>
+      <p>İstanbul 2026</p>
+      <svg><text>اختبار عربي</text></svg>
+    </div>`
+    const clone = element.cloneNode(true) as HTMLElement
+    const renderImage = runInNewContext(compiledRenderer, {
+      loadHtml2Canvas: async () => vi.fn(async (_root, options) => {
+        await options.onclone(document, clone)
+      }),
+      EXPORT_RESOURCE_TIMEOUT_MS: 15_000,
+      normalizeClonedExportColors: vi.fn(),
+      preserveClonedArabicWords,
+      canvasToExportDataUrl: vi.fn(),
+    }) as (root: HTMLElement) => Promise<string>
+    await renderImage(element)
+
+    const parts = (selector: string) =>
+      Array.from(clone.querySelector(selector)!.childNodes, (node) => node.textContent)
+    expect(parts('h1')).toEqual(['مرحبا ', 'بالعالم'])
+    expect(parts('span')).toEqual([' ', 'اللغة ', 'العربية'])
+    expect(parts('p[dir="ltr"]')).toEqual(['İstanbul (', 'تجربة)  ', 'مَرْحَبًا\n', 'بِالْعَالَمِ!'])
+    expect(parts('p:last-of-type')).toEqual(['İstanbul 2026'])
+    expect(parts('svg text')).toEqual(['اختبار عربي'])
+    expect(element.querySelector('h1')!.childNodes).toHaveLength(1)
+    expect(element.querySelector('span')!.childNodes).toHaveLength(1)
+    expect(clone.outerHTML).toBe(element.outerHTML)
   })
 
   it('rejects a tainted canvas instead of returning a media-free or text-only JPG', async () => {
