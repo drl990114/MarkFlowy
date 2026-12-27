@@ -74,6 +74,8 @@ describe('file content and format snapshots', () => {
     expect(coordinator.isAtSavedSnapshot('f')).toBe(false)
     coordinator.recordContent('f', 'original')
     expect(coordinator.isAtSavedSnapshot('f')).toBe(true)
+    expect(coordinator.isAtSavedSnapshot('f', 'original')).toBe(true)
+    expect(coordinator.isAtSavedSnapshot('f', 'pending edit')).toBe(false)
   })
 
   it('does not turn inferred or unknown encoding into a confirmed recovery format', () => {
@@ -102,5 +104,24 @@ describe('file content and format snapshots', () => {
     expect(() => assertValidUnicode('a\ud800')).toThrow('Unicode')
     expect(() => assertValidUnicode('\udfff')).toThrow('Unicode')
     expect(textLineEndings('a\r\nb\nc\r\r\n')).toEqual({ lf: 1, crlf: 2, cr: 1 })
+  })
+
+  it('counts empty lines and trailing breaks in multilingual documents', () => {
+    expect(textLineEndings('')).toEqual({ lf: 0, crlf: 0, cr: 0 })
+    expect(textLineEndings('İlk\n\nمرحبا\n😀\n'.repeat(1000))).toEqual({ lf: 4000, crlf: 0, cr: 0 })
+    expect(textLineEndings('\r\n\r\n\r')).toEqual({ lf: 0, crlf: 2, cr: 1 })
+  })
+
+  it('also rejects unpaired surrogates in WebViews without isWellFormed', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(String.prototype, 'isWellFormed')
+    try {
+      Reflect.deleteProperty(String.prototype, 'isWellFormed')
+      expect(() => assertValidUnicode('😀\ud800\udc00\udbff\udfff')).not.toThrow()
+      for (const text of ['\ud800x', '\udc00', '\ud800\ud800\udc00', '😀\udfff']) {
+        expect(() => assertValidUnicode(text)).toThrow('Unicode')
+      }
+    } finally {
+      if (descriptor) Object.defineProperty(String.prototype, 'isWellFormed', descriptor)
+    }
   })
 })

@@ -29,27 +29,28 @@ export const sameTextFormat = (a?: TextFileFormat, b?: TextFileFormat) =>
 
 export function textLineEndings(content: string): TextFileMetadata['lineEndings'] {
   const result = { lf: 0, crlf: 0, cr: 0 }
+  // In LF documents WebKit can skip entire paragraphs without creating a
+  // one-character string for every non-Latin code unit.
+  if (!content.includes('\r')) {
+    for (let i = content.indexOf('\n'); i !== -1; i = content.indexOf('\n', i + 1)) result.lf++
+    return result
+  }
   for (let i = 0; i < content.length; i++) {
-    if (content[i] === '\r') {
-      if (content[i + 1] === '\n') {
+    const code = content.charCodeAt(i)
+    if (code === 13) {
+      if (content.charCodeAt(i + 1) === 10) {
         result.crlf++
         i++
       } else result.cr++
-    } else if (content[i] === '\n') result.lf++
+    } else if (code === 10) result.lf++
   }
   return result
 }
 
 /** Never let JSON/IPC replace isolated UTF-16 surrogates before Rust sees them. */
 export function assertValidUnicode(content: string): void {
-  for (let i = 0; i < content.length; i++) {
-    const code = content.charCodeAt(i)
-    if (code >= 0xd800 && code <= 0xdbff) {
-      const next = content.charCodeAt(++i)
-      if (!(next >= 0xdc00 && next <= 0xdfff))
-        throw new Error('文本包含无效的 Unicode 代理项，原文件未写入。')
-    } else if (code >= 0xdc00 && code <= 0xdfff) {
-      throw new Error('文本包含无效的 Unicode 代理项，原文件未写入。')
-    }
-  }
+  // Older WebViews lack isWellFormed. Unicode regex mode treats a valid
+  // surrogate pair as a single code point outside the surrogate range.
+  const valid = content.isWellFormed?.() ?? !/[\ud800-\udfff]/u.test(content)
+  if (!valid) throw new Error('文本包含无效的 Unicode 代理项，原文件未写入。')
 }
