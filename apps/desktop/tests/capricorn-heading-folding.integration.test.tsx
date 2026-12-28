@@ -131,15 +131,18 @@ describe.skipIf(!isCapricornRuntimeAvailable)('Capricorn heading folding in Mark
     Object.defineProperties(scrollRoot, {
       clientHeight: { value: 800 },
       clientWidth: { value: 1000 },
+      scrollHeight: { value: markdown.split('\n\n').length * 40 },
     })
     scrollRoot.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 800)
     const originalRect = HTMLElement.prototype.getBoundingClientRect
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
-      return this.hasAttribute('data-cap-leaf-block')
-        ? new DOMRect(0, 0, 1000, 40)
-        : originalRect.call(this)
+      // Happy DOM has no layout. After unfolding, each Markdown block is
+      // 40px tall, including the blocks represented by virtual spacers.
+      if (!this.hasAttribute('data-cap-leaf-block')) return originalRect.call(this)
+      const top = Number(this.dataset.markdownIndex) * 40 - scrollRoot.scrollTop
+      return new DOMRect(0, top, 1000, 40)
     })
     const onChange = vi.fn()
     const onError = vi.fn()
@@ -175,14 +178,13 @@ describe.skipIf(!isCapricornRuntimeAvailable)('Capricorn heading folding in Mark
     expect(container.querySelectorAll('[data-cap-leaf-block]').length).toBeLessThan(10)
     // End the click before awaiting navigation so React can mount the virtual
     // rows that the runtime needs to measure and scroll into view.
-    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
     let navigation!: Promise<boolean>
     act(() => {
-      navigation = runtime.headings.jumpTo(child.id)
+      navigation = runtime.headings.jumpTo(child.id, { offset: 100 })
     })
     await waitFor(() => expect(heading(container, 'Child')).toBeDefined(), { timeout: 5000 })
     expect(await navigation).toBe(true)
-    expect(scroll.mock.contexts.at(-1)).toBe(heading(container, 'Child'))
+    expect(heading(container, 'Child')?.getBoundingClientRect().top).toBe(100)
     expect(container.querySelectorAll('[data-cap-leaf-block]').length).toBeLessThan(300)
     expect(container.querySelector('[data-cap-editable]')).toBe(editorRoot)
     expect(runtime.getMarkdown()).toBe(markdown)

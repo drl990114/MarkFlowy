@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { runNpm as runNpmCli } from './npm-cli.mjs'
 
 const CAPRICORN_PACKAGE = '@drl990114/capricorn-runtime'
-const CAPRICORN_VERSION = '0.5.33'
-const CAPRICORN_SHA256 = '604e24044abe67c30abbbc34e0628b765f6706eab4f77345bac2a7442d54c4bc'
+const CAPRICORN_VERSION = '0.5.34'
+const CAPRICORN_SHA256 = 'a8151463706cdea5201d8fdb3a372511d47b06e759abdca8ff1fef75eec1c138'
 const GITHUB_REGISTRY = 'https://npm.pkg.github.com'
 
 const repositoryRoot = dirname(dirname(fileURLToPath(import.meta.url)))

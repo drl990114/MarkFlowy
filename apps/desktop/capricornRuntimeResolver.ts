@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 
 const CAPRICORN_PACKAGE = '@drl990114/capricorn-runtime'
-export const CAPRICORN_VERSION = '0.5.33'
+export const CAPRICORN_VERSION = '0.5.34'
 
 interface CapricornPackageManifest {
   exports?: {
