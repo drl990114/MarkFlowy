@@ -7,6 +7,7 @@ import MarkdownItReferenceImage from './markdown-it-reference-image'
 
 import type { Token } from 'markdown-it/index.js'
 import { front_matter_plugin } from './markdown-it-front-matter'
+import MarkdownItHardBreak from './markdown-it-hard-break'
 import MarkdownItHtmlInline from './markdown-it-html-inline'
 import MarkdownItImage from './markdown-it-image'
 import MarkdownItMath from './markdown-it-math'
@@ -380,6 +381,7 @@ export class MarkdownParser {
       .use(front_matter_plugin, function (res: any) {
         console.log('Front matter content:', res)
       })
+      .use(MarkdownItHardBreak)
       .use(MarkdownItHtmlInline)
       .use(MarkdownItListCheckbox)
       .use(MarkdownItMermaid)

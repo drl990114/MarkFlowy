@@ -22,6 +22,11 @@ export class LineTextExtension extends TextExtension {
         token: 'softbreak',
         getText: (tok: Token) => '\n',
       },
+      {
+        type: ParserRuleType.text,
+        token: 'hardbreak',
+        getText: (tok: Token) => tok.content,
+      },
     ] as const
   }
 

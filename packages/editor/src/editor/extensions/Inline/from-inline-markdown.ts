@@ -150,6 +150,22 @@ function flatInlineCode(mdastToken: mdast.InlineCode, depth: number): InlineToke
   ]
 }
 
+function flatBreak(mdastToken: mdast.Break, depth: number): InlineToken[] {
+  const start = mdastToken.position!.start.offset!
+  const end = mdastToken.position!.end.offset!
+  // The position includes the line ending: "\\\n" has two characters, while a
+  // break made of trailing spaces has at least three and shows no marker.
+  if (end - start !== 2) return []
+  return [
+    {
+      marks: ['mdMark'],
+      attrs: { depth, first: true, last: true },
+      start,
+      end: start + 1,
+    },
+  ]
+}
+
 // function flatImage(mdastToken: mdast.Image, depth: number): InlineToken[] {
 //   return [
 //     {
@@ -399,7 +415,7 @@ function flatPhrasingContent(
     case 'html':
       return []
     case 'break':
-      return []
+      return flatBreak(mdastToken, depth)
     case 'image':
       return []
     case 'imageReference':
