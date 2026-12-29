@@ -67,6 +67,72 @@ describe('Capricorn opening policy', () => {
     expect(resizeViewport).toHaveBeenCalledOnce()
   })
 
+  it('uses the navigation API even when a logical anchor or active heading is unavailable', async () => {
+    const { session } = createRuntimeHarness()
+    const container = document.createElement('div')
+    container.innerHTML = `<div data-cap-content><div data-cap-editable data-cap-key="root">
+      <p data-cap-key="visible"></p>
+    </div></div>`
+    document.body.append(container)
+    container.scrollTop = 350
+    container.getBoundingClientRect = () => new DOMRect(0, 80, 600, 500)
+    Object.defineProperties(container, { offsetHeight: { value: 400 }, clientTop: { value: 2 } })
+    container.querySelector('p')!.getBoundingClientRect = () => new DOMRect(0, 65, 600, 40)
+    const legacy = vi.fn(() => {
+      throw new Error('unexpected controller access')
+    })
+    const range = { anchor: { path: [4, 0], offset: 7 }, focus: { path: [4, 0], offset: 1 } }
+    const unsubscribe = vi.fn()
+    const navigation = {
+      captureSelection: vi.fn(() => range),
+      restoreSelection: vi.fn(() => true),
+      subscribeSelection: vi.fn(() => unsubscribe),
+      captureViewport: vi.fn(() => undefined),
+      restoreViewport: vi.fn().mockReturnValueOnce(undefined).mockResolvedValueOnce(false),
+      resizeViewport: vi.fn(async () => {}),
+      getSelectionHeadingId: vi.fn(() => null),
+      getViewportHeadingId: vi.fn(() => null),
+    }
+    const onChange = vi.fn()
+    const adapter = createCapricornRuntimeAdapter({
+      container,
+      createRuntime: () => ({ ...session, navigation, query: legacy, execute: legacy }),
+      onChange,
+      options: { markdown: '# Initial' },
+    })
+    try {
+      const resume = adapter.resume!
+      const selection = { kind: 'capricorn' as const, ...range }
+      const anchor = { blockIndex: 17, offset: -6 }
+      const headings = [{ id: 'heading', text: 'Intro', title: 'Intro', number: null, level: 1 }]
+      const isCurrent = () => true
+      expect(resume.capture()).toEqual(selection)
+      expect(resume.restore(selection)).toBe(true)
+      expect(resume.restore({ kind: 'source', anchor: 0, head: 1 })).toBe(false)
+      expect(navigation.restoreSelection).toHaveBeenCalledOnce()
+      resume.subscribe(vi.fn())()
+      expect(unsubscribe).toHaveBeenCalledOnce()
+      expect(resume.captureViewport(container, container)).toBeUndefined()
+      expect(navigation.captureViewport).toHaveBeenCalledWith('visible', 14)
+      expect(resume.restoreViewport(anchor, isCurrent)).toBeUndefined()
+      expect(await resume.restoreViewport(anchor, isCurrent)).toBe(false)
+      expect(navigation.restoreViewport).toHaveBeenCalledWith(anchor, isCurrent)
+      expect(adapter.getSelectionHeadingId!(headings)).toBeNull()
+      expect(adapter.getActiveHeadingId!(headings, container)).toBeNull()
+      expect(navigation.getSelectionHeadingId).toHaveBeenCalledWith(headings)
+      expect(navigation.getViewportHeadingId).toHaveBeenCalledWith('visible', headings)
+      adapter.resizeViewport!(2400)
+      expect(navigation.resizeViewport).toHaveBeenCalledWith(2400)
+      expect(legacy).not.toHaveBeenCalled()
+      expect(onChange).not.toHaveBeenCalled()
+    } finally {
+      adapter.destroy()
+      container.remove()
+    }
+    adapter.resizeViewport!(3600)
+    expect(navigation.resizeViewport).toHaveBeenCalledOnce()
+  })
+
   it('adapts async sessions with the existing change and snapshot ownership', async () => {
     const harness = createRuntimeHarness('# Initial', true)
     const onChange = vi.fn()

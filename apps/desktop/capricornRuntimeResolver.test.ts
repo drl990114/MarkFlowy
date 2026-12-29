@@ -23,7 +23,7 @@ function createRuntimeFixture(
     packageJsonPath,
     JSON.stringify({
       name: options.name ?? '@drl990114/capricorn-runtime',
-      version: options.version ?? '0.5.34',
+      version: options.version ?? '0.5.35',
       exports: { '.': { import: importEntry } },
     }),
   )
@@ -158,6 +158,7 @@ describe('resolvePrivateCapricornRuntime', () => {
     '0.5.31',
     '0.5.32',
     '0.5.33',
+    '0.5.34',
   ])('rejects an unexpected package version %s', (version) => {
     const fixture = createRuntimeFixture({ version })
 

@@ -33,6 +33,18 @@ interface MappingController {
   }
 }
 
+interface MarkdownMappingSnapshot {
+  readonly documentJson: MarkdownNode
+  readonly selection: { anchor: ResumePoint; focus: ResumePoint } | null
+  isCurrent: () => boolean
+  serialize: (documentJson: MarkdownNode) => Promise<string>
+  parse: (markdown: string) => Promise<{ documentJson: MarkdownNode; serialized: string }>
+}
+
+export interface CapricornMarkdownSelectionApi {
+  snapshot: () => MarkdownMappingSnapshot | null
+}
+
 export interface MarkdownSelection {
   markdown: string
   /** UTF-16 offsets in markdown, before any CodeMirror newline normalization. */
@@ -54,27 +66,68 @@ function query<T>(session: CapricornRuntimeSession, read: (controller: MappingCo
     | undefined
   return run?.call(session, read)
 }
-function nodeAt(root: MarkdownNode, path: number[]) {
-  let node: MarkdownNode | undefined = root
-  for (const index of path) node = node?.nodes?.[index]
-  return node
+// Only legacy sessions need the callback bridge. A missing or stale snapshot
+// from a newer runtime must never retry through private queries.
+function mappingSnapshot(
+  session: CapricornRuntimeSession,
+): MarkdownMappingSnapshot | null | undefined {
+  if (session.markdownSelection) return session.markdownSelection.snapshot()
+  return query(session, (controller) => {
+    const { document, selection } = controller.value
+    const locate = ({ key, offset, edge }: ModelPoint) => {
+      const path = document.getPath(key)
+      return path ? { path: [...path], offset, edge } : null
+    }
+    const anchor = selection && locate(selection.anchor)
+    const focus = selection && locate(selection.focus)
+    return {
+      documentJson: document.toJSON(),
+      selection: anchor && focus ? { anchor, focus } : null,
+      isCurrent: () =>
+        query(
+          session,
+          ({ value }) => value.document === document && value.selection === selection,
+        ) === true,
+      serialize: (json: MarkdownNode) => controller.serializer.valueToMarkdown(json),
+      async parse(markdown: string) {
+        const value = await controller.serializer.markdownToValue(markdown)
+        return {
+          documentJson: value.document.toJSON(),
+          serialized: await controller.serializer.valueToMarkdown(value),
+        }
+      },
+    }
+  })
 }
-function markedDocument(document: MarkdownNode, point: ResumePoint, marker: string) {
-  const clone = JSON.parse(JSON.stringify(document)) as MarkdownNode
-  const node = nodeAt(clone, point.path)
-  if (!node) return undefined
+// Each endpoint shares the untouched subtrees. Copies stop at the marked leaf
+// or the inline atom's parent, so probes cannot contaminate one another.
+function markedDocument(documentJson: MarkdownNode, point: ResumePoint, marker: string) {
+  const clone = { ...documentJson }
+  let node = clone
+  let parent: MarkdownNode | undefined
+  for (const index of point.path) {
+    const children = node.nodes
+    if (!children?.[index]) return undefined
+    parent = node
+    parent.nodes = children.slice()
+    node = { ...children[index] }
+    parent.nodes[index] = node
+  }
   if (typeof point.offset === 'number' && node.leaves) {
     let remaining = point.offset
-    for (const leaf of node.leaves) {
+    for (const [index, leaf] of node.leaves.entries()) {
       if (remaining <= leaf.text.length) {
-        leaf.text = leaf.text.slice(0, remaining) + marker + leaf.text.slice(remaining)
+        node.leaves = node.leaves.slice()
+        node.leaves[index] = {
+          ...leaf,
+          text: leaf.text.slice(0, remaining) + marker + leaf.text.slice(remaining),
+        }
         return clone
       }
       remaining -= leaf.text.length
     }
-  } else if (point.edge && node.klass === 'inline') {
-    const parent = nodeAt(clone, point.path.slice(0, -1))
-    parent?.nodes?.splice(point.path.at(-1)! + (point.edge === 'after' ? 1 : 0), 0, {
+  } else if (point.edge && node.klass === 'inline' && parent?.nodes) {
+    parent.nodes.splice(point.path.at(-1)! + (point.edge === 'after' ? 1 : 0), 0, {
       klass: 'text', leaves: [{ text: marker, marks: [] }],
     })
     return clone
@@ -112,7 +165,8 @@ function normalizeDocument(root: MarkdownNode, marker?: string): NormalizedDocum
     }
     // Visible source can also be mirrored in metadata, such as an autolink href
     // or inline math source. Only leaf text contributes a selectable location.
-    if (typeof value === 'string' && marker) return value.split(marker).join('')
+    if (typeof value === 'string' && marker && value.includes(marker))
+      return value.split(marker).join('')
     if (Array.isArray(value)) return value.map((entry) => data(entry))
     if (value && typeof value === 'object') {
       let record = value
@@ -130,13 +184,16 @@ function normalizeDocument(root: MarkdownNode, marker?: string): NormalizedDocum
           return [key, entry]
         }))
       }
-      return Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, entry]) => [key, data(entry, key)]))
+      const normalized: Record<string, unknown> = Object.create(null)
+      for (const key of Object.keys(record).sort()) {
+        normalized[key] = data((record as Record<string, unknown>)[key], key)
+      }
+      return normalized
     }
     return value
   }
-  const textContent = (node: MarkdownNode) =>
-    node.leaves?.map((leaf) => marker ? leaf.text.split(marker).join('') : leaf.text).join('')
+  const emptyLeaf = (leaf: MarkdownLeaf) =>
+    !leaf.text || (!!marker && leaf.text.startsWith(marker) && !leaf.text.split(marker).join(''))
   const visit = (node: MarkdownNode, path: number[], normalizedPath: number[], emptyKey?: string): unknown => {
     const pathKey = normalizedPath.join('.')
     const nodeData = { ...node.data }
@@ -153,7 +210,7 @@ function normalizeDocument(root: MarkdownNode, marker?: string): NormalizedDocum
         result.markerCount += leaf.text.split(marker).length - 1
         result.marker = { path: emptyKey ?? pathKey, offset: offset + index, empty: emptyKey !== undefined }
       }
-      const text = marker ? leaf.text.split(marker).join('') : leaf.text
+      const text = marker && index >= 0 ? leaf.text.split(marker).join('') : leaf.text
       offset += text.length
       if (!text) continue
       const marks = data(leaf.marks ?? [])
@@ -166,7 +223,7 @@ function normalizeDocument(root: MarkdownNode, marker?: string): NormalizedDocum
     for (const [index, child] of (node.nodes ?? []).entries()) {
       const childPath = [...path, index]
       const normalizedChild = [...normalizedPath, children.length]
-      if (child.leaves && textContent(child) === '') {
+      if (child.leaves?.every(emptyLeaf)) {
         const key = `${pathKey}:${children.length}`
         if (!emptyTexts.has(key)) emptyTexts.set(key, childPath)
         visit(child, childPath, normalizedChild, key)
@@ -203,26 +260,16 @@ export function createCapricornMarkdownSelectionApi(
   session: CapricornRuntimeSession,
   getMarkdown: () => string = () => session.getMarkdown(),
 ) {
-  const snapshot = () => query(session, (controller) => ({
-    document: controller.value.document,
-    selection: controller.value.selection,
-    json: controller.value.document.toJSON(),
-    serialize: (value: unknown) => controller.serializer.valueToMarkdown(value),
-    parse: (markdown: string) => controller.serializer.markdownToValue(markdown),
-  }))
-  const isCurrent = (saved: NonNullable<ReturnType<typeof snapshot>>) =>
-    query(session, ({ value }) => value.document === saved.document && value.selection === saved.selection) === true
-
   return {
     async capture(): Promise<MarkdownSelection | undefined> {
       try {
-        const saved = snapshot()
+        const saved = mappingSnapshot(session)
         if (!saved?.selection) return undefined
         // The host preserves original formatting until an edit. The codec may
         // serialize equivalent Markdown differently (for example list indentation).
         const markdown = getMarkdown()
         const serialized = session.getMarkdown()
-        const isCurrentSource = () => isCurrent(saved) && getMarkdown() === markdown
+        const isCurrentSource = () => saved.isCurrent() && getMarkdown() === markdown
         let sourceOffsets: ((offset: number) => Iterable<number>) | undefined
         let signature: string | undefined
         if (markdown !== serialized) {
@@ -257,14 +304,11 @@ export function createCapricornMarkdownSelectionApi(
             yield changes.mapPos(offset, -1)
             yield changes.mapPos(offset, 1)
           }
-          signature = normalizeDocument(saved.json).signature
         }
-        const capturePoint = async (point: ModelPoint) => {
+        const capturePoint = async (point: ResumePoint) => {
           if (!isCurrentSource()) return undefined
-          const path = saved.document.getPath(point.key)
-          if (!path) return undefined
           const marker = markerFor(markdown + serialized)
-          const clone = markedDocument(saved.json, { path, offset: point.offset, edge: point.edge }, marker)
+          const clone = markedDocument(saved.documentJson, point, marker)
           if (!clone) return undefined
           const marked = await saved.serialize(clone)
           const offset = markerOffset(marked, marker, serialized)
@@ -274,18 +318,23 @@ export function createCapricornMarkdownSelectionApi(
           // same document and exact marked serialization, including repeated text
           // and inline atom boundaries, without mutating the live session.
           const tried = new Set<number>()
+          const expected = marked.replace(/\r\n/g, '\n')
           for (const candidate of sourceOffsets(offset)) {
             if (!isCurrentSource()) return undefined
             if (tried.has(candidate)) continue
             tried.add(candidate)
             const value = await saved.parse(markdown.slice(0, candidate) + marker + markdown.slice(candidate))
-            if (normalizeDocument(value.document.toJSON(), marker).signature === signature &&
-              (await saved.serialize(value)).replace(/\r\n/g, '\n') === marked.replace(/\r\n/g, '\n')) return candidate
+            if (!isCurrentSource()) return undefined
+            if (value.serialized.replace(/\r\n/g, '\n') !== expected) continue
+            signature ??= normalizeDocument(saved.documentJson).signature
+            if (normalizeDocument(value.documentJson, marker).signature === signature)
+              return candidate
           }
           return undefined
         }
         const anchor = await capturePoint(saved.selection.anchor)
-        const samePoint = saved.selection.anchor.key === saved.selection.focus.key &&
+        const samePoint =
+          saved.selection.anchor.path.join('.') === saved.selection.focus.path.join('.') &&
           saved.selection.anchor.offset === saved.selection.focus.offset &&
           saved.selection.anchor.edge === saved.selection.focus.edge
         const head = samePoint ? anchor : await capturePoint(saved.selection.focus)
@@ -297,23 +346,38 @@ export function createCapricornMarkdownSelectionApi(
     async resolve(markdown: string, selection: { anchor: number; head: number }): Promise<ResumeSelection | undefined> {
       try {
         if (![selection.anchor, selection.head].every((offset) => Number.isInteger(offset) && offset >= 0 && offset <= markdown.length)) return undefined
-        const saved = snapshot()
+        const saved = mappingSnapshot(session)
         if (!saved) return undefined
-        const current = normalizeDocument(saved.json)
-        const serialized = session.getMarkdown()
+        let current: NormalizedDocument | undefined
+        const serialized = session.getMarkdown().replace(/\r\n/g, '\n')
+        const source = getMarkdown()
+        const isCurrentSource = () => saved.isCurrent() && getMarkdown() === source
         const resolvePoint = async (offset: number) => {
           for (const candidate of candidateOffsets(markdown, offset)) {
-            if (!isCurrent(saved)) return undefined
+            if (!isCurrentSource()) return undefined
             const marker = markerFor(markdown)
             const value = await saved.parse(markdown.slice(0, candidate) + marker + markdown.slice(candidate))
-            const location = resolvedLocation(normalizeDocument(value.document.toJSON(), marker), current)
-            if (location && markerOffset((await saved.serialize(value)).replace(/\r\n/g, '\n'), marker, serialized.replace(/\r\n/g, '\n')) !== undefined) return location
+            if (!isCurrentSource()) return undefined
+            if (
+              markerOffset(value.serialized.replace(/\r\n/g, '\n'), marker, serialized) ===
+              undefined
+            )
+              continue
+            current ??= normalizeDocument(saved.documentJson)
+            const location = resolvedLocation(
+              normalizeDocument(value.documentJson, marker),
+              current,
+            )
+            if (location) return location
           }
           return undefined
         }
         const anchor = await resolvePoint(selection.anchor)
-        const focus = selection.anchor === selection.head ? anchor : await resolvePoint(selection.head)
-        return isCurrent(saved) && anchor && focus ? { kind: 'capricorn', anchor, focus } : undefined
+        const focus =
+          selection.anchor === selection.head ? anchor : await resolvePoint(selection.head)
+        return isCurrentSource() && anchor && focus
+          ? { kind: 'capricorn', anchor, focus }
+          : undefined
       } catch {
         return undefined
       }

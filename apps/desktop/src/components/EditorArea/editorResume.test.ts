@@ -30,6 +30,185 @@ function surface() {
   return { viewport, container }
 }
 
+describe('virtual resume after delayed preview layout', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function mount({ pixels = false, observer = true, resources = Promise.resolve() } = {}) {
+    const { container, viewport } = surface()
+    const anchor = { blockIndex: 1611, offset: -4 }
+    const path = '/previews.md'
+    createEditorResumeStore(path, '', 'edit')
+      .getState()
+      .save({
+        scrollTop: 116013,
+        scrollLeft: 0,
+        viewport: pixels ? undefined : anchor,
+      })
+    let resize!: () => void
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    class PreviewObserver {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe = observe
+      disconnect = disconnect
+    }
+    vi.stubGlobal('ResizeObserver', observer ? PreviewObserver : undefined)
+    const input = document.createElement('textarea')
+    document.body.append(input)
+    const isVisible = vi.fn(() => true)
+    const isComposing = vi.fn(() => false)
+    const shouldRestore = vi.fn(() => true)
+    let selectionChanged!: () => void
+    type RestoreViewport = NonNullable<Parameters<typeof bindEditorResume>[0]['restoreViewport']>
+    const restoreViewport = vi.fn<RestoreViewport>(() => {
+      viewport.scrollTop = 116837
+      return Promise.resolve(true)
+    })
+    const dispose = bindEditorResume({
+      container,
+      path,
+      group: '',
+      mode: 'edit',
+      isVisible,
+      shouldRestore,
+      isComposing,
+      getExternalInput: () => input,
+      captureSelection: () => undefined,
+      restoreSelection: () => {},
+      subscribeSelection: (listener) => {
+        selectionChanged = listener
+        return () => {}
+      },
+      waitForResources: () => resources,
+      restoreViewport,
+    })
+    cleanups.push(dispose)
+    return {
+      anchor,
+      container,
+      viewport,
+      input,
+      restoreViewport,
+      isVisible,
+      shouldRestore,
+      isComposing,
+      observe,
+      disconnect,
+      selectionChanged,
+      resize: () => resize(),
+    }
+  }
+
+  it('waits for resources and a quiet interval after the last resize before realigning', async () => {
+    let finish!: () => void
+    const resources = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const view = mount({ resources })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(view.restoreViewport).toHaveBeenCalledOnce()
+    expect(view.observe).not.toHaveBeenCalled()
+    finish()
+    await vi.advanceTimersByTimeAsync(150)
+    expect(view.observe).toHaveBeenCalledWith(view.container)
+    view.resize()
+    await vi.advanceTimersByTimeAsync(150)
+    view.resize()
+    await vi.advanceTimersByTimeAsync(199)
+    expect(view.restoreViewport).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(25)
+    expect(view.restoreViewport).toHaveBeenCalledTimes(2)
+    expect(view.restoreViewport).toHaveBeenLastCalledWith(view.anchor, expect.any(Function))
+    expect(view.disconnect).toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(view.restoreViewport).toHaveBeenCalledTimes(2)
+  })
+
+  it('bounds the wait even when previews keep resizing', async () => {
+    const view = mount()
+    await vi.advanceTimersByTimeAsync(30)
+    for (let i = 0; i < 11; i++) {
+      await vi.advanceTimersByTimeAsync(100)
+      view.resize()
+    }
+    expect(view.restoreViewport).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(125)
+    expect(view.restoreViewport).toHaveBeenCalledTimes(2)
+    expect(view.disconnect).toHaveBeenCalled()
+  })
+
+  it.each(['outline', 'portal', 'wheel', 'selection', 'dispose'])(
+    'yields to %s while waiting for preview layout',
+    async (action) => {
+      const view = mount()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(view.observe).toHaveBeenCalledWith(view.container)
+      if (action === 'outline') {
+        const button = document.createElement('button')
+        document.body.append(button)
+        button.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      }
+      if (action === 'portal') {
+        view.input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }))
+      }
+      if (action === 'wheel') view.viewport.dispatchEvent(new Event('wheel'))
+      if (action === 'selection') view.selectionChanged()
+      if (action === 'dispose') cleanups.pop()?.()
+      expect(view.disconnect).toHaveBeenCalled()
+      view.viewport.scrollTop = 90
+      view.viewport.dispatchEvent(new Event('scroll'))
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(view.restoreViewport).toHaveBeenCalledOnce()
+      expect(view.viewport.scrollTop).toBe(90)
+    },
+  )
+
+  it.each(['navigation', 'hidden', 'detached', 'composing'])(
+    'rechecks ownership before the second jump (%s)',
+    async (state) => {
+      const view = mount()
+      await vi.advanceTimersByTimeAsync(50)
+      if (state === 'navigation') view.shouldRestore.mockReturnValue(false)
+      if (state === 'hidden') view.isVisible.mockReturnValue(false)
+      if (state === 'detached') view.container.remove()
+      if (state === 'composing') view.isComposing.mockReturnValue(true)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(view.restoreViewport).toHaveBeenCalledOnce()
+      expect(view.disconnect).toHaveBeenCalled()
+    },
+  )
+
+  it('never reapplies stale pixels if the second jump loses its block', async () => {
+    const view = mount()
+    await vi.advanceTimersByTimeAsync(50)
+    view.viewport.scrollLeft = 32
+    view.restoreViewport.mockReturnValueOnce(undefined)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(view.restoreViewport).toHaveBeenCalledTimes(2)
+    expect(view.viewport.scrollTop).toBe(116837)
+    expect(view.viewport.scrollLeft).toBe(32)
+  })
+
+  it.each(['pixels', 'missing', 'cancelled'])('skips resize observation for %s', async (path) => {
+    const view = mount({ pixels: path === 'pixels' })
+    if (path === 'missing') view.restoreViewport.mockReturnValue(undefined)
+    if (path === 'cancelled') view.restoreViewport.mockReturnValue(Promise.resolve(false))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(view.viewport.scrollTop).toBe(path === 'cancelled' ? 0 : 116013)
+    expect(view.observe).not.toHaveBeenCalled()
+  })
+
+  it('keeps the next-frame retry when ResizeObserver is unavailable', async () => {
+    const view = mount({ observer: false })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(view.restoreViewport).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('editor resume lifecycle', () => {
   it('remounts the visible block after virtual height and session keys change, independently of the caret', async () => {
     const { container, viewport } = surface()

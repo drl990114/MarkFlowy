@@ -153,10 +153,10 @@ function applyPrefixEdits(controller: Controller, edits: ReadonlyMap<string, Pre
   })
 }
 
-/** Batch explicit numbering on the pinned runtime through its controller command bridge. */
+/** Legacy runtimes need the controller bridge to avoid one edit per heading. */
 export function createCapricornHeadingsApi(session: CapricornRuntimeSession): CapricornHeadingsApi {
   const { headings } = session
-  if (!session.execute) return headings
+  if (headings.batchNumbering === true || !session.execute) return headings
   const execute = session.execute as unknown as (apply: (controller: Controller) => void) => void
   const update = (add: boolean) => {
     const { readOnly, mode } = session.getUiState()

@@ -118,7 +118,7 @@ describe('block insertion in the installed Capricorn runtime', () => {
 
   it('refuses block insertion inside a table cell without changing its content', async () => {
     const markdown = '| A | B |\n| --- | --- |\n| C | D |'
-    const { insert } = await mount(markdown, 0, 0, [0, 0, 0, 0])
+    const { insert } = await mount(markdown, 0, 0, [0, 0, 0])
     const before = session!.getMarkdown()
     expect(canInsertCapricornBlock(session!)).toBe(false)
     await act(async () => expect(await insert('code', '', () => true)).toBe(false))

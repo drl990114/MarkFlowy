@@ -3,6 +3,34 @@ import { createCapricornResumeApi } from './capricornResume'
 
 export type MarkdownEdit = 'replace' | 'below' | 'caret' | 'append'
 
+type ApplyMarkdownEdit = (
+  kind: MarkdownEdit,
+  text: string,
+  isCurrent: () => boolean,
+) => Promise<boolean>
+
+export interface CapricornMarkdownEditsApi {
+  canInsertBlock: () => boolean
+  insertBlock: (kind: 'code' | 'math', source: string, isCurrent: () => boolean) => Promise<boolean>
+  capture: () => ApplyMarkdownEdit | undefined
+}
+
+export function createMarkdownEdit(
+  session: CapricornRuntimeSession,
+  active: () => boolean,
+): () => ApplyMarkdownEdit | undefined {
+  const edits = session.markdownEdits
+  if (!edits) return createLegacyMarkdownEdit(session, active)
+  return () => {
+    if (!active()) return
+    const apply = edits.capture()
+    if (!apply) return
+    return async (kind, text, isCurrent) =>
+      active() && isCurrent() && apply(kind, text, () => active() && isCurrent())
+  }
+}
+
+// Compatibility bridge for legacy sessions without session.markdownEdits.
 interface Block {
   type?: string
   key: string
@@ -19,12 +47,16 @@ interface Controller {
 
 // Keep the runtime's immutable document identity and logical selection across
 // the dialog. Parsing is asynchronous, so validate again before moving the caret.
-export function createMarkdownEdit(session: CapricornRuntimeSession, active: () => boolean) {
+function createLegacyMarkdownEdit(session: CapricornRuntimeSession, active: () => boolean) {
   const resume = createCapricornResumeApi(session)
   const query = session.query as unknown as
     | (<T>(read: (controller: Controller) => T) => T)
     | undefined
-  const writable = () => active() && !session.getUiState().readOnly && !session.isComposing?.()
+  const writable = () => {
+    if (!active() || session.isComposing?.()) return false
+    const state = session.getUiState()
+    return !state.readOnly && state.mode !== 'preview'
+  }
   return () => {
     if (!query || !session.execute || !writable()) return
     const read = () => query.call(session, (controller) => controller) as Controller

@@ -121,6 +121,7 @@ export function createCapricornTableRowCommands(
     },
     execute: () => {
       const session = getSession()
+      if (session?.commands.insertTableRow) return session.commands.insertTableRow(position)
       if (!session?.execute) return false
       session.execute('insertMarkdownTableRow', position)
       return true

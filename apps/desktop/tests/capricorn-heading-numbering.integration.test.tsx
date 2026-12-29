@@ -59,43 +59,73 @@ async function mount(markdown: string) {
   return { editor: mountedEditor!, runtime, onChange }
 }
 
-it('batches a long document and publishes a single outline update per edit', { timeout: 20000 }, async () => {
-  const count = 12000
-  const markdown = Array.from({ length: count }, (_, index) => `# Heading ${index + 1}\n\nParagraph ${index + 1}.`).join('\n\n')
-  const { editor, runtime, onChange } = await mount(markdown)
-  const snapshots = vi.fn<(headings: CapricornHeading[]) => void>()
-  const unsubscribe = editor.headings.subscribe(snapshots)
-  const read = runtime.query as unknown as (
-    query: (controller: { privateApplyOperation: (operation: { type: string }) => unknown }) => void,
-  ) => void
-  const operationTypes: string[] = []
-  read.call(runtime, (controller) => {
-    const apply = controller.privateApplyOperation
-    vi.spyOn(controller, 'privateApplyOperation').mockImplementation(function (this: typeof controller, operation) {
-      operationTypes.push(operation.type)
-      return apply.call(this, operation)
+it(
+  'batches a long document and publishes a single outline update per edit',
+  { timeout: 20000 },
+  async () => {
+    const count = 12000
+    const markdown = Array.from(
+      { length: count },
+      (_, index) => `# Heading ${index + 1}\n\nParagraph ${index + 1}.`,
+    ).join('\n\n')
+    const { editor, runtime, onChange } = await mount(markdown)
+    const snapshots = vi.fn<(headings: CapricornHeading[]) => void>()
+    const unsubscribe = editor.headings.subscribe(snapshots)
+    const operationTypes: string[] = []
+    if (runtime.headings.batchNumbering) {
+      // The new runtime owns the operation budget. The host needs only the typed API.
+      runtime.query = vi.fn(() => {
+        throw new Error('unexpected query')
+      })
+      runtime.execute = vi.fn(() => {
+        throw new Error('unexpected execute')
+      })
+    } else {
+      const read = runtime.query as unknown as (
+        query: (controller: {
+          privateApplyOperation: (operation: { type: string }) => unknown
+        }) => void,
+      ) => void
+      read.call(runtime, (controller) => {
+        const apply = controller.privateApplyOperation
+        vi.spyOn(controller, 'privateApplyOperation').mockImplementation(function (
+          this: typeof controller,
+          operation,
+        ) {
+          operationTypes.push(operation.type)
+          return apply.call(this, operation)
+        })
+      })
+    }
+    await act(async () => {
+      expect(editor.headings.applyNumbering().complete).toBe(true)
     })
-  })
-  await act(async () => {
-    expect(editor.headings.applyNumbering().complete).toBe(true)
-  })
-  expect(editor.getMarkdown()).toContain(`# ${count}、Heading ${count}\n\nParagraph ${count}.`)
-  expect(snapshots).toHaveBeenCalledOnce()
-  expect(snapshots.mock.lastCall?.[0]).toHaveLength(count)
-  expect(snapshots.mock.lastCall?.[0].at(-1)?.number).toBe(String(count))
-  expect(onChange.mock.calls.filter(([event]) => event?.documentChanged)).toHaveLength(1)
-  await act(async () => {
-    expect(editor.headings.removeNumbering().complete).toBe(false)
-  })
-  expect(editor.getMarkdown()).toBe(markdown)
-  expect(snapshots).toHaveBeenCalledTimes(2)
-  expect(snapshots.mock.lastCall?.[0].at(-1)?.number).toBeNull()
-  expect(onChange.mock.calls.filter(([event]) => event?.documentChanged)).toHaveLength(2)
-  expect(operationTypes.filter((type) => type !== 'set_selection')).toEqual([
-    'set_node', 'set_node', 'set_node', 'set_node',
-  ])
-  unsubscribe()
-})
+    expect(editor.getMarkdown()).toContain(`# ${count}、Heading ${count}\n\nParagraph ${count}.`)
+    expect(snapshots).toHaveBeenCalledOnce()
+    expect(snapshots.mock.lastCall?.[0]).toHaveLength(count)
+    expect(snapshots.mock.lastCall?.[0].at(-1)?.number).toBe(String(count))
+    expect(onChange.mock.calls.filter(([event]) => event?.documentChanged)).toHaveLength(1)
+    await act(async () => {
+      expect(editor.headings.removeNumbering().complete).toBe(false)
+    })
+    expect(editor.getMarkdown()).toBe(markdown)
+    expect(snapshots).toHaveBeenCalledTimes(2)
+    expect(snapshots.mock.lastCall?.[0].at(-1)?.number).toBeNull()
+    expect(onChange.mock.calls.filter(([event]) => event?.documentChanged)).toHaveLength(2)
+    if (runtime.headings.batchNumbering) {
+      expect(runtime.query).not.toHaveBeenCalled()
+      expect(runtime.execute).not.toHaveBeenCalled()
+    } else {
+      expect(operationTypes.filter((type) => type !== 'set_selection')).toEqual([
+        'set_node',
+        'set_node',
+        'set_node',
+        'set_node',
+      ])
+    }
+    unsubscribe()
+  },
+)
 
 it('preserves heading formatting, selection and one undo entry per batch', async () => {
   const markdown = '# Root\n\n## **Alpha**\n\n## [Beta](https://example.com)\n\n# 2026、Plan\n\nOther'

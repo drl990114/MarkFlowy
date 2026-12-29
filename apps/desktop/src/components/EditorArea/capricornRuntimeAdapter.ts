@@ -7,10 +7,14 @@ export type {
 } from '@/features/snippets/types'
 import { isCapricornRuntimeAvailable } from '@/constants/capricornRuntime'
 import { createCapricornResumeApi } from './capricornResume'
-import { createMarkdownEdit } from './capricornMarkdownEdit'
+import { getCapricornNavigation, type CapricornNavigationApi } from './capricornNavigation'
+import { createMarkdownEdit, type CapricornMarkdownEditsApi } from './capricornMarkdownEdit'
 import { canInsertCapricornBlock, createCapricornBlockInsertApi } from './capricornBlockInsert'
 import { createCapricornTableRowCommands } from './capricornKeybindings'
-import { createCapricornMarkdownSelectionApi } from './capricornMarkdownSelection'
+import {
+  createCapricornMarkdownSelectionApi,
+  type CapricornMarkdownSelectionApi,
+} from './capricornMarkdownSelection'
 import { createCapricornHeadingsApi } from './capricornHeadingNumbering'
 import {
   getCapricornActiveHeadingId,
@@ -51,6 +55,8 @@ export type CapricornBlockType =
 export type CapricornMarkType = 'bold' | 'code' | 'italic'
 
 export interface CapricornCommandApi {
+  insertTableRow?: (position: 'before' | 'after') => boolean
+  runCopilot?: (action: 'request' | 'dismiss') => void
   insertCodeBlock?: (source: string, options?: { language?: string }) => void
   insertMathBlock?: (source: string) => void
   insertMermaidBlock?: (source: string) => void
@@ -134,6 +140,7 @@ export interface CapricornHeading {
 }
 
 export interface CapricornHeadingsApi {
+  readonly batchNumbering?: true
   applyNumbering: () => { complete: boolean; hasHeadings: boolean }
   getAll: () => CapricornHeading[]
   getNumbering: () => { complete: boolean; hasHeadings: boolean }
@@ -324,6 +331,9 @@ export interface CapricornRuntimeSession {
   readonly commands: CapricornCommandApi
   readonly find: CapricornFindApi
   readonly headings: CapricornHeadingsApi
+  readonly navigation?: CapricornNavigationApi
+  readonly markdownSelection?: CapricornMarkdownSelectionApi
+  readonly markdownEdits?: CapricornMarkdownEditsApi
   destroy: () => void
   export: (format?: 'html' | 'json' | 'markdown' | 'text') => Promise<string>
   focus: () => void
@@ -404,12 +414,6 @@ export function getDesktopScrollBuffer(height: number) {
   if (height > 0 && height <= 800) return 2400
   if (height > 0 && height <= 1100) return 3000
   return CAPRICORN_DESKTOP_VIRTUALIZE_OPTIONS.bufferRange
-}
-
-interface ViewportController {
-  virtualizeManager?: {
-    resizeViewport: (bufferRange: number) => Promise<unknown> | void
-  }
 }
 
 export function getCapricornFirstPaintBlockSize(viewportHeight: number): number {
@@ -614,16 +618,13 @@ export function createCapricornRuntimeAdapter({
       session.keybindings.validateConfiguration(configuration),
     resume: createCapricornResumeApi(session),
     resizeViewport(bufferRange) {
-      if (destroyed || !session.query) return
-      const query = session.query as unknown as (
-        read: (controller: ViewportController) => void,
-      ) => void
-      query.call(session, ({ virtualizeManager: manager }) => {
-        void manager?.resizeViewport(bufferRange)?.catch(options.onError)
-      })
+      if (destroyed) return
+      void getCapricornNavigation(session).resizeViewport(bufferRange).catch(options.onError)
     },
     copilotCommand: (action) => {
-      if (!destroyed && options.copilot) session.execute?.('copilot.' + action)
+      if (destroyed || !options.copilot) return
+      if (session.commands.runCopilot) session.commands.runCopilot(action)
+      else session.execute?.('copilot.' + action)
     },
     captureMarkdownEdit: createMarkdownEdit(session, () => !destroyed),
     insertBlock: createCapricornBlockInsertApi(session, container, () => !destroyed),

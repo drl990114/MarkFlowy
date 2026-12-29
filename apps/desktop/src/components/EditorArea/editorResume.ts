@@ -26,6 +26,31 @@ interface ResumeOptions {
   waitForResources?: () => Promise<void>
 }
 
+// Images can be ready while a diagram or code preview is still resizing the
+// virtual window. Coalesce these changes before the existing final alignment.
+function waitForResumeLayout(container: HTMLElement, signal: AbortSignal) {
+  if (signal.aborted || typeof ResizeObserver === 'undefined') return
+  return new Promise<void>((resolve) => {
+    let quiet: ReturnType<typeof setTimeout>
+    const observer = new ResizeObserver(schedule)
+    const deadline = setTimeout(finish, 1200)
+    function finish() {
+      observer.disconnect()
+      clearTimeout(quiet)
+      clearTimeout(deadline)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    function schedule() {
+      clearTimeout(quiet)
+      quiet = setTimeout(finish, 200)
+    }
+    signal.addEventListener('abort', finish, { once: true })
+    observer.observe(container)
+    schedule()
+  })
+}
+
 /** Bind once per mounted editor. Only settled view state is written to Zustand. */
 export function bindEditorResume(options: ResumeOptions): () => void {
   const { container, isVisible, isComposing } = options
@@ -39,7 +64,9 @@ export function bindEditorResume(options: ResumeOptions): () => void {
     container
   let applyingSelection = false
   let disposed = false
-  let restoring = Boolean(saved) && (options.shouldRestore?.() ?? true)
+  const restore = saved && (options.shouldRestore?.() ?? true) ? new AbortController() : undefined
+  let restoring = !!restore
+  let anchored = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let frame = 0
   let lastSelection = saved?.selection
@@ -84,30 +111,42 @@ export function bindEditorResume(options: ResumeOptions): () => void {
     clearTimeout(timer)
     timer = setTimeout(save, 160)
   }
+  const finish = () => {
+    restoring = false
+    restore?.abort()
+  }
   const cancelRestore = () => {
     if (!restoring) return
-    restoring = false
+    finish()
     cancelAnimationFrame(frame)
     scheduleSave()
   }
   const isCurrent = () =>
-    restoring && !disposed && isVisible() && container.isConnected && options.shouldRestore?.() !== false
+    restoring &&
+    !disposed &&
+    isVisible() &&
+    container.isConnected &&
+    !isComposing() &&
+    options.shouldRestore?.() !== false
   const restoreScroll = async () => {
     if (!saved || !isCurrent()) return false
-    viewport.scrollLeft = saved.scrollLeft
+    if (!anchored) viewport.scrollLeft = saved.scrollLeft
     // Missing anchors (including older records) use pixels. A cancelled
     // virtual scroll must yield to the new navigation, never replay pixels.
     const jump = saved.viewport && options.restoreViewport?.(saved.viewport, isCurrent)
-    if (jump) return jump
+    if (jump) {
+      anchored = true
+      return jump
+    }
+    // A block that disappeared after a successful jump may belong to a
+    // different document revision. Its old pixel offset is no longer valid.
+    if (anchored) return false
     viewport.scrollTop = saved.scrollTop
     return true
   }
   frame = requestAnimationFrame(() => {
-    if (!saved || !isCurrent()) {
-      restoring = false
-      return
-    }
-    if (saved.selection && !isComposing()) {
+    if (!saved || !restore || !isCurrent()) return finish()
+    if (saved.selection) {
       applyingSelection = true
       try {
         options.restoreSelection(saved.selection)
@@ -115,15 +154,16 @@ export function bindEditorResume(options: ResumeOptions): () => void {
         applyingSelection = false
       }
     }
-    const finish = () => {
-      restoring = false
-    }
     void restoreScroll()
       .then(async (completed) => {
         if (!completed || !isCurrent()) return finish()
         // Images, math and virtualization can change geometry after the first commit.
         await options.waitForResources?.().catch(() => {})
         if (!isCurrent()) return finish()
+        if (anchored) {
+          await waitForResumeLayout(container, restore.signal)
+          if (!isCurrent()) return finish()
+        }
         frame = requestAnimationFrame(() => {
           void restoreScroll().then(finish, finish)
         })
@@ -143,8 +183,23 @@ export function bindEditorResume(options: ResumeOptions): () => void {
   }
   if (options.getExternalInput)
     container.ownerDocument.addEventListener('compositionend', onExternalCompositionEnd)
-  for (const event of ['pointerdown', 'keydown', 'beforeinput', 'wheel', 'touchstart']) {
-    viewport.addEventListener(event, cancelRestore, { passive: true, capture: true })
+  if (restore) {
+    // The outline and the editor's portaled input live outside the viewport.
+    const target = saved?.viewport ? (container.ownerDocument.defaultView ?? viewport) : viewport
+    for (const event of [
+      'pointerdown',
+      'keydown',
+      'beforeinput',
+      'wheel',
+      'touchstart',
+      'compositionstart',
+    ]) {
+      target.addEventListener(event, cancelRestore, {
+        passive: true,
+        capture: true,
+        signal: restore.signal,
+      })
+    }
   }
   const unregisterSave = registerEditorResumeSave(save)
   container.ownerDocument.addEventListener('visibilitychange', onVisibilityChange)
@@ -153,6 +208,7 @@ export function bindEditorResume(options: ResumeOptions): () => void {
   return () => {
     save()
     disposed = true
+    finish()
     unregisterSave()
     clearTimeout(timer)
     cancelAnimationFrame(frame)
@@ -162,9 +218,6 @@ export function bindEditorResume(options: ResumeOptions): () => void {
     container.removeEventListener('compositionend', scheduleSave)
     if (options.getExternalInput)
       container.ownerDocument.removeEventListener('compositionend', onExternalCompositionEnd)
-    for (const event of ['pointerdown', 'keydown', 'beforeinput', 'wheel', 'touchstart']) {
-      viewport.removeEventListener(event, cancelRestore, true)
-    }
     window.removeEventListener('pagehide', save)
     window.removeEventListener('blur', save)
   }

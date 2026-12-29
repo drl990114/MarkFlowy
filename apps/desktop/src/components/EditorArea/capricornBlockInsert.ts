@@ -19,21 +19,31 @@ function query<T>(session: CapricornRuntimeSession, read: (controller: InsertCon
 }
 
 export function canInsertCapricornBlock(session: CapricornRuntimeSession): boolean {
-  if (!session.query || !session.execute || session.getUiState().readOnly) return false
+  if (session.markdownEdits) return session.markdownEdits.canInsertBlock()
+  if (!session.query || !session.execute || !legacyWritable(session)) return false
   const selection = createCapricornResumeApi(session).capture()
   // Tables have nested cells, while supported Markdown blocks are flat.
   return selection?.kind === 'capricorn' &&
     selection.anchor.path.length === 2 && selection.focus.path.length === 2
 }
 
-/** Compatibility bridge for 0.5.13: its single-node insert merges source into a
- * paragraph. Structural paragraph boundaries make insertFragment preserve the
- * parsed block and split the surrounding paragraph, in a single undo step. */
+function legacyWritable(session: CapricornRuntimeSession) {
+  const state = session.getUiState()
+  return !state.readOnly && state.mode !== 'preview' && !session.isComposing?.()
+}
+
 export function createCapricornBlockInsertApi(
   session: CapricornRuntimeSession,
   container: HTMLElement,
   isActive: () => boolean,
 ) {
+  const edits = session.markdownEdits
+  if (edits) {
+    return async (kind: 'code' | 'math', source: string, isCurrent: () => boolean) =>
+      isActive() && isCurrent() && edits.insertBlock(kind, source, () => isActive() && isCurrent())
+  }
+  // Compatibility with 0.5.34. Structural paragraph boundaries preserve both
+  // sides of a split paragraph; only the legacy runtime needs DOM focus repair.
   if (!session.query || !session.execute) return undefined
   const resume = createCapricornResumeApi(session)
   return async (kind: 'code' | 'math', source: string, isCurrent: () => boolean) => {
@@ -49,7 +59,7 @@ export function createCapricornBlockInsertApi(
       parse(`${fence}\n${source}\n${fence}`),
       parse(''),
     ])
-    if (!isActive() || !isCurrent() || session.getUiState().readOnly) return false
+    if (!isActive() || !isCurrent() || !legacyWritable(session)) return false
     const current = query(session, (controller) => controller.value)
     if (current.document !== before.document || current.selection !== before.selection) return false
     const type = `${kind}-block`
@@ -83,7 +93,7 @@ export function createCapricornBlockInsertApi(
       }
       const activate = () => {
         frame = 0
-        if (!isActive() || !container.isConnected || session.getUiState().readOnly) return stop()
+        if (!isActive() || !container.isConnected || !legacyWritable(session)) return stop()
         const focused = container.ownerDocument.activeElement
         if (focused !== container.ownerDocument.body &&
           focused?.getAttribute('data-cap-dockey') !== inserted.key) return stop()
