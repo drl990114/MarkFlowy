@@ -132,6 +132,8 @@ Download and run one of the x64 builds:
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — same, with the WebView2 runtime bundled.
 - `MarkFlowy_v<version>_x64_portable.zip` — unpack and run, no installation.
 
+For Windows on Arm, use `_arm64-setup.exe`, `_arm64.msi` or `_arm64_portable.zip` instead.
+
 ### macOS
 
 Download `MarkFlowy_v<version>_aarch64.dmg` (Apple silicon) or `MarkFlowy_v<version>_x64.dmg` (Intel).

@@ -16,6 +16,8 @@ jobs:
 
   build:
     needs: quality
+    # A failed Windows Arm64 build must not hold back the release.
+    continue-on-error: ${{ matrix.target == 'aarch64-pc-windows-msvc' }}
     permissions:
       contents: write
       packages: read
@@ -39,6 +41,10 @@ jobs:
             os: windows-latest
             arch: x86_64
             target: x86_64-pc-windows-msvc
+          - build: windows
+            os: windows-latest
+            arch: aarch64
+            target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -106,6 +112,7 @@ jobs:
           $ErrorActionPreference = "Stop"
 
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $arch = "${{ matrix.arch == 'aarch64' && 'arm64' || 'x64' }}"
           $releaseDir = Join-Path "target/${{ matrix.target }}" "release"
           $exe = Join-Path $releaseDir "markflowy.exe"
 
@@ -116,7 +123,7 @@ jobs:
           $portableRoot = Join-Path $env:RUNNER_TEMP "MarkFlowy-portable-package"
           $portableDir = Join-Path $portableRoot "MarkFlowy-portable"
           $portableOutput = Join-Path $releaseDir "bundle/portable"
-          $portableZip = Join-Path $portableOutput "MarkFlowy_${version}_x64_portable.zip"
+          $portableZip = Join-Path $portableOutput "MarkFlowy_${version}_${arch}_portable.zip"
 
           Remove-Item -LiteralPath $portableRoot -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Path $portableDir -Force | Out-Null
@@ -320,6 +327,14 @@ jobs:
           mv "artifacts/x86_64/nsis/MarkFlowy_${{ env.version }}_x64-setup.exe.sig" "artifacts/MarkFlowy_v${{ env.version }}_x64-setup.exe.sig"
 
           mv "artifacts/x86_64/portable/MarkFlowy_${{ env.version }}_x64_portable.zip" "artifacts/MarkFlowy_v${{ env.version }}_x64_portable.zip"
+
+          if [ -f "artifacts/x86_64/nsis/MarkFlowy_${{ env.version }}_arm64-setup.exe" ]; then
+            mv "artifacts/x86_64/msi/MarkFlowy_${{ env.version }}_arm64_en-US.msi" "artifacts/MarkFlowy_v${{ env.version }}_arm64.msi"
+            mv "artifacts/x86_64/msi/MarkFlowy_${{ env.version }}_arm64_en-US.msi.sig" "artifacts/MarkFlowy_v${{ env.version }}_arm64.msi.sig"
+            mv "artifacts/x86_64/nsis/MarkFlowy_${{ env.version }}_arm64-setup.exe" "artifacts/MarkFlowy_v${{ env.version }}_arm64-setup.exe"
+            mv "artifacts/x86_64/nsis/MarkFlowy_${{ env.version }}_arm64-setup.exe.sig" "artifacts/MarkFlowy_v${{ env.version }}_arm64-setup.exe.sig"
+            mv "artifacts/x86_64/portable/MarkFlowy_${{ env.version }}_arm64_portable.zip" "artifacts/MarkFlowy_v${{ env.version }}_arm64_portable.zip"
+          fi
 
           mv "artifacts/offline-installer/msi/MarkFlowy_${{ env.version }}_x64_en-US.msi" "artifacts/MarkFlowy_v${{ env.version }}_offline_installer_x64.msi"
           mv "artifacts/offline-installer/msi/MarkFlowy_${{ env.version }}_x64_en-US.msi.sig" "artifacts/MarkFlowy_v${{ env.version }}_offline_installer_x64.msi.sig"

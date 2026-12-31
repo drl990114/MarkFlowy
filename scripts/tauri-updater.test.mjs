@@ -148,10 +148,28 @@ for (const format of ['mjs', 'cjs']) {
     }
   })
 
+  test(`${format}: Windows Arm64 gets its own targets, and only with complete signatures`, async () => {
+    const msi = 'MarkFlowy_v1.2.0_arm64.msi'
+    const nsis = 'MarkFlowy_v1.2.0_arm64-setup.exe'
+    const arm64 = [msi, `${msi}.sig`, nsis, `${nsis}.sig`].map(asset)
+    const { run, writes } = await updaterHarness(format, [...assets, ...arm64])
+    await run()
+    const { platforms } = writes[0].data
+    for (const [target, name] of [
+      ['windows-aarch64', msi],
+      ['windows-aarch64-msi', msi],
+      ['windows-aarch64-nsis', nsis],
+      ['windows-x86_64', packages.windows],
+      ['windows-x86_64-nsis', packages.nsis],
+    ]) {
+      assert.deepEqual(platforms[target], { url: releaseUrl + name, signature: signature(name) })
+    }
+    const unsigned = await updaterHarness(format, [...assets, asset(msi)])
+    await assert.rejects(unsigned.run, /Missing updater asset or signature/)
+  })
+
   test(`${format}: unrelated architectures and sidecar files cannot replace update assets`, async () => {
     const unrelated = [
-      'MarkFlowy_v1.2.0_arm64.msi',
-      'MarkFlowy_v1.2.0_arm64-setup.exe',
       'MarkFlowy_v1.2.0_i686.msi',
       'MarkFlowy_v1.2.0_arm64.deb',
       'MarkFlowy_v1.2.0_arm64.AppImage',

@@ -94,6 +94,8 @@ x64 ビルドのいずれかをダウンロードして実行します。
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — 同上、WebView2 ランタイム同梱。
 - `MarkFlowy_v<version>_x64_portable.zip` — 展開してそのまま実行、インストール不要。
 
+Windows on Arm では、代わりに `_arm64-setup.exe`、`_arm64.msi`、または `_arm64_portable.zip` を使用してください。
+
 ### macOS
 
 `MarkFlowy_v<version>_aarch64.dmg`（Apple silicon）または `MarkFlowy_v<version>_x64.dmg`（Intel）をダウンロードします。
