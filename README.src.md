@@ -96,6 +96,8 @@ Download and run one of the x64 builds:<!--en-->
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — same, with the WebView2 runtime bundled.<!--en-->
 - `MarkFlowy_v<version>_x64_portable.zip` — unpack and run, no installation.<!--en-->
 <!--en-->
+For Windows on Arm, use `_arm64-setup.exe`, `_arm64.msi` or `_arm64_portable.zip` instead.<!--en-->
+<!--en-->
 ### macOS<!--en-->
 <!--en-->
 Download `MarkFlowy_v<version>_aarch64.dmg` (Apple silicon) or `MarkFlowy_v<version>_x64.dmg` (Intel).<!--en-->
@@ -399,6 +401,8 @@ MarkFlowy 是一款本地优先的 Markdown 编辑器。你可以在 **macOS、W
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — 同上，内置 WebView2 运行时。<!--zh-->
 - `MarkFlowy_v<version>_x64_portable.zip` — 解压即用，无需安装。<!--zh-->
 <!--zh-->
+Windows on Arm 设备请改用 `_arm64-setup.exe`、`_arm64.msi` 或 `_arm64_portable.zip`。<!--zh-->
+<!--zh-->
 ### macOS<!--zh-->
 <!--zh-->
 下载 `MarkFlowy_v<version>_aarch64.dmg`（Apple silicon）或 `MarkFlowy_v<version>_x64.dmg`（Intel）。<!--zh-->
@@ -581,6 +585,8 @@ x64 ビルドのいずれかをダウンロードして実行します。<!--ja-
 - `MarkFlowy_v<version>_x64-setup.exe` または `MarkFlowy_v<version>_x64.msi` — インストーラー。<!--ja-->
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — 同上、WebView2 ランタイム同梱。<!--ja-->
 - `MarkFlowy_v<version>_x64_portable.zip` — 展開してそのまま実行、インストール不要。<!--ja-->
+<!--ja-->
+Windows on Arm では、代わりに `_arm64-setup.exe`、`_arm64.msi`、または `_arm64_portable.zip` を使用してください。<!--ja-->
 <!--ja-->
 ### macOS<!--ja-->
 <!--ja-->

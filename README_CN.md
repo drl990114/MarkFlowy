@@ -95,6 +95,8 @@ MarkFlowy 是一款本地优先的 Markdown 编辑器。你可以在 **macOS、W
 - `MarkFlowy_v<version>_offline_installer_x64-setup.exe` / `.msi` — 同上，内置 WebView2 运行时。
 - `MarkFlowy_v<version>_x64_portable.zip` — 解压即用，无需安装。
 
+Windows on Arm 设备请改用 `_arm64-setup.exe`、`_arm64.msi` 或 `_arm64_portable.zip`。
+
 ### macOS
 
 下载 `MarkFlowy_v<version>_aarch64.dmg`（Apple silicon）或 `MarkFlowy_v<version>_x64.dmg`（Intel）。

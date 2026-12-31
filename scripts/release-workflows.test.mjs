@@ -305,6 +305,20 @@ test('all release packages retain matching signatures through collection and pub
       ],
     },
     {
+      build: 'windows',
+      arch: 'aarch64',
+      job: 'build',
+      uploadIf: "matrix.os == 'windows-latest'",
+      download: 'Download x86_64 artifacts',
+      fixtures: [
+        ...withSignatures([
+          ['msi/MarkFlowy_1.2.3_arm64_en-US.msi', 'MarkFlowy_v1.2.3_arm64.msi'],
+          ['nsis/MarkFlowy_1.2.3_arm64-setup.exe', 'MarkFlowy_v1.2.3_arm64-setup.exe'],
+        ]),
+        ['portable/MarkFlowy_1.2.3_arm64_portable.zip', 'MarkFlowy_v1.2.3_arm64_portable.zip'],
+      ],
+    },
+    {
       build: 'windows-offline-installer',
       arch: 'x86_64',
       job: 'build-offline-installer',

@@ -2,7 +2,7 @@ diff --git a/node_modules/@tauri-release/cli/dist/updater.cjs b/node_modules/@ta
 index 8bc9ce9..7be94da 100644
 --- a/node_modules/@tauri-release/cli/dist/updater.cjs
 +++ b/node_modules/@tauri-release/cli/dist/updater.cjs
-@@ -63,43 +63,38 @@
+@@ -63,43 +63,45 @@
        "darwin-aarch64": { signature: "", url: "" },
        "darwin-x86_64": { signature: "", url: "" },
        "linux-x86_64": { signature: "", url: "" },
@@ -12,7 +12,10 @@ index 8bc9ce9..7be94da 100644
 +      "linux-x86_64-rpm": { signature: "", url: "" },
 +      "windows-x86_64": { signature: "", url: "" },
 +      "windows-x86_64-msi": { signature: "", url: "" },
-+      "windows-x86_64-nsis": { signature: "", url: "" }
++      "windows-x86_64-nsis": { signature: "", url: "" },
++      "windows-aarch64": { signature: "", url: "" },
++      "windows-aarch64-msi": { signature: "", url: "" },
++      "windows-aarch64-nsis": { signature: "", url: "" }
      }
    };
    const setAsset = async (asset, reg, platforms) => {
@@ -56,6 +59,8 @@ index 8bc9ce9..7be94da 100644
 +  const promises = assets.map(async (asset) => {
 +    await setAsset(asset, /_x64\.msi(?:\.sig)?$/, ["win64", "windows-x86_64", "windows-x86_64-msi"]);
 +    await setAsset(asset, /_x64-setup\.exe(?:\.sig)?$/, ["windows-x86_64-nsis"]);
++    await setAsset(asset, /_arm64\.msi(?:\.sig)?$/, ["windows-aarch64", "windows-aarch64-msi"]);
++    await setAsset(asset, /_arm64-setup\.exe(?:\.sig)?$/, ["windows-aarch64-nsis"]);
 +    await setAsset(asset, /_x64\.app\.tar\.gz(?:\.sig)?$/, ["darwin", "darwin-x86_64"]);
 +    await setAsset(asset, /_aarch64\.app\.tar\.gz(?:\.sig)?$/, ["darwin-aarch64"]);
 +    await setAsset(asset, /_amd64\.AppImage(?:\.sig)?$/, ["linux", "linux-x86_64", "linux-x86_64-appimage"]);
@@ -65,14 +70,16 @@ index 8bc9ce9..7be94da 100644
 -  await Promise.allSettled(promises);
 +  await Promise.all(promises);
 +  for (const [target, { url, signature }] of Object.entries(updateData.platforms)) {
-+    if (!url || !signature.trim()) {
++    if (!url && !signature && target.startsWith("windows-aarch64")) {
++      delete updateData.platforms[target];
++    } else if (!url || !signature.trim()) {
 +      throw new Error(`Missing updater asset or signature for ${target}`);
 +    }
 +  }
    fs.writeFileSync(filename, JSON.stringify(updateData, null, 2));
    console.log(utils.$.green("[\u2728 updater]"), utils.$.green(utils.relativePath(filename)), "\n");
    console.log(utils.$.yellow("*".repeat(20)));
-@@ -110,13 +105,16 @@
+@@ -110,13 +112,16 @@
    console.log(utils.$.yellow("*".repeat(20)));
  }
  async function getSignature(url) {
@@ -116,7 +123,7 @@ index 883f7fa..f7ad46b 100644
  
  async function updater() {
    const argv = $argv();
-@@ -61,43 +61,38 @@
+@@ -61,43 +61,45 @@
        "darwin-aarch64": { signature: "", url: "" },
        "darwin-x86_64": { signature: "", url: "" },
        "linux-x86_64": { signature: "", url: "" },
@@ -126,7 +133,10 @@ index 883f7fa..f7ad46b 100644
 +      "linux-x86_64-rpm": { signature: "", url: "" },
 +      "windows-x86_64": { signature: "", url: "" },
 +      "windows-x86_64-msi": { signature: "", url: "" },
-+      "windows-x86_64-nsis": { signature: "", url: "" }
++      "windows-x86_64-nsis": { signature: "", url: "" },
++      "windows-aarch64": { signature: "", url: "" },
++      "windows-aarch64-msi": { signature: "", url: "" },
++      "windows-aarch64-nsis": { signature: "", url: "" }
      }
    };
    const setAsset = async (asset, reg, platforms) => {
@@ -170,6 +180,8 @@ index 883f7fa..f7ad46b 100644
 +  const promises = assets.map(async (asset) => {
 +    await setAsset(asset, /_x64\.msi(?:\.sig)?$/, ["win64", "windows-x86_64", "windows-x86_64-msi"]);
 +    await setAsset(asset, /_x64-setup\.exe(?:\.sig)?$/, ["windows-x86_64-nsis"]);
++    await setAsset(asset, /_arm64\.msi(?:\.sig)?$/, ["windows-aarch64", "windows-aarch64-msi"]);
++    await setAsset(asset, /_arm64-setup\.exe(?:\.sig)?$/, ["windows-aarch64-nsis"]);
 +    await setAsset(asset, /_x64\.app\.tar\.gz(?:\.sig)?$/, ["darwin", "darwin-x86_64"]);
 +    await setAsset(asset, /_aarch64\.app\.tar\.gz(?:\.sig)?$/, ["darwin-aarch64"]);
 +    await setAsset(asset, /_amd64\.AppImage(?:\.sig)?$/, ["linux", "linux-x86_64", "linux-x86_64-appimage"]);
@@ -179,14 +191,16 @@ index 883f7fa..f7ad46b 100644
 -  await Promise.allSettled(promises);
 +  await Promise.all(promises);
 +  for (const [target, { url, signature }] of Object.entries(updateData.platforms)) {
-+    if (!url || !signature.trim()) {
++    if (!url && !signature && target.startsWith("windows-aarch64")) {
++      delete updateData.platforms[target];
++    } else if (!url || !signature.trim()) {
 +      throw new Error(`Missing updater asset or signature for ${target}`);
 +    }
 +  }
    fs.writeFileSync(filename, JSON.stringify(updateData, null, 2));
    console.log($.green("[\u2728 updater]"), $.green(relativePath(filename)), "\n");
    console.log($.yellow("*".repeat(20)));
-@@ -108,13 +103,16 @@
+@@ -108,13 +110,16 @@
    console.log($.yellow("*".repeat(20)));
  }
  async function getSignature(url) {
